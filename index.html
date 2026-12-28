@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.28-9">
+<meta name="app-version" content="2026.12.29-1">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2850,6 +2850,35 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
   font-size:13.5px;font-weight:700;line-height:1.8;color:#3d372c;text-wrap:pretty}
 #advOverlay .adv-foe-desc{margin:8px auto 0;max-width:320px;text-align:center;
   font-size:12.5px;font-weight:700;line-height:1.7;color:#6b6252;text-wrap:pretty}
+
+/* ===== 上部切れ修正（2026-12-29）=====
+   PWA（black-translucent＋viewport-fit=cover）ではステータスバーが画面に重なる。
+   研究ヘッダーと戦闘トップバーにsafe-areaが無く、戻る等がその下に隠れていた。
+   あわせて文書自体のスクロールを止め、画面が上にずれないようにする。 */
+:root{--safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%}
+.scr{height:100dvh;overflow:hidden}
+/* 研究：ヘッダー（戻る含む）をステータスバーの下へ */
+#scr-research header{padding-top:calc(var(--safe-top) + 10px)}
+#scr-research .app{height:100%;min-height:0}
+#scr-research .sheet{height:min(82dvh,calc(100dvh - var(--safe-top) - 12px));
+  max-height:calc(100dvh - var(--safe-top) - 12px)}
+#scr-research .discovery,#scr-research .fusion{
+  padding-top:calc(var(--safe-top) + 20px);padding-bottom:calc(var(--safe-bottom) + 20px)}
+/* 戦闘：トップバー（リタイア・ROUND・行動順）をステータスバーの下へ */
+#scr-battle .topbar{margin-top:calc(var(--safe-top) + 8px)}
+/* ホーム：小さい画面でも min-height で文書を押し広げない */
+#scr-home .screen{min-height:0}
+/* 中央カード系：上下safe-areaの内側に収める */
+#joinOverlay{padding-top:calc(var(--safe-top) + 20px)}
+#joinOverlay .join-card{max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 40px)}
+#scr-title .ti-scrim{padding-top:calc(var(--safe-top) + 18px);
+  padding-bottom:calc(var(--safe-bottom) + 18px)}
+#scr-title .ti-sheet{max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 36px)}
+#scr-spirits .sp-sheet,#scr-inventory .inv-sheet,#scr-growth .gr-sheet{
+  max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px)}
 </style>
 </head>
 <body>
@@ -9401,7 +9430,11 @@ window.Tutorial = (function(){
       return;
     }
     skipBtn.style.display = "";
+    skipBtn.style.top = "";
     var vw = window.innerWidth, vh = window.innerHeight;
+    var cs = getComputedStyle(document.documentElement);
+    var safeT = parseFloat(cs.getPropertyValue("--safe-top")) || 0;
+    var safeB = parseFloat(cs.getPropertyValue("--safe-bottom")) || 0;
     if (step.mode === "free"){
       hideDims(); ring.hidden = true; bubble.style.display = "none";
       pill.hidden = false;
@@ -9422,7 +9455,8 @@ window.Tutorial = (function(){
         setDim("b", 0, 0, 0, 0); setDim("l", 0, 0, 0, 0); setDim("r", 0, 0, 0, 0);
       }
       bubble.style.left = Math.round((vw - bw) / 2) + "px";
-      bubble.style.top = Math.round(Math.max(12, (vh - bh) / 2)) + "px";
+      bubble.style.top = Math.round(Math.max(safeT + 12,
+        Math.min(vh - safeB - bh - 12, (vh - bh) / 2))) + "px";
       if (bubble.className !== "tut-bubble") bubble.className = "tut-bubble";
       arrow.style.display = "none";
       return;
@@ -9442,9 +9476,13 @@ window.Tutorial = (function(){
     ring.style.left = rx + "px"; ring.style.top = ry + "px";
     ring.style.width = rw + "px"; ring.style.height = rh + "px";
     ring.querySelector(".tut-tap").style.display = step.mode === "tap" ? "block" : "none";
-    var below = (r.bottom + 18 + bh <= vh - 10) || (r.top - 18 - bh < 10);
+    var below = (r.bottom + 18 + bh <= vh - safeB - 10) ||
+                (r.top - 18 - bh < safeT + 10);
     var top = below ? r.bottom + 18 : r.top - 18 - bh;
-    top = Math.max(10, Math.min(vh - bh - 10, top));
+    top = Math.max(safeT + 10, Math.min(vh - safeB - bh - 10, top));
+    /* スキップが吹き出しに重なる位置なら、吹き出しの下へ逃がす */
+    skipBtn.style.top = (top < safeT + 116 && top + bh + 46 < vh - safeB)
+      ? Math.round(top + bh + 10) + "px" : "";
     var left = Math.max(12, Math.min(vw - bw - 12, r.left + r.width / 2 - bw / 2));
     bubble.style.left = Math.round(left) + "px";
     bubble.style.top = Math.round(top) + "px";
@@ -9593,7 +9631,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.28-9";
+  var VERSION = "2026.12.29-1";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
