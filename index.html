@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.28-8">
+<meta name="app-version" content="2026.12.28-9">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2948,6 +2948,7 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
     <div class="stat stat-stamina">
       <div class="stat-line"><span class="stat-label">スタミナ</span><span class="stat-num"><span id="homeStaminaNum">100</span><span class="max">/100</span></span></div>
       <div class="gauge gauge-stamina" aria-hidden="true"><span id="homeStaminaGauge" style="width:100%"></span></div>
+      <div class="stat-exp"><span id="homeStaminaNext">満タン</span></div>
     </div>
     <div class="stat stat-shards">
       <div class="stat-line"><span class="shard-seal" aria-hidden="true">字</span><span class="stat-label">字片</span><span class="stat-num">0</span></div>
@@ -6724,6 +6725,10 @@ reset();
   var expEventUsed = {date:"", count:0};
 
   var stamina = 100, staminaMax = 100; /* はじめからは満タン */
+  /* スタミナ時間回復：3分で1回復（上限100）。staminaAt は回復の起点時刻で、
+     オフライン経過も起動時にまとめて計算する。レベルアップ全回復は維持 */
+  var STAMINA_REGEN_MS = 3 * 60 * 1000;
+  var staminaAt = Date.now();
   var cleared = {};
   var dungeon = null; /* {stage, floorIdx, carry, battleStarted} */
   var pendingJoin = []; /* クリアで加入した字霊（クリアカードの後に演出） */
@@ -6735,6 +6740,9 @@ reset();
     if(!saved) return;
     if(isFinite(saved.stamina)){
       stamina = Math.min(staminaMax, Math.max(0, Math.floor(saved.stamina)));
+    }
+    if(isFinite(saved.staminaAt) && saved.staminaAt > 0){
+      staminaAt = Math.min(saved.staminaAt, Date.now());
     }
     if(saved.cleared && typeof saved.cleared === "object"){
       STAGES.forEach(function(st){
@@ -6757,6 +6765,7 @@ reset();
   function saveAdventure(){
     window.GameSave.update("adventure", {
       stamina: stamina,
+      staminaAt: staminaAt,
       cleared: Object.assign({}, cleared),
       eventUsed: {date: eventUsed.date, count: eventUsed.count},
       expEventUsed: {date: expEventUsed.date, count: expEventUsed.count}
@@ -6773,19 +6782,53 @@ reset();
     return parts.join("・");
   }
 
+  /* 経過時間ぶんスタミナを回復する。回復した分だけ起点を進め、
+     端数の時間は次回へ持ち越す。満タンなら起点は現在時刻 */
+  function applyStaminaRegen(){
+    var now = Date.now();
+    if(stamina >= staminaMax){ staminaAt = now; return false; }
+    var gained = Math.floor((now - staminaAt) / STAMINA_REGEN_MS);
+    if(gained <= 0) return false;
+    stamina = Math.min(staminaMax, stamina + gained);
+    staminaAt = stamina >= staminaMax
+      ? now : staminaAt + gained * STAMINA_REGEN_MS;
+    return true;
+  }
+  function staminaNextText(){
+    if(stamina >= staminaMax) return "満タン";
+    var ms = Math.max(0, staminaAt + STAMINA_REGEN_MS - Date.now());
+    var sec = Math.ceil(ms / 1000);
+    return "回復まで " + Math.floor(sec / 60) + ":" +
+      ("0" + (sec % 60)).slice(-2);
+  }
+
   /* スタミナ・字片の表示をホーム／冒険でそろえる */
   function renderRes(){
+    applyStaminaRegen();
     $("homeStaminaNum").textContent = stamina;
     $("homeStaminaGauge").style.width = Math.round(stamina / staminaMax * 100) + "%";
     $("advStaminaNum").textContent = stamina;
     $("advStaminaGauge").style.width = Math.round(stamina / staminaMax * 100) + "%";
     $("advShardNum").textContent = $("materialVal").textContent;
+    var nextEl = $("homeStaminaNext");
+    if(nextEl) nextEl.textContent = staminaNextText();
+    var advRes = document.querySelector("#scr-adventure .adv-res");
+    if(advRes) advRes.title = "スタミナは3分で1回復（" +
+      staminaNextText() + "）";
   }
+  /* 起動中も回復とカウントダウンを進める。回復した時だけ保存し、
+     ステージ選択の可否（スタミナ不足表示）も描き直す */
+  setInterval(function(){
+    var before = stamina;
+    renderRes();
+    if(stamina !== before){ saveAdventure(); renderAdventure(); }
+  }, 1000);
   new MutationObserver(renderRes)
     .observe($("materialVal"), {childList:true, characterData:true, subtree:true});
   /* 冒険者レベルアップでスタミナ全回復（研究発見でのレベルアップでも効く） */
   if(window.Adventurer) window.Adventurer.onLevelUp(function(){
     stamina = staminaMax;
+    staminaAt = Date.now();
     saveAdventure(); renderRes(); renderAdventure();
   });
 
@@ -7097,9 +7140,11 @@ reset();
   }
 
   function enterDungeon(st){
+    applyStaminaRegen();
     if(!isUnlocked(st) || stamina < st.stamina) return;
     if(st.eventKind === "exp"){ expEventRemaining(); expEventUsed.count++; }
     else if(st.event){ eventRemaining(); eventUsed.count++; } /* 挑戦回数は突入で消費 */
+    if(stamina >= staminaMax) staminaAt = Date.now();
     stamina -= st.stamina;
     saveAdventure(); /* スタミナ・挑戦回数は突入時点で確定する */
     renderRes(); renderAdventure();
@@ -7584,6 +7629,14 @@ reset();
     if (count > joinedSeen) {
       window.SpiritUnlock.order.slice(joinedSeen, count).forEach(function(o){
         if (party.length < 4 && party.indexOf(o.key) < 0) party.push(o.key);
+        /* 加入時は冒険者レベル−2（下限1）で来る。後半加入がLv.1で
+           弱すぎないように。既に育成記録がある字霊は変えない */
+        if (!growth[o.key]) {
+          var joinLv = Math.max(1,
+            (window.Adventurer ? window.Adventurer.state().lv : 1) - 2);
+          var g = grState(byKey[o.key]);
+          g.lv = joinLv;
+        }
       });
       joinedSeen = count;
     }
@@ -7865,7 +7918,8 @@ reset();
   }
   /* 進化条件：Lv＋字片＋遊び方。分岐ごとに遊び方の種類が違うだけで、
      条件の重さで強さの格付けはしない（ステータス総量も同格）。
-     第一進化 Lv.8・字片30、第二進化 Lv.20・字片120が土台 */
+     第一進化 Lv.5・字片20（1章クリアで冒険者Lv.5になり手が届く）、
+     第二進化 Lv.15・字片80が土台 */
   function grCondValue(s, kind){
     if (kind === "discover") return grDiscovered().length;
     if (kind === "ultWord")
@@ -7881,8 +7935,8 @@ reset();
       var base = (Number(s.key.split("_")[2]) - 1) * 3;
       keys = [1,2,3].map(function(n){ return "evo2_" + en + "_" + (base + n); });
     }
-    var needLv = s.stage === "基本" ? 8 : 20;
-    var shardCost = s.stage === "基本" ? 30 : 120;
+    var needLv = s.stage === "基本" ? 5 : 15;
+    var shardCost = s.stage === "基本" ? 20 : 80;
     return keys.map(function(k){
       var next = byKey[k];
       var cond = window.EvoForge.conditionOf(next);
@@ -9217,7 +9271,7 @@ window.Tutorial = (function(){
          if (btn && btn.disabled){
            step.mode = "next";
            step.title = "スタミナが足りない";
-           step.text = "冒険にはスタミナがいるよ。回復してから、もう一度チュートリアルに挑戦してみよう。";
+           step.text = "冒険にはスタミナがいるよ。スタミナは3分で1回復するから、回復してから、もう一度チュートリアルに挑戦してみよう。";
            step.onNext = function(){ window.__goScreen("home"); return "end"; };
          }
        },
@@ -9539,7 +9593,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.28-8";
+  var VERSION = "2026.12.28-9";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
