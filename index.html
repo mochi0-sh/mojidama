@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.28-6">
+<meta name="app-version" content="2026.12.28-7">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2115,18 +2115,22 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   background:var(--vermilion);color:#fff;font-size:9.5px;font-weight:900;letter-spacing:.08em;white-space:nowrap;
   transform:rotate(4deg);box-shadow:0 0 0 1.5px rgba(201,164,78,.9),0 3px 8px rgba(0,0,0,.4);
 }
-/* 下段は条件2つ分（または進化ボタン）の高さで固定。条件だけを文字で示し、
-   現在数値は出さない */
-#scr-growth .gr-evo-foot{flex:none;width:100%;height:44px;margin-top:3px;display:flex;flex-direction:column;justify-content:center}
-#scr-growth .gr-conds{width:100%;display:flex;flex-direction:column;justify-content:center;gap:6px}
+/* 下段は条件3つ分（Lv・字片・遊び方。または進化ボタン）の高さで固定。
+   達成状況は「現在/必要」を小さく併記する */
+#scr-growth .gr-evo-foot{flex:none;width:100%;height:66px;margin-top:3px;display:flex;flex-direction:column;justify-content:center}
+#scr-growth .gr-conds{width:100%;display:flex;flex-direction:column;justify-content:center;gap:3px}
 #scr-growth .gr-cond{text-align:left}
-#scr-growth .gr-cond .row{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:900;line-height:1.3;white-space:nowrap}
-#scr-growth .gr-cond .mark{flex:none;width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff}
+#scr-growth .gr-cond .row{display:flex;align-items:center;gap:4px;font-size:10.5px;font-weight:900;line-height:1.3;white-space:nowrap}
+#scr-growth .gr-cond .mark{flex:none;width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8.5px;color:#fff}
+#scr-growth .gr-evo .nm-aff{font-family:var(--sans);font-size:9px;font-weight:900;letter-spacing:.02em;color:#a64a3a;line-height:1.35;white-space:nowrap}
+#scr-growth .gr-aff-strip{flex:none;margin-bottom:8px;padding:6px 10px;border-radius:11px;text-align:center;
+  font-size:11.5px;font-weight:900;letter-spacing:.03em;color:#f0d9a8;line-height:1.4;
+  background:rgba(243,234,216,.07);box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.4)}
 #scr-growth .gr-cond.ok .mark{background:#3d6b57}
 #scr-growth .gr-cond.ng .mark{background:#a89a7c}
 #scr-growth .gr-cond .lab{flex:1;min-width:0}
 #scr-growth .gr-evo-btn{
-  flex:none;width:100%;min-height:44px;border-radius:11px;padding:3px 4px;
+  flex:none;width:100%;min-height:52px;border-radius:11px;padding:3px 4px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
   background:linear-gradient(180deg,#c04a34,#9c3222);color:#f7efe0;
   box-shadow:inset 0 0 0 1.5px rgba(232,200,122,.85),0 3px 9px rgba(120,40,24,.45);
@@ -4273,6 +4277,170 @@ window.SkillForge = (function(){
   return {def:def, label:label, TYPE_LABEL:TYPE_LABEL};
 })();
 
+/* ===== 進化分岐・スキル相性（EvoForge）／遊び方カウンタ（PlayStats） =====
+   分岐は「条件が重いほど強い」ではなく役割の違いにする。
+   ステータスは分岐ごとに配分を変えるが総量は同格（正規化して合計を一致）。
+   進化条件は Lv＋字片＋遊び方（攻撃技を使う／連鎖する／防御する等）の
+   種類の違いで、達成の手間は分岐間で大きく差をつけない。
+   相性：系統・分岐ごとに得意な効果種別と属性があり、合うと威力上昇、
+   両方合うと（◎）さらに文字力-1（下限1）。 */
+window.EvoForge = (function(){
+  /* 役割プロファイル [HP,攻撃,術力,防御,抵抗,速度] の配分倍率 */
+  var PROFILE = {
+    attack: [0.95,1.25,0.85,0.95,0.90,1.05],
+    magic:  [0.92,0.80,1.30,0.90,1.08,1.00],
+    heal:   [1.08,0.75,1.20,0.98,1.12,0.90],
+    support:[1.05,0.90,1.05,1.12,1.08,0.95],
+    debuff: [0.95,0.95,1.15,0.92,1.00,1.08],
+    chain:  [0.95,1.05,1.05,0.90,0.95,1.18],
+    speed:  [0.90,1.12,0.92,0.88,0.92,1.32],
+    ult:    [1.00,1.12,1.12,0.95,0.95,0.92],
+    counter:[1.02,1.18,0.82,1.10,0.95,0.98],
+    endure: [1.18,0.88,0.88,1.18,1.10,0.82]
+  };
+  var ROLE_LABEL = {attack:"攻撃", magic:"術", heal:"回復", support:"支援",
+    debuff:"妨害", chain:"連鎖", speed:"速攻", ult:"奥義",
+    counter:"反撃", endure:"持久"};
+  /* 型の名前から役割を決める（順序が優先順位） */
+  function roleOf(sp){
+    var t = (sp && sp.type) || "";
+    if (!t) return { "獣":"attack", "竜":"magic", "岩":"support",
+                     "鳥":"speed", "草木":"heal", "霊":"debuff" }[sp.lineage] || "attack";
+    if (/回復|慈雨|快癒|蘇生|再生/.test(t)) return "heal";
+    if (/反撃|報復|逆襲|見切/.test(t)) return "counter";
+    if (/持久|堅忍|不滅|千年/.test(t)) return "endure";
+    if (/連鎖|連環|文字力|省筆/.test(t)) return "chain";
+    if (/先制|先駆|一閃|急襲|制空/.test(t)) return "speed";
+    if (/奥義|終極|覚醒|独尊|無双|天衝/.test(t)) return "ult";
+    if (/攪乱|幻惑|状態異常|呪縛|侵蝕|蔓延|翻弄|残影|体勢破壊|毒華|黄泉/.test(t)) return "debuff";
+    if (/支援|号令|鼓舞|連携|強化|追風|共鳴|盟約|庇護|守護|鉄壁|不動|剛健|繁栄|豊穣|結実|鎮守/.test(t)) return "support";
+    if (/高術力|術攻撃|集束|拡散|増幅|深淵|詠唱|属性反応|触媒|融合|転化|木霊|静寂|顕現|蒼穹|隕星|潜淵/.test(t)) return "magic";
+    return "attack";
+  }
+  /* 分岐ごとのステータス配分。基本形態はそのまま、進化後は役割で配分し直し
+     合計は元の合計と一致させる（同格・役割違い） */
+  function adjustStats(base, sp){
+    if (!sp || sp.stage === "基本") return base.slice();
+    var mul = PROFILE[roleOf(sp)];
+    var adj = base.map(function(v, i){ return v * mul[i]; });
+    var sumB = base.reduce(function(a,b){ return a+b; }, 0);
+    var sumA = adj.reduce(function(a,b){ return a+b; }, 0);
+    var out = adj.map(function(v){ return Math.max(5, Math.round(v * sumB / sumA)); });
+    var diff = sumB - out.reduce(function(a,b){ return a+b; }, 0);
+    out[0] += diff; /* 端数はHPで吸収し、合計を一致させる */
+    return out;
+  }
+  var LINEAGE_ELEMS = {"獣":["炎","風"], "竜":["雷","地"], "岩":["地","金"],
+                       "鳥":["風","光"], "草木":["木","水"], "霊":["闇","氷"]};
+  var ROLE_TYPES = {attack:["attack"], magic:["element"], heal:["heal"],
+    support:["support"], debuff:["debuff"], chain:["attack","element"],
+    speed:["attack"], ult:["attack","element"], counter:["attack"],
+    endure:["support"]};
+  function affinityOf(sp){
+    var role = roleOf(sp);
+    return {role:role, roleLabel:ROLE_LABEL[role],
+            types:ROLE_TYPES[role].slice(),
+            elems:(LINEAGE_ELEMS[sp.lineage] || []).slice()};
+  }
+  function affinityLabel(sp){
+    var a = affinityOf(sp);
+    return "◎得意 " + a.types.map(function(t){
+      return window.SkillForge.TYPE_LABEL[t]; }).join("・") +
+      "／" + a.elems.join("・") + "属性";
+  }
+  /* 技定義へ相性を適用した複製を返す。
+     種別か属性のどちらか一致で威力+10%、両方一致（◎）で威力+15%・文字力-1 */
+  function applyAffinity(def, sp){
+    if (!def || !sp) return def;
+    var a = affinityOf(sp);
+    var hitType = a.types.indexOf(def.type) >= 0;
+    var hitElem = a.elems.indexOf(def.e) >= 0;
+    var level = hitType && hitElem ? 2 : (hitType || hitElem) ? 1 : 0;
+    if (!level) { def.affinity = 0; return def; }
+    var out = {}, k;
+    for (k in def) out[k] = def[k];
+    var mul = level === 2 ? 1.15 : 1.10;
+    out.p = Math.round(def.p * mul);
+    out.dmgP = Math.round(def.dmgP * mul);
+    out.pct = Math.min(35, Math.round(def.pct * mul));
+    if (level === 2) out.c = Math.max(1, def.c - 1);
+    out.affinity = level;
+    return out;
+  }
+  /* 進化条件の「遊び方」。分岐ごとに種類を変える（重さの格付けはしない）。
+     同じ親の3分岐で種類が重ならないよう、個別指定を優先する */
+  var COND_OVERRIDE = {
+    evo1_beast_3:"defend", evo1_dragon_3:"ultWord", evo1_rock_2:"break",
+    evo1_rock_3:"defend", evo1_bird_1:"chain", evo1_plant_3:"chain",
+    evo1_spirit_3:"weak",
+    evo2_beast_1:"chain", evo2_beast_2:"break", evo2_beast_4:"normal",
+    evo2_beast_5:"chain", evo2_beast_6:"ultWord", evo2_beast_7:"defend", evo2_beast_8:"attack",
+    evo2_beast_9:"win",
+    evo2_dragon_2:"weak", evo2_dragon_3:"break", evo2_dragon_5:"aoe",
+    evo2_dragon_6:"support", evo2_dragon_7:"ultWord", evo2_dragon_8:"win",
+    evo2_dragon_9:"support",
+    evo2_rock_1:"defend", evo2_rock_3:"win", evo2_rock_4:"break",
+    evo2_rock_5:"aoe", evo2_rock_7:"heal", evo2_rock_8:"defend",
+    evo2_rock_9:"win",
+    evo2_bird_1:"attack", evo2_bird_2:"chain", evo2_bird_3:"magic",
+    evo2_bird_5:"chain", evo2_bird_6:"discover", evo2_bird_8:"defend",
+    evo2_bird_9:"chain",
+    evo2_plant_2:"support", evo2_plant_3:"win", evo2_plant_5:"defend",
+    evo2_plant_6:"discover", evo2_plant_7:"discover", evo2_plant_8:"chain",
+    evo2_spirit_2:"ultWord", evo2_spirit_3:"chain", evo2_spirit_5:"weak",
+    evo2_spirit_6:"aoe", evo2_spirit_7:"weak", evo2_spirit_8:"chain",
+    evo2_spirit_9:"magic"
+  };
+  var ROLE_COND = {attack:"attack", magic:"magic", heal:"heal",
+    support:"support", debuff:"debuff", chain:"chain", speed:"chain",
+    ult:"ultWord", counter:"defend", endure:"defend"};
+  var COND_LABEL = {attack:"攻撃技", magic:"属性技", heal:"回復技",
+    support:"支援技", debuff:"妨害技", chain:"連鎖", defend:"防御",
+    normal:"通常攻撃", aoe:"全体技", weak:"弱点攻撃", break:"ブレイク",
+    win:"戦闘勝利", ultWord:"三・四字発見", discover:"熟語発見"};
+  /* 必要回数：第一進化／第二進化。種類ごとに頻度が違う分だけ調整し、
+     達成の手間は分岐間でそろえる */
+  var COND_NEED = {
+    attack:[5,12], magic:[5,12], normal:[5,12], defend:[5,12],
+    heal:[3,8], support:[3,8], debuff:[3,8], chain:[3,8],
+    aoe:[3,8], weak:[3,8], win:[3,8], break:[2,5],
+    ultWord:[2,6], discover:[5,15]
+  };
+  function conditionOf(sp){
+    var kind = COND_OVERRIDE[sp.key] || ROLE_COND[roleOf(sp)] || "attack";
+    var tier = sp.stage === "第二進化" ? 1 : 0;
+    return {kind:kind, label:COND_LABEL[kind], need:COND_NEED[kind][tier]};
+  }
+  return {roleOf:roleOf, adjustStats:adjustStats, affinityOf:affinityOf,
+          affinityLabel:affinityLabel, applyAffinity:applyAffinity,
+          conditionOf:conditionOf};
+})();
+
+/* 遊び方カウンタ：字霊（姿）ごとに戦闘での行動を数え、進化条件に使う。
+   既存セーブには無いので0から数える（必要回数は低めにしてある）。
+   発見系の条件は研究の発見一覧から遡って数えるため、ここには入れない */
+window.PlayStats = (function(){
+  var data = null;
+  function load(){
+    if (data) return data;
+    var saved = window.GameSave ? window.GameSave.section("playstats") : null;
+    data = (saved && typeof saved === "object" && saved.byKey) ? saved : {byKey:{}};
+    return data;
+  }
+  function record(key, kind){
+    if (!key || !kind) return;
+    var d = load();
+    if (!d.byKey[key]) d.byKey[key] = {};
+    d.byKey[key][kind] = (d.byKey[key][kind] || 0) + 1;
+    if (window.GameSave) window.GameSave.update("playstats", d);
+  }
+  function get(key, kind){
+    var d = load();
+    return (d.byKey[key] && d.byKey[key][kind]) || 0;
+  }
+  return {record:record, get:get};
+})();
+
 /* ===== research ===== */
 (function(){
 
@@ -5368,10 +5536,15 @@ var IMGS = {"はねだま":"assets/inline/0431150119.png","みみだま":"assets
 var FACES = {"はねだま":"assets/inline/4c68d0da71.png","みみだま":"assets/inline/d0048c3f5d.png","はなだま":"assets/inline/10286ffbea.png","つのだま":"assets/inline/f7545a016f.png"};
 /* 熟語技の威力・効果・文字力は SkillForge が文字数と学年から決める
    （2026-12-28承認。初期装備も発見熟語も同じ規則。学年は研究データから引く） */
-function skillDef(name){
+function skillDef(name, unit){
   var grade = window.ResearchBridge && window.ResearchBridge.wordGrade
     ? window.ResearchBridge.wordGrade(name) : null;
-  return window.SkillForge.def(name, grade);
+  var def = window.SkillForge.def(name, grade);
+  /* スキル相性：使う字霊の得意な種別・属性なら威力上昇、両方なら◎で文字力-1 */
+  return unit && window.EvoForge ? window.EvoForge.applyAffinity(def, unit) : def;
+}
+function recordPlay(unit, kind){
+  if (unit && unit.key && window.PlayStats) window.PlayStats.record(unit.key, kind);
 }
 /* 支援（味方全体 攻・術上昇）と妨害（敵の攻低下）。どちらも3ラウンド持続し、
    重ねがけは強い方を残して持続を更新する */
@@ -5382,13 +5555,13 @@ function debuffMul(e){
   return e.debuffUntil >= round ? 1 - (e.debuffPct || 0) / 100 : 1;
 }
 var BASE = [
-  {name:"はねだま",  hp:140, atk:50, mag:45, dfn:35, res:50, spd:85, elem:"風",
+  {key:"base_bird_1", lineage:"鳥", stage:"基本", type:"", name:"はねだま",  hp:140, atk:50, mag:45, dfn:35, res:50, spd:85, elem:"風",
    img:IMGS["はねだま"], face:FACES["はねだま"], skills:["風花","花火","火山","風"]},
-  {name:"みみだま",  hp:200, atk:65, mag:35, dfn:45, res:40, spd:65, elem:"炎",
+  {key:"base_beast_1", lineage:"獣", stage:"基本", type:"", name:"みみだま",  hp:200, atk:65, mag:35, dfn:45, res:40, spd:65, elem:"炎",
    img:IMGS["みみだま"], face:FACES["みみだま"], skills:["疾風","風刃","迅雷","林"]},
-  {name:"はなだま",hp:260, atk:25, mag:60, dfn:40, res:70, spd:40, elem:"草",
+  {key:"base_plant_1", lineage:"草木", stage:"基本", type:"", name:"はなだま",hp:260, atk:25, mag:60, dfn:40, res:70, spd:40, elem:"草",
    img:IMGS["はなだま"], face:FACES["はなだま"], skills:["治癒","樹海","海風","火"]},
-  {name:"つのだま",  hp:220, atk:65, mag:65, dfn:40, res:40, spd:35, elem:"地",
+  {key:"base_dragon_1", lineage:"竜", stage:"基本", type:"", name:"つのだま",  hp:220, atk:65, mag:65, dfn:40, res:40, spd:35, elem:"地",
    img:IMGS["つのだま"], face:FACES["つのだま"], skills:["竜炎","拡散","山風","山"]}
 ];
 var party, enemies, mp, round, queue, chain, selTarget, over, activeUnit;
@@ -5543,6 +5716,7 @@ function checkEnemy(e){
 function checkEnd(){
   if (enemies.every(function(e){return !e.alive;})){
     over=true; activeUnit=null;
+    party.forEach(function(u){ recordPlay(u, "win"); });
     fx = fx || {}; fx.banner = {big:"勝利", sub:round + "ラウンドで撃破"};
     log("<b>勝利！ " + round + "ラウンド</b>"); render(); notifyEnd("win"); return true;
   }
@@ -5596,6 +5770,7 @@ function postureHit(e, amt, unit){
   e.posture -= amt;
   if (e.posture <= 0){
     e.interrupt = round; e.brokenUntil = round+1; e.resist += 20; e.posture = e.pmax + e.resist;
+    recordPlay(unit, "break");
     unit.gauge = Math.min(100, unit.gauge+15);
     /* ブレイクの瞬間に追撃（最大HPの8%+10）。翌ラウンド終了まで被ダメージ1.6倍 */
     var chase = Math.round(e.maxhp * 0.08) + 10;
@@ -5615,6 +5790,7 @@ function chainUpdate(unit, skillName){
   var head = skillName[0], tail = skillName[skillName.length-1];
   if (chain && chain.unit !== unit && chain.tail === head){
     chain.count++; chain.unit = unit; chain.tail = tail; chain.names.push(skillName);
+    recordPlay(unit, "chain");
     if(window.GameAudio) window.GameAudio.se("chain", {delay:.12, rate:.9 + chain.count * .08});
     if (chain.kinds.indexOf(head) < 0) chain.kinds.push(head);
     fx = fx || {}; fx.chainFlash = true;
@@ -5668,6 +5844,7 @@ function act(unit, cmd, skillName){
   fx = null;
   var t = target();
   if (cmd === "normal"){
+    recordPlay(unit, "normal");
     /* 通常攻撃・防御・回復・奥義では連鎖は途切れない */
     if(window.GameAudio) window.GameAudio.se("attack");
     var d = dmg(unit.atk * buffMul(unit), 40, t.dfn, t.brokenUntil >= round ? 1.6 : 1);
@@ -5676,12 +5853,14 @@ function act(unit, cmd, skillName){
     setFxDmg(t, d);
     postureHit(t, 3, unit); checkEnemy(t);
   } else if (cmd === "defend"){
+    recordPlay(unit, "defend");
     if(window.GameAudio) window.GameAudio.se("button", {rate:.8, gain:.8});
     unit.defending = true;
     setFxAlly(unit, "防御", "guard", 0, "guard_ivory");
     mp = Math.min(10, mp+1); unit.gauge = Math.min(100, unit.gauge+5);
     log(unit.name + "は防御（大技は1/3・通常は半減、文字力+1）");
   } else if (cmd === "ult1" || cmd === "ult4"){
+    recordPlay(unit, "ult");
     if(window.GameAudio) window.GameAudio.se("ult");
     if (cmd === "ult1"){
       unit.gauge -= 100;
@@ -5700,8 +5879,12 @@ function act(unit, cmd, skillName){
       setFxDmg(t, d4, "big"); checkEnemy(t);
     }
   } else {
-    var s = skillDef(skillName);
+    var s = skillDef(skillName, unit);
     mp -= s.c; unit.gauge = Math.min(100, unit.gauge+10);
+    recordPlay(unit, s.type === "element" ? "magic" : s.type);
+    if (s.aoe) recordPlay(unit, "aoe");
+    if ((s.type === "attack" || s.type === "element" || s.type === "debuff") &&
+        t && s.e === t.weak) recordPlay(unit, "weak");
     if (s.type === "heal"){
       /* 回復では連鎖は進まないが途切れもしない。回復量は術力×威力/100
          （味方全体の手調整技は1人あたり6割） */
@@ -6096,8 +6279,8 @@ function render(){
   }
   /* 文字力プレート：現在値／最大値を大きく、10分割ピップで残量を示し、
      技選択中は消費分を朱にして「→ 残り」を併記する */
-  function mpPlate(){
-    var cost = selSkill ? skillDef(selSkill).c : 0;
+  function mpPlate(u){
+    var cost = selSkill ? skillDef(selSkill, u).c : 0;
     var after = mp - cost;
     var pips = "";
     for (var i = 0; i < 10; i++)
@@ -6167,11 +6350,11 @@ function render(){
     /* 文字力はここで大きく示す。連鎖の次字は足元の連鎖表示と技カードの
        「連鎖」バッジで示すため、ヘッダーには重ねない */
     var head = cmdHead("熟語技", null, "skillhead");
-    head.appendChild(mpPlate());
+    head.appendChild(mpPlate(u));
     var grid = document.createElement("div");
     grid.className = "cmdgrid";
     u.skills.forEach(function(n){
-      var s = skillDef(n);
+      var s = skillDef(n, u);
       var chainable = !!(chain && chain.unit !== u && chain.tail === n[0]);
       var dis = mp < s.c;
       var b = document.createElement("button");
@@ -6181,7 +6364,8 @@ function render(){
       var kname = chainable
         ? '<span class="hit">' + n[0] + "</span>" + esc(n.slice(1))
         : esc(n);
-      var sub = window.SkillForge.label(s);
+      var sub = window.SkillForge.label(s) +
+        (s.affinity === 2 ? " ◎相性" : s.affinity === 1 ? " ○相性" : "");
       /* 技カードは技名・威力と効果種別・文字力コストを示す */
       var flat = chainable && CHAIN_BONUS[chain.count + 1]
         ? CHAIN_BONUS[chain.count + 1].flat : 0;
@@ -7274,9 +7458,11 @@ reset();
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
   function statsOf(s){
-    /* 系統の基本値×進化段階。一覧・育成・戦闘で同じ土台を使う */
+    /* 系統の基本値×進化段階。一覧・育成・戦闘で同じ土台を使う。
+       進化後は分岐（型）の役割で配分を変えるが、合計は同格にそろえる */
     var base = BASE[s.lineage], mul = STAGE_MUL[s.stage];
-    return base.map(function(v){ return Math.round(v * mul / 5) * 5; });
+    var stats = base.map(function(v){ return Math.round(v * mul / 5) * 5; });
+    return window.EvoForge ? window.EvoForge.adjustStats(stats, s) : stats;
   }
 
   /* 編成中ストリップ（タップで詳細・入れ替え）。空き枠は加入待ちか空きかを示す */
@@ -7423,7 +7609,7 @@ reset();
         if (!skills.length)
           skills = (PARTY_SKILLS[LINEAGE_BASE[s.lineage]] || [])
             .map(function(x){ return x[0]; });
-        return {key:s.key, name:s.name, lineage:s.lineage, stage:s.stage,
+        return {key:s.key, name:s.name, lineage:s.lineage, stage:s.stage, type:s.type,
                 lv:g.lv, hp:st[0], atk:st[1], mag:st[2], dfn:st[3],
                 res:st[4], spd:st[5], elem:LINEAGE_ELEM[s.lineage] || "無",
                 img:"assets/spirits/full/" + s.key + ".webp",
@@ -7449,8 +7635,8 @@ reset();
       if (skills[i]) {
         skillHtml += '<div class="sp-skill"><span class="sk-nm">' + esc(skills[i]) +
           '<small style="display:block;font-size:9.5px;font-weight:900;color:#8a7a5c;letter-spacing:.02em">' +
-          esc(grSkillLabel(skills[i])) + '</small></span>' +
-          '<span class="sk-cost">文字力<b>' + grSkillCost(skills[i]) + '</b></span></div>';
+          esc(grSkillLabel(skills[i], s)) + '</small></span>' +
+          '<span class="sk-cost">文字力<b>' + grSkillCost(skills[i], s) + '</b></span></div>';
       } else {
         skillHtml += '<div class="sp-skill empty"><span class="sk-nm">空き枠</span></div>';
       }
@@ -7458,8 +7644,8 @@ reset();
     if (g.ult) {
       skillHtml += '<div class="sp-skill"><span class="sk-nm">奥義・' + esc(g.ult) +
         '<small style="display:block;font-size:9.5px;font-weight:900;color:#8a7a5c;letter-spacing:.02em">' +
-        esc(grSkillLabel(g.ult)) + '</small></span>' +
-        '<span class="sk-cost">文字力<b>' + grSkillCost(g.ult) + '</b></span></div>';
+          esc(grSkillLabel(g.ult, s)) + '</small></span>' +
+        '<span class="sk-cost">文字力<b>' + grSkillCost(g.ult, s) + '</b></span></div>';
     }
     /* 編成の入れ替え：入れる／外す／満員なら交代相手を選ぶ */
     var partyHtml;
@@ -7493,6 +7679,8 @@ reset();
         '<p class="sp-sub">' + esc(s.lineage) + '系の字霊・' + esc(s.stage) +
           (s.type ? '・' + esc(s.type) : '') + '・Lv.' + g.lv + '</p>' +
         '<p class="sp-origin">名前の由来：<b>' + esc(s.origin) + '</b> ― ' + esc(s.originNote) + '</p>' +
+        '<p class="sp-origin">' + esc(window.EvoForge.affinityLabel(s)) +
+          '（合う技は威力上昇、◎は文字力-1）</p>' +
       '</div>' +
       '<button type="button" class="sp-close" id="spClose" aria-label="詳細を閉じる">✕</button></div>' +
       '<div class="sp-full' + (s.owned ? "" : " not-owned") + '" style="--c:' + COLORS[s.lineage] + '">' +
@@ -7638,24 +7826,38 @@ reset();
     return window.ResearchBridge && window.ResearchBridge.kanji
       ? window.ResearchBridge.kanji() : [];
   }
-  /* 技の威力・効果・文字力は SkillForge（文字数と学年）。単漢字は文字力1 */
-  function grSkillDef(name){
+  /* 技の威力・効果・文字力は SkillForge（文字数と学年）。単漢字は文字力1。
+     装備する字霊との相性（EvoForge）で威力・文字力が変わる */
+  function grSkillDef(name, spirit){
     var found = grDiscovered().filter(function(e){ return e.word === name; })[0];
     var grade = found ? found.grade
       : window.ResearchBridge && window.ResearchBridge.wordGrade
         ? window.ResearchBridge.wordGrade(name) : null;
-    return window.SkillForge.def(name, grade);
+    var def = window.SkillForge.def(name, grade);
+    var sp = spirit || byKey[grTarget];
+    return sp && window.EvoForge ? window.EvoForge.applyAffinity(def, sp) : def;
   }
-  function grSkillCost(name){
-    return grSkillDef(name).c;
+  function grSkillCost(name, spirit){
+    return grSkillDef(name, spirit).c;
   }
-  function grSkillLabel(name){
-    return window.SkillForge.label(grSkillDef(name));
+  function grSkillLabel(name, spirit){
+    var def = grSkillDef(name, spirit);
+    return window.SkillForge.label(def) +
+      (def.affinity === 2 ? " ◎相性" : def.affinity === 1 ? " ○相性" : "");
   }
   function grStats(s, lv){
     /* Lv.10で一覧・戦闘の数値と一致し、レベルで約3%ずつ伸びる仮計算 */
     var f = 0.7 + lv * 0.03;
     return statsOf(s).map(function(v){ return Math.round(v * f); });
+  }
+  /* 進化条件：Lv＋字片＋遊び方。分岐ごとに遊び方の種類が違うだけで、
+     条件の重さで強さの格付けはしない（ステータス総量も同格）。
+     第一進化 Lv.8・字片30、第二進化 Lv.20・字片120が土台 */
+  function grCondValue(s, kind){
+    if (kind === "discover") return grDiscovered().length;
+    if (kind === "ultWord")
+      return grDiscovered().filter(function(e){ return e.word.length >= 3; }).length;
+    return window.PlayStats ? window.PlayStats.get(s.key, kind) : 0;
   }
   function grBranches(s){
     var en = s.key.split("_")[1];
@@ -7666,16 +7868,20 @@ reset();
       var base = (Number(s.key.split("_")[2]) - 1) * 3;
       keys = [1,2,3].map(function(n){ return "evo2_" + en + "_" + (base + n); });
     }
-    var needLv = s.stage === "基本" ? 20 : 35;
-    return keys.map(function(k, i){
-      var conds = [{label:"Lv." + (needLv + (i === 2 ? 5 : 0)) + "到達",
-                    cur: grState(s).lv, need: needLv + (i === 2 ? 5 : 0)}];
-      if (i === 1) {
-        var needWords = s.stage === "基本" ? 10 : 25;
-        conds.push({label:"熟語" + needWords + "語発見",
-                    cur: grDiscovered().length, need: needWords});
-      }
-      return {spirit: byKey[k], conds: conds,
+    var needLv = s.stage === "基本" ? 8 : 20;
+    var shardCost = s.stage === "基本" ? 30 : 120;
+    return keys.map(function(k){
+      var next = byKey[k];
+      var cond = window.EvoForge.conditionOf(next);
+      var conds = [
+        {label:"Lv." + needLv + "到達", cur: grState(s).lv, need: needLv},
+        {label:"字片" + shardCost, cur: grShards(), need: shardCost},
+        {label: cond.label + cond.need + "回", cur: grCondValue(s, cond.kind),
+         need: cond.need}
+      ];
+      return {spirit: next, conds: conds, shardCost: shardCost,
+              roleLabel: window.EvoForge.affinityOf(next).roleLabel,
+              affinityLabel: window.EvoForge.affinityLabel(next),
               met: conds.every(function(c){ return c.cur >= c.need; })};
     });
   }
@@ -7740,7 +7946,8 @@ reset();
         var ok = c.cur >= c.need;
         return '<div class="gr-cond ' + (ok ? "ok" : "ng") + '">' +
           '<div class="row"><span class="mark" aria-hidden="true">' + (ok ? "✓" : "未") + '</span>' +
-          '<span class="lab">' + esc(c.label) + '</span></div></div>';
+          '<span class="lab">' + esc(c.label) + " " +
+            Math.min(c.cur, c.need) + "/" + c.need + '</span></div></div>';
       }).join("");
       /* 情報は一箇所だけ: 未達は条件、達成時は進化ボタン。
          下段の高さは固定なので、条件の数で画像欄の大きさは変わらない */
@@ -7748,7 +7955,9 @@ reset();
         (b.met ? '<span class="gr-evo-seal">進化可能</span>' : "") +
         '<span class="art"><img src="assets/spirits/full/' + b.spirit.key + '.webp" alt=""></span>' +
         '<span class="nm"><span class="nm-main">' + esc(b.spirit.name) + '</span>' +
-          (b.spirit.type ? '<span class="nm-type">' + esc(b.spirit.type) + '</span>' : '') + '</span>' +
+          (b.spirit.type ? '<span class="nm-type">' + esc(b.spirit.type) + '・' +
+            esc(b.roleLabel) + 'の役割</span>' : '') +
+          '<span class="nm-aff">' + esc(b.affinityLabel) + '</span></span>' +
         '<div class="gr-evo-foot">' +
         (b.met
           ? '<button type="button" class="gr-evo-btn" data-gr-evo="' + b.spirit.key +
@@ -7839,6 +8048,8 @@ reset();
       /* ステータス */
       '<section class="gr-panel' + (grTab === "status" ? " on" : "") +
         '" data-gr-panel="status" role="tabpanel" aria-label="ステータス">' +
+        '<div class="gr-aff-strip">' + esc(window.EvoForge.affinityLabel(s)) +
+          '　合う技は威力上昇、◎は文字力-1</div>' +
         '<div class="gr-stats" style="--c:' + COLORS[s.lineage] + '">' +
           stats.map(function(v, j){
             var d = fx.deltas ? fx.deltas[j] : 0;
@@ -8029,8 +8240,12 @@ reset();
       '<div class="gr-evo-deltas">' + STAT_LABS.map(function(lab, j){
         return '<span class="gr-evo-delta"><span class="lab">' + lab + '</span>' +
           '<span class="val">' + before[j] + ' → ' + after[j] +
-          ' <span class="up">+' + (after[j] - before[j]) + '</span></span></span>';
+          ' <span class="up">' + (after[j] - before[j] >= 0 ? "+" : "") +
+          (after[j] - before[j]) + '</span></span></span>';
       }).join("") + '</div>' +
+      '<p class="gr-evo-note">' + esc(branch.roleLabel) + 'の役割。' +
+        esc(branch.affinityLabel) + '。ステータスの合計は他の分岐と同格で、' +
+        '配分と得意な技が違う。進化に字片' + branch.shardCost + 'を使う。</p>' +
       '<p class="gr-evo-note">レベル・経験値・装備スキルはそのまま引き継ぐ。' +
         (s.party ? '編成の枠も「' + esc(next.name) + '」に置き換わる。' : '') +
         '進化前の姿も字霊一覧に残る。</p>' +
@@ -8054,6 +8269,12 @@ reset();
     if (!branch || !branch.met) {
       if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
       grToast("進化条件を満たしていない");
+      renderGrowth();
+      return;
+    }
+    if (!window.ResearchBridge || !window.ResearchBridge.spend(branch.shardCost)) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("字片が足りない（進化に字片" + branch.shardCost + "）");
       renderGrowth();
       return;
     }
@@ -8141,7 +8362,7 @@ reset();
             (isCurrent || elsewhere ? " disabled" : "") + '>' +
           '<span class="w">' + esc(e.word) + '</span>' +
           '<span class="body"><span class="rd">' + esc(e.read) + '</span>　' +
-            esc(window.SkillForge.label(e.skill || window.SkillForge.def(e.word, e.grade))) +
+            esc(grSkillLabel(e.word)) +
             '<br>' + esc(e.mean) + '</span>' +
           '<span class="tag' + (isCurrent || elsewhere ? "" : " cost") + '">' +
             (isCurrent ? "装備中" : elsewhere ? "他の枠に装備中"
@@ -9237,7 +9458,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.28-6";
+  var VERSION = "2026.12.28-7";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
