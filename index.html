@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.28-5">
+<meta name="app-version" content="2026.12.28-6">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2786,6 +2786,65 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
   background:rgba(120,110,88,.12);box-shadow:inset 0 0 0 1.5px rgba(120,110,88,.5)}
 #scr-spirits .sp-party-empty span{font-size:10.5px;font-weight:900;letter-spacing:.06em}
 #scr-spirits .sp-cell.not-owned .meta{font-size:8.5px;letter-spacing:0}
+
+/* ===== ストーリー（導入・章導入） =====
+   タイトル背景・章背景の上に、生成りカードで短い文を見せる。
+   表示追加のみで、戦闘・研究・育成のロジックには触れない。 */
+#storyLayer{position:fixed;inset:0;z-index:380;display:none;
+  font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN",sans-serif;color:#26221c}
+#storyLayer.open{display:block}
+#storyLayer *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#storyLayer .story-bg{position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:50% 50%}
+#storyLayer .story-veil{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(18,20,19,.42) 0%,rgba(18,20,19,.08) 34%,
+    rgba(18,20,19,.34) 62%,rgba(18,20,19,.72) 100%)}
+#storyLayer .story-skip{position:absolute;z-index:3;cursor:pointer;
+  top:calc(max(env(safe-area-inset-top,0px),12px) + 8px);right:16px;
+  border:1.5px solid rgba(230,200,126,.8);border-radius:999px;
+  background:rgba(30,28,24,.88);color:#f8f1de;
+  padding:9px 18px;font-family:inherit;font-size:13px;font-weight:900;letter-spacing:.1em;
+  box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#storyLayer .story-skip:active{transform:translateY(1px)}
+#storyLayer .story-main{position:absolute;z-index:2;left:0;right:0;bottom:0;
+  display:flex;flex-direction:column;align-items:center;
+  padding:0 18px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 26px)}
+#storyLayer .story-kicker{margin:0;font-size:12px;font-weight:900;letter-spacing:.3em;
+  color:#e8c87a;text-shadow:0 2px 8px rgba(0,0,0,.75);white-space:nowrap}
+#storyLayer .story-title{margin:6px 0 14px;text-align:center;
+  font-family:"Noto Serif JP","Hiragino Mincho ProN",serif;font-weight:900;
+  font-size:34px;letter-spacing:.12em;line-height:1.3;color:#fdf8ea;
+  text-shadow:0 3px 14px rgba(0,0,0,.8);text-wrap:balance}
+#storyLayer .story-card{width:100%;max-width:400px;border-radius:20px;
+  padding:20px 20px 16px;background:linear-gradient(180deg,#f8f1de,#f0e4c9);
+  box-shadow:inset 0 0 0 2px rgba(169,143,87,.85),0 16px 44px rgba(0,0,0,.55);
+  animation:storyCardIn .3s ease}
+@keyframes storyCardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#storyLayer .story-card{animation:none}}
+#storyLayer .story-text{margin:0;font-size:16px;font-weight:700;line-height:1.9;
+  color:#3d372c;text-wrap:pretty}
+#storyLayer .story-dots{display:flex;justify-content:center;gap:7px;margin:16px 0 12px}
+#storyLayer .story-dots span{width:8px;height:8px;border-radius:999px;
+  background:rgba(120,110,88,.35)}
+#storyLayer .story-dots span.on{background:#b03a2a}
+#storyLayer .story-next{width:100%;height:54px;border:0;border-radius:999px;cursor:pointer;
+  font-family:inherit;font-size:16.5px;font-weight:900;letter-spacing:.12em;color:#fff;
+  background:linear-gradient(180deg,#c04a34,#a03222);
+  box-shadow:inset 0 0 0 1.5px rgba(232,200,122,.75),0 4px 14px rgba(160,50,34,.4)}
+#storyLayer .story-next:active{transform:translateY(1px)}
+#storyLayer .story-next:focus-visible,#storyLayer .story-skip:focus-visible{
+  outline:3px solid #e6c87e;outline-offset:2px}
+@media (max-width:360px){#storyLayer .story-title{font-size:29px}}
+/* クリアカード内の章の締め文・ボスの一言、突入確認の敵説明 */
+#advOverlay .adv-story{margin:14px 0 0;padding:12px 14px;border-radius:14px;
+  background:rgba(255,250,240,.75);box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.6);
+  text-align:left}
+#advOverlay .adv-story .boss-line{display:block;font-family:"Noto Serif JP","Hiragino Mincho ProN",serif;
+  font-weight:900;font-size:14.5px;line-height:1.7;color:#7a2d1e;text-wrap:pretty}
+#advOverlay .adv-story .close-line{display:block;margin-top:6px;
+  font-size:13.5px;font-weight:700;line-height:1.8;color:#3d372c;text-wrap:pretty}
+#advOverlay .adv-foe-desc{margin:8px auto 0;max-width:320px;text-align:center;
+  font-size:12.5px;font-weight:700;line-height:1.7;color:#6b6252;text-wrap:pretty}
 </style>
 </head>
 <body>
@@ -3451,6 +3510,210 @@ window.GameSave = (function(){
       data = {version: 1, savedAt: null};
       loaded = true;
     }
+  };
+})();
+
+/* ===== ストーリー =====
+   世界観：原初の樹が枯れかけ、漢字の力が散らばった。敵は文字を奪った存在。
+   章ごとに森を取り戻す。導入（はじめから／チュートリアル前・スキップ可）と
+   章導入（各章初回入場のみ）を全画面で見せ、章クリアの締め文と
+   章ボスの一言はクリアカードに、敵の短い説明は突入確認に出す。
+   既読はセーブ（storyセクション）に残し、再表示しない。表示追加のみ。 */
+window.Story = (function(){
+  var INTRO = [
+    {title:"原初の樹", bg:"assets/inline/25bbeac07f.webp",
+     text:"むかし、この森のまんなかには、とても大きな「原初の樹」があった。葉っぱは七色に光って、森中がことばの力であふれていた。"},
+    {title:"散らばった漢字", bg:"assets/battle/bg/bg_6_5.webp",
+     text:"ある夜、空が真っ黒になった。漢字の力が、ばらばらに飛び散ってしまったんだ。樹は少しずつ、枯れはじめた。"},
+    {title:"文字を奪う者たち", bg:"assets/battle/bg/bg_1_1.webp",
+     text:"飛び散った漢字を、文字を奪う者たちが集めている。森の字霊たちは、力をなくして小さくなってしまった。"},
+    {title:"冒険の始まり", bg:"assets/inline/b224e5b3db.webp",
+     text:"でも、まだ間に合う。漢字を取り戻して、熟語の力をよみがえらせよう。字霊たちと一緒に、森を救う冒険が始まる！"}
+  ];
+  var CHAPTER_INTRO = {
+    1:"森の入り口は、静かすぎる。鳥の声も、風の音もない。奪われた漢字の気配が、木々の奥でうごめいている。",
+    2:"春も夏も、秋も冬も、一度にやって来る郷。季節がぐちゃぐちゃになったのは、漢字が奪われたせいだ。郷の奥で、大鬼が笑っている。",
+    3:"空の上まで続く、長い長い道。雲の向こうに、漢字の光が見える。ここを越えれば、森の外の世界だ。",
+    4:"昔、たくさんの国があった場所。今は静かな遺跡だけが残っている。眠っていた王が、目を覚ましたらしい。",
+    5:"火と氷、光と闇。反対の力が、ぶつかり合う場所。ここを支配する魔神は、漢字を集めて何をしようとしている？",
+    6:"すべての始まりの場所。原初の樹の根っこは、ここまで伸びている。最後の敵は、名前すらない「空白」だ。行こう、森を取り戻しに！"
+  };
+  var CHAPTER_CLOSE = {
+    1:"森に、鳥の声が戻ってきた！でも、漢字の光はまだ遠くで光っている。次は、四季の郷だ。",
+    2:"郷に、季節の風が吹きはじめた。春の花、夏の海、秋の実り、冬の雪。次は、雲の上の道へ。",
+    3:"雲の道を越えた！空は広く、世界は大きい。次は、眠る国の遺跡だ。",
+    4:"遺跡に、静かな月明かりが戻った。でも、空の向こうで反対の力がうごめいている。次は、相克の領域だ。",
+    5:"火と氷のぶつかり合いが、静まった。残るは、あと一か所。すべての始まり、万象の根源へ！",
+    6:"空白は消え、漢字の光が森中へ帰っていく。原初の樹に、新しい葉っぱが芽吹いた。森は、取り戻した！ありがとう、冒険者！"
+  };
+  var BOSS_LINE = {
+    1:"……森の根は、まだ生きていたか",
+    2:"季節は……順番に来るもんだな",
+    3:"雲の上にも、道はあったか",
+    4:"王の眠りは……ここまでだ",
+    5:"反対の力は、ぶつかるだけではなかったか",
+    6:"……名前を、思い出した気がする"
+  };
+  var FOE_DESC = {
+    "土塊":"土が集まってできた、小さな巨人。",
+    "葉隠れ":"葉っぱに隠れて、こっそり近づく。",
+    "石積み":"石を積み上げた、頑丈な体。",
+    "洞蝦蟇":"洞窟に住む、大きなガマガエル。",
+    "山颪":"山から吹き下ろす、冷たい風。",
+    "根の大蛇":"原初の樹の根を巻きつけた大蛇。",
+    "破れ番傘":"破れた傘が、風に乗って飛んでくる。",
+    "蛸壺":"壺の中から、タコの足がにゅっと出る。",
+    "空蓑":"誰も着ていない蓑が、ひとりで歩く。",
+    "藍獅子":"藍色のたてがみを持つ獅子。",
+    "雪鎧":"雪でできた鎧が、ガチガチに凍っている。",
+    "四季の大鬼":"四つの季節を、一度に操る大鬼。",
+    "風鱏":"風に乗って泳ぐ、空のエイ。",
+    "錆鎖":"錆びた鎖が、じゃらじゃら鳴る。",
+    "晶殻":"クリスタルの殻に守られている。",
+    "刃蝙蝠":"羽が刃のように鋭いコウモリ。",
+    "氷牙":"氷の牙を持つ、冷たい獣。",
+    "雲麒麟":"雲の上に住む、伝説の麒麟。",
+    "釉虫":"陶器のうわぐすりをまとった虫。",
+    "沈み傘":"水の底から、ゆっくり浮かんでくる。",
+    "折り蛾":"紙のように薄い羽の蛾。",
+    "書庫番":"本を守る、物知りな番人。",
+    "割れ騎士":"ひび割れた鎧の騎士。",
+    "空王":"空の国を治めていた、眠れる王。",
+    "熾蟹":"真っ赤に燃える、大きな蟹。",
+    "裂き鼬":"風を裂いて走る、速いイタチ。",
+    "氷針":"氷の針を飛ばしてくる。",
+    "半焼けの大鹿":"半分焼けた体で、森をさまよう鹿。",
+    "地鳴り蠍":"地面を鳴らして近づくサソリ。",
+    "相克の魔神":"反対の力を操る、恐ろしい魔神。",
+    "鏡魚":"鏡のように光る魚。姿が映る。",
+    "墨犬":"墨でできた、真っ黒な犬。",
+    "輪番":"ぐるぐる回る、大きな輪。",
+    "柱獅子":"石の柱のような、重い獅子。",
+    "影向かい":"自分の影と、向き合っている。",
+    "名のなき空白":"名前を失った、真っ白な空白。"
+  };
+
+  function esc(t){ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+  function saved(){
+    var v = window.GameSave ? window.GameSave.section("story") : null;
+    return (v && typeof v === "object") ? v : {};
+  }
+  function mark(patch){
+    if (!window.GameSave) return;
+    var v = saved(), k;
+    for (k in patch) v[k] = patch[k];
+    window.GameSave.update("story", v);
+    window.GameSave.flush();
+  }
+  function chapterSeen(no){
+    var v = saved();
+    return !!(v.chapters && v.chapters[no]);
+  }
+  function markChapter(no){
+    var v = saved();
+    var chapters = (v.chapters && typeof v.chapters === "object") ? v.chapters : {};
+    chapters[no] = true;
+    mark({chapters: chapters});
+  }
+
+  var layer = null, onDone = null, pages = [], idx = 0, skippable = false;
+  function ensureLayer(){
+    if (layer) return layer;
+    layer = document.createElement("div");
+    layer.id = "storyLayer";
+    layer.setAttribute("role", "dialog");
+    layer.setAttribute("aria-modal", "true");
+    layer.setAttribute("aria-label", "ストーリー");
+    document.body.appendChild(layer);
+    document.addEventListener("keydown", function(ev){
+      if (!layer.classList.contains("open")) return;
+      if (ev.key === "Escape" && skippable) finish();
+      else if (ev.key === "Enter" || ev.key === " ") advance();
+    });
+    return layer;
+  }
+  function finish(){
+    if (layer){ layer.classList.remove("open"); layer.innerHTML = ""; }
+    var done = onDone; onDone = null; pages = []; idx = 0;
+    if (done) done();
+  }
+  function advance(){
+    if (!layer || !layer.classList.contains("open")) return;
+    if (window.GameAudio) window.GameAudio.se("button");
+    idx++;
+    if (idx >= pages.length) finish();
+    else render();
+  }
+  function render(){
+    var page = pages[idx], el = ensureLayer();
+    var dots = pages.length > 1
+      ? '<div class="story-dots" aria-hidden="true">' + pages.map(function(_, i){
+          return '<span' + (i === idx ? ' class="on"' : "") + '></span>';
+        }).join("") + "</div>"
+      : "";
+    el.innerHTML =
+      '<img class="story-bg" src="' + page.bg + '" alt="">' +
+      '<div class="story-veil" aria-hidden="true"></div>' +
+      (skippable
+        ? '<button type="button" class="story-skip" id="storySkip">スキップ</button>'
+        : "") +
+      '<div class="story-main">' +
+        '<p class="story-kicker">' + esc(page.kicker) + "</p>" +
+        '<h2 class="story-title">' + esc(page.title) + "</h2>" +
+        '<div class="story-card">' +
+          '<p class="story-text">' + esc(page.text) + "</p>" +
+          dots +
+          '<button type="button" class="story-next" id="storyNext">' +
+            esc(page.nextLabel || (idx >= pages.length - 1 ? "冒険を始める" : "つぎへ")) +
+          "</button>" +
+        "</div>" +
+      "</div>";
+    el.classList.add("open");
+    document.getElementById("storyNext").addEventListener("click", advance);
+    var skip = document.getElementById("storySkip");
+    if (skip) skip.addEventListener("click", function(){
+      if (window.GameAudio) window.GameAudio.se("button");
+      finish();
+    });
+    document.getElementById("storyNext").focus();
+  }
+  function play(list, canSkip, done){
+    pages = list; idx = 0; skippable = !!canSkip; onDone = done || null;
+    render();
+  }
+
+  return {
+    /* 導入：はじめから／チュートリアル前。既読ならそのまま進む */
+    playIntro: function(done){
+      if (saved().introSeen){ if (done) done(); return; }
+      play(INTRO.map(function(pg){
+        return {kicker:"字霊（もじだま）", title:pg.title, text:pg.text, bg:pg.bg};
+      }), true, function(){ mark({introSeen: true}); if (done) done(); });
+    },
+    /* 章導入：各章の初回入場だけ。既にクリア済みの章は既読扱いで出さない */
+    maybeChapter: function(no, name, hasCleared, proceed){
+      if (chapterSeen(no) || hasCleared || !CHAPTER_INTRO[no]){
+        markChapter(no);
+        if (proceed) proceed();
+        return;
+      }
+      markChapter(no); /* 表示した時点で既読（途中で閉じても再表示しない） */
+      play([{kicker:"第" + no + "章", title:name, text:CHAPTER_INTRO[no],
+             bg:"assets/battle/bg/bg_" + no + "_5.webp", nextLabel:"進む"}],
+           true, proceed);
+    },
+    /* 章クリア（x-5初クリア）の締め文＋ボスの一言。クリアカードへ差し込む */
+    chapterClearHtml: function(chapterNo, stageNo, bossName){
+      if (stageNo !== 5 || !CHAPTER_CLOSE[chapterNo]) return "";
+      return '<div class="adv-story">' +
+        (BOSS_LINE[chapterNo]
+          ? '<span class="boss-line">' + esc(bossName) + "「" +
+            esc(BOSS_LINE[chapterNo]) + "」</span>"
+          : "") +
+        '<span class="close-line">' + esc(CHAPTER_CLOSE[chapterNo]) + "</span>" +
+      "</div>";
+    },
+    foeDesc: function(name){ return FOE_DESC[name] || ""; }
   };
 })();
 /* ===== 基本6体の解放 =====
@@ -6456,7 +6719,14 @@ reset();
       btn.addEventListener("click", function(){
         var no = Number(btn.getAttribute("data-chapter"));
         if(!chapterUnlocked(no)) return;
-        setAdvLevel("stages", no);
+        var goStages = function(){ setAdvLevel("stages", no); };
+        if(window.Story){
+          var hasCleared = chapterStages(no).some(function(st){
+            return !!cleared[st.id];
+          });
+          window.Story.maybeChapter(no, CHAPTERS[no - 1].name,
+                                    hasCleared, goStages);
+        }else goStages();
       });
     });
   }
@@ -6563,6 +6833,9 @@ reset();
         '<h2 class="adv-card-title">' + stageLabel(st) + "</h2>" +
         '<p class="adv-card-sub">最終フロア「' + esc(boss.name) +
           "」・全" + st.floors.length + "フロア制覇でクリア</p>" +
+        (window.Story && window.Story.foeDesc(boss.name)
+          ? '<p class="adv-foe-desc">' + esc(window.Story.foeDesc(boss.name)) + "</p>"
+          : "") +
         '<div class="adv-floors">' + floorsHtml + "</div>" +
         '<div class="adv-rows">' +
           '<div class="adv-row"><span>消費スタミナ</span><b>' + st.stamina +
@@ -6805,6 +7078,10 @@ reset();
               : "") + "</p>" +
         (unlockText
           ? '<p class="adv-unlock">' + esc(unlockText) + "</p>"
+          : "") +
+        (firstClear && !st.event && window.Story
+          ? window.Story.chapterClearHtml(st.chapter,
+              Number(String(st.id).split("-")[1]), FOES[st.boss].name)
           : "") +
         '<div class="adv-rewards">' + rewardsHtml + "</div>" +
         (dungeon && dungeon.drops.length
@@ -8405,11 +8682,16 @@ reset();
      案内本体は後段のスクリプトなので、未定義なら保留フラグで渡す */
   function enterGame(withTutorial){
     markStarted();
-    window.__goScreen("home");
-    if (withTutorial) {
-      if (window.Tutorial) window.Tutorial.start();
-      else window.__tutorialPending = true;
-    }
+    var go = function(){
+      window.__goScreen("home");
+      if (withTutorial) {
+        if (window.Tutorial) window.Tutorial.start();
+        else window.__tutorialPending = true;
+      }
+    };
+    /* はじめから・チュートリアルでは、まず導入ストーリー（既読なら出ない） */
+    if (withTutorial && window.Story) window.Story.playIntro(go);
+    else go();
   }
 
   var has = hasProgress();
@@ -8955,7 +9237,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.28-5";
+  var VERSION = "2026.12.28-6";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
