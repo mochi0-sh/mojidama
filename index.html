@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.28-3">
+<meta name="app-version" content="2026.12.28-4">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1066,6 +1066,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-battle .statchip img{width:13px;height:13px}
 #scr-battle .statchip.burn{background:rgba(140,52,30,.55);color:#ffb35c;
     box-shadow:inset 0 0 0 1px rgba(255,154,92,.65)}
+#scr-battle .statchip.buff{background:rgba(46,90,60,.75);color:#b8ecc8}
+#scr-battle .statchip.debuff{background:rgba(70,50,110,.65);color:#d8c8ff}
 #scr-battle .statchip.break{background:rgba(46,90,90,.6);color:#9fe0d4;
     box-shadow:inset 0 0 0 1px rgba(127,196,178,.65)}
 #scr-battle .estatus.mini .enameplate{flex-wrap:wrap;row-gap:3px}
@@ -1210,6 +1212,9 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-battle .skillcard .kname{font-family:var(--serif);font-weight:900;font-size:25px;
     letter-spacing:.12em;line-height:1.1;white-space:nowrap}
 #scr-battle .skillcard .kname .hit{color:#b5432e;text-decoration:underline;text-underline-offset:3px}
+#scr-battle .skillcard .ksub{font-size:10.5px;font-weight:900;letter-spacing:.02em;
+    color:#6d5a33;white-space:nowrap;line-height:1.2}
+#scr-battle .skillcard:disabled .ksub{color:#9a9a9a}
 #scr-battle .skillcard .cost{position:absolute;right:8px;top:50%;transform:translateY(-50%);
     width:32px;text-align:center;border-left:1px solid rgba(41,46,44,.18)}
 #scr-battle .skillcard .cost b{color:#1d5a74;font-size:20px;line-height:1.05}
@@ -2138,6 +2143,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-growth .gr-skill .slot-lab{font-size:9.5px;font-weight:900;letter-spacing:.1em;color:#8a7a5c;line-height:1.35;white-space:nowrap}
 #scr-growth .gr-skill .sk-nm{font-family:var(--serif);font-weight:900;font-size:20px;letter-spacing:.08em;line-height:1.25;white-space:nowrap}
 #scr-growth .gr-skill .sk-nm.single{font-size:25px;letter-spacing:0;line-height:1.15}
+#scr-growth .gr-skill .sk-sub{font-size:9.5px;font-weight:900;letter-spacing:.02em;
+    color:#8a7a5c;line-height:1.3;white-space:nowrap}
 #scr-growth .gr-skill .sk-cost{
   flex:none;width:45px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
   border-left:1.5px dashed rgba(169,143,87,.7);
@@ -2420,6 +2427,10 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   background:var(--teal-d);border-radius:4px;padding:2px 7px;line-height:1.35;vertical-align:2px;
 }
 #scr-codex .cx-mean{margin:4px 0 0;font-size:13px;line-height:1.6;color:#45403a;overflow-wrap:anywhere}
+#scr-codex .cx-skill{display:inline-block;margin-left:6px;font-size:10px;font-weight:900;
+  letter-spacing:.04em;color:#8a6a1e;background:rgba(209,168,74,.18);
+  border:1px solid rgba(169,143,87,.55);border-radius:4px;padding:2px 7px;line-height:1.35;
+  vertical-align:2px;white-space:nowrap}
 /* 所持品のタイル */
 #scr-inventory .inv-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 #scr-inventory .inv-tile{
@@ -3879,6 +3890,116 @@ window.Adventurer = (function(){
 })();
 
 })();
+
+/* ===== 熟語スキル効果・威力（2026-12-28 ユーザー承認） =====
+   威力は文字数と学年で自動決定する。二字80〜115・三字120〜155・
+   四字160〜216（学年 g=1〜6小学生、7中学生、8高校生。上がるほど少し強い）。
+   文字力コストは威力に連動（威力<70:1／〜115:2／〜160:3／〜195:4／196〜:5）。
+   単漢字スキルは威力60・文字力1のまま。
+   効果は構成漢字の意味で自動分類する：
+   回復（治・癒・安等）味方回復／妨害（眠・毒・弱等）敵の攻低下＋小ダメージ／
+   支援（守・強・速等）味方全体の攻・術上昇／攻撃（炎・雷・斬等）単体高威力
+   （威力×1.15）／それ以外は属性攻撃。属性も構成漢字から決める。
+   代表的な四字・三字熟語は手調整する。研究判定には触れない。 */
+window.SkillForge = (function(){
+  var HAND = {
+    "風林火山":{type:"support", power:200, elem:"風"},
+    "疾風迅雷":{type:"attack", power:195, elem:"雷", phys:1},
+    "雪月花":{type:"heal", power:170, elem:"氷", all:1},
+    "拡散":{type:"element", power:120, elem:"炎", aoe:1}
+  };
+  var TYPE_LABEL = {attack:"攻撃", heal:"回復", support:"支援",
+                    debuff:"妨害", element:"属性攻撃"};
+  var HEAL = "治癒回復蘇生薬医安寧穏救養";
+  var DEBUFF = "眠睡毒弱衰腐封縛呪幻惑乱痺鈍凍麻";
+  var SUPPORT = "守強速堅硬盾鎧祈祝福恵援護助励昂奮壁防勇";
+  var ATTACK = "炎火雷斬撃破砕爆裂刃剣槍弓矢弾衝突貫刺射打拳蹴爪牙角猛烈激震崩壊滅殺討伐圧砲疾迅戦闘武血";
+  var PHYS = "斬撃破砕刃剣槍弓矢弾衝突貫刺射打拳蹴爪牙角砲疾迅";
+  var AOE = "拡散波嵐響";
+  /* 属性は優先順に判定する（海風→風、樹海→木、山風→風） */
+  var ELEM = [
+    ["炎","炎火熱焼燃爆熾焔"],
+    ["雷","雷電霹靂"],
+    ["氷","氷雪冷凍霜"],
+    ["風","風嵐疾"],
+    ["木","木森林樹草花葉芽根"],
+    ["水","水海川雨湖池泉滝潮波"],
+    ["地","岩山地土石砂丘"],
+    ["金","金鉄鋼銀銅錆刃剣"],
+    ["光","光日陽輝煌明"],
+    ["闇","闇影夜冥幽暗黒"],
+    ["毒","毒"]
+  ];
+  function has(name, set){
+    for (var i = 0; i < name.length; i++)
+      if (set.indexOf(name[i]) >= 0) return true;
+    return false;
+  }
+  function elemOf(name){
+    for (var i = 0; i < ELEM.length; i++)
+      if (has(name, ELEM[i][1])) return ELEM[i][0];
+    return "無";
+  }
+  function basePower(len, grade){
+    var g = Math.max(1, Math.min(8, grade || 3));
+    if (len <= 1) return 60;
+    if (len === 2) return 80 + (g - 1) * 5;    /* 80〜115 */
+    if (len === 3) return 120 + (g - 1) * 5;   /* 120〜155 */
+    return 160 + (g - 1) * 8;                  /* 160〜216 */
+  }
+  function costOf(power){
+    if (power < 70) return 1;
+    if (power <= 115) return 2;
+    if (power <= 160) return 3;
+    if (power <= 195) return 4;
+    return 5;
+  }
+  function def(name, grade){
+    name = String(name || "");
+    var len = name.length;
+    var hand = HAND[name];
+    var power = hand ? hand.power : basePower(len, grade);
+    var type;
+    if (hand) type = hand.type;
+    else if (has(name, "毒呪")) type = "debuff";
+    else if (has(name, HEAL)) type = "heal";
+    else if (has(name, DEBUFF)) type = "debuff";
+    else if (has(name, SUPPORT)) type = "support";
+    else if (has(name, ATTACK)) type = "attack";
+    else type = "element";
+    var elem = hand && hand.elem ? hand.elem : elemOf(name);
+    var aoe = hand ? !!hand.aoe
+      : len >= 2 && (type === "attack" || type === "element") && has(name, AOE);
+    var dmgP = power;
+    if (type === "attack") dmgP = Math.round(power * 1.15 / 5) * 5;
+    if (type === "debuff") dmgP = Math.round(power * 0.5 / 5) * 5;
+    if (aoe) dmgP = Math.round(dmgP * 0.6 / 5) * 5;
+    /* 支援・妨害の割合：威力80で10%、216で27%（上限30%） */
+    var pct = Math.min(30, 10 + Math.round(Math.max(0, power - 80) / 8));
+    return {
+      name:name, len:len, grade:grade || null,
+      c: len <= 1 ? 1 : costOf(power),   /* 単漢字は文字力1 */
+      p:power, dmgP:dmgP,
+      k: type === "heal" ? "heal" : aoe ? "aoe"
+        : (hand && hand.phys) || has(name, PHYS) ? "phys" : "magic",
+      type:type, typeLabel:TYPE_LABEL[type], e:elem,
+      burn: elem === "炎" && (type === "attack" || type === "element") ? 1 : 0,
+      aoe:aoe, all:!!(hand && hand.all), pct:pct
+    };
+  }
+  function label(d){
+    if (d.type === "heal")
+      return "回復・威力" + d.p + (d.all ? "・味方全体" : "・味方1体");
+    if (d.type === "support")
+      return "支援・威力" + d.p + "・味方全体 攻・術+" + d.pct + "%";
+    if (d.type === "debuff")
+      return "妨害・威力" + d.p + "・敵の攻-" + d.pct + "%";
+    return d.typeLabel + "・威力" + d.dmgP + "・" + d.e + "属性" +
+      (d.aoe ? "・敵全体" : "") + (d.burn ? "・燃焼" : "");
+  }
+  return {def:def, label:label, TYPE_LABEL:TYPE_LABEL};
+})();
+
 /* ===== research ===== */
 (function(){
 
@@ -4179,9 +4300,9 @@ window.ResearchBridge = {
       var e = entryOf(i);
       if(seen[e.word]) return;
       seen[e.word] = true;
-      /* 発見カードと同じ文字力の計算（珍しさの合計から） */
-      var mana = e.norm.split("").reduce(function(s,c){ return s + COST[K[c].rar]; }, 0);
-      e.cost = Math.round(mana / 2 + 1);
+      /* 文字力・威力・効果は SkillForge（文字数と学年）で決まる */
+      e.skill = window.SkillForge.def(e.word, e.grade);
+      e.cost = e.skill.c;
       out.push(e);
     });
     return out;
@@ -4203,8 +4324,21 @@ window.ResearchBridge = {
     return state.discoveredList.map(function(i){
       var e = entryOf(i);
       return {word:e.word, read:e.read, mean:e.mean, grade:e.grade,
-              len:e.word.length};
+              len:e.word.length,
+              skill:window.SkillForge.def(e.word, e.grade)};
     });
+  },
+  /* 戦闘・育成が技の威力を出すための学年参照（単漢字は漢字の学年）。
+     未発見の初期装備熟語も引ける。データ未読込時は null */
+  wordGrade: function(word){
+    if (!state.ready) return null;
+    if (word.length === 1) return K[word] ? K[word].grade : null;
+    var list = MATCH.get(normWord(word));
+    if (list && list.length)
+      return Math.min.apply(null, list.map(function(i){ return GRADES[i]; }));
+    var grades = word.split("").map(function(c){ return K[c] ? K[c].grade : 0; });
+    var max = Math.max.apply(null, grades);
+    return max > 0 ? max : null;
   },
   /* 全漢字（所持数0も含む）と1枚あたりの変換量 */
   inventory: function(){
@@ -4690,8 +4824,9 @@ function showDiscovery(w){
   dw.className = "disc-word" + (w.word.length > 2 ? " len" + w.word.length : "");
   $("discRead").textContent = w.read;
   $("discMean").textContent = w.mean;
-  var mana = w.norm.split("").reduce(function(s,c){ return s + COST[K[c].rar]; }, 0);
-  $("discSkill").textContent = "熟語技「" + w.word + "」・文字力" + Math.round(mana/2 + 1);
+  var sk = window.SkillForge.def(w.word, w.grade);
+  $("discSkill").textContent = "熟語技「" + w.word + "」・" +
+    window.SkillForge.label(sk) + "・文字力" + sk.c;
   var advText = lastAdvGain
     ? "・冒険者経験値 +" + lastAdvGain +
       (lastAdvResult && lastAdvResult.leveled
@@ -4765,8 +4900,11 @@ function renderSheet(kind){
         return '<div class="' + cls + '"><span class="w">' + WORDS[i] + '</span><span class="r">' + READS[i] + '</span></div>';
       }).join("");
       var details = got.map(function(i){
+        var sk = window.SkillForge.def(WORDS[i], GRADES[i]);
         return '<div class="row"><b>' + WORDS[i] + '</b><span class="rd">' + READS[i] + '</span>' +
-          '<span class="gr">' + gradeShort(GRADES[i]) + '</span>　' + esc(MEANS[i]) + '</div>';
+          '<span class="gr">' + gradeShort(GRADES[i]) + '</span>' +
+          '<span class="gr">' + esc(window.SkillForge.label(sk)) +
+          '・文字力' + sk.c + '</span>　' + esc(MEANS[i]) + '</div>';
       }).join("");
       return '<div class="codex-head"><h3>' + LEN_LABEL[len] + '熟語</h3><span>発見 ' + got.length + '語</span></div>' +
         (got.length
@@ -4874,27 +5012,20 @@ loadData();
 var IMGS = {"はねだま":"assets/inline/0431150119.png","みみだま":"assets/inline/adc3f624eb.png","はなだま":"assets/inline/dffc3b8351.png","つのだま":"assets/inline/1bd9200cbe.png"};
 /* 味方パネルの肖像は顔アップ素材（基本4体・512×512透過）。行動順チップは全身のまま */
 var FACES = {"はねだま":"assets/inline/4c68d0da71.png","みみだま":"assets/inline/d0048c3f5d.png","はなだま":"assets/inline/10286ffbea.png","つのだま":"assets/inline/f7545a016f.png"};
-var SKILLS = {
-  "風花":{c:1,p:60,k:"magic",e:"風"}, "花火":{c:1,p:35,k:"magic",e:"炎",burn:1},
-  "火山":{c:1,p:35,k:"magic",e:"炎",burn:1}, "山風":{c:1,p:60,k:"magic",e:"風"},
-  "風":{c:1,p:60,k:"magic",e:"風"}, "疾風":{c:2,p:100,k:"phys",e:"風"},
-  "風刃":{c:1,p:60,k:"phys",e:"風"}, "迅雷":{c:2,p:100,k:"phys",e:"雷"},
-  "林":{c:1,p:60,k:"phys",e:"木"}, "樹海":{c:2,p:90,k:"magic",e:"木"},
-  "海風":{c:1,p:60,k:"magic",e:"風"}, "治癒":{c:2,p:83,k:"heal",e:"木"},
-  "火":{c:1,p:35,k:"magic",e:"炎",burn:1}, "竜炎":{c:3,p:140,k:"magic",e:"炎",burn:1},
-  "拡散":{c:3,p:58,k:"aoe",e:"炎",burn:1}, "山":{c:1,p:60,k:"magic",e:"地"},
-  "岩":{c:1,p:60,k:"phys",e:"地"}, "岩壁":{c:2,p:85,k:"phys",e:"地"},
-  "山崩":{c:2,p:100,k:"phys",e:"地"}, "地響":{c:2,p:70,k:"aoe",e:"地"},
-  "影":{c:1,p:60,k:"magic",e:"闇"}, "霊火":{c:2,p:70,k:"magic",e:"炎",burn:1},
-  "闇夜":{c:2,p:95,k:"magic",e:"闇"}, "幻惑":{c:2,p:85,k:"magic",e:"闇"}
-};
-/* 装備した熟語・単漢字が上の表にない時は、字数から技として組み立てる
-   （文字力は育成側の表示とそろえ、回復の字を含む言葉は回復技にする） */
+/* 熟語技の威力・効果・文字力は SkillForge が文字数と学年から決める
+   （2026-12-28承認。初期装備も発見熟語も同じ規則。学年は研究データから引く） */
 function skillDef(name){
-  if (SKILLS[name]) return SKILLS[name];
-  var len = name.length;
-  if (/[治癒回復蘇生]/.test(name)) return {c:Math.max(1, len - 1), p:83, k:"heal", e:"木"};
-  return {c:Math.max(1, len - 1), p:55 + 20 * (len - 1), k:"magic", e:"無"};
+  var grade = window.ResearchBridge && window.ResearchBridge.wordGrade
+    ? window.ResearchBridge.wordGrade(name) : null;
+  return window.SkillForge.def(name, grade);
+}
+/* 支援（味方全体 攻・術上昇）と妨害（敵の攻低下）。どちらも3ラウンド持続し、
+   重ねがけは強い方を残して持続を更新する */
+function buffMul(u){
+  return u.buffUntil >= round ? 1 + (u.buffPct || 0) / 100 : 1;
+}
+function debuffMul(e){
+  return e.debuffUntil >= round ? 1 - (e.debuffPct || 0) / 100 : 1;
 }
 var BASE = [
   {name:"はねだま",  hp:140, atk:50, mag:45, dfn:35, res:50, spd:85, elem:"風",
@@ -5028,7 +5159,7 @@ function teleObj(e){
   if (!e.intent) decideIntent(e);
   var big = e.intent.big;
   var t = intentTarget(e);
-  var est = t ? dmg(e.atk, big ? e.big : e.power, t.dfn) : 0;
+  var est = t ? dmg(e.atk * debuffMul(e), big ? e.big : e.power, t.dfn) : 0;
   return {text:"予告：" + (big?"大技":"攻撃") + " → " + (t?t.name:"-"),
           danger: big ? "危険度 高" : "危険度 中", high: big, est:est,
           targetName:t ? t.name : null};
@@ -5089,7 +5220,7 @@ function enemyAct(e){
   var big = e.intent.big;
   var t = intentTarget(e);
   if (!t) return;
-  var d = dmg(e.atk, big ? e.big : e.power, t.dfn);
+  var d = dmg(e.atk * debuffMul(e), big ? e.big : e.power, t.dfn);
   var guarded = t.defending;
   if (guarded) d = Math.round(d / (big ? 3 : 2));
   t.hp -= d;
@@ -5185,7 +5316,7 @@ function act(unit, cmd, skillName){
   if (cmd === "normal"){
     /* 通常攻撃・防御・回復・奥義では連鎖は途切れない */
     if(window.GameAudio) window.GameAudio.se("attack");
-    var d = dmg(unit.atk, 40, t.dfn, t.brokenUntil >= round ? 1.6 : 1);
+    var d = dmg(unit.atk * buffMul(unit), 40, t.dfn, t.brokenUntil >= round ? 1.6 : 1);
     t.hp -= d; unit.gauge = Math.min(100, unit.gauge+5);
     log(unit.name + "の通常攻撃 → " + t.name + "に" + d);
     setFxDmg(t, d);
@@ -5200,14 +5331,14 @@ function act(unit, cmd, skillName){
     if(window.GameAudio) window.GameAudio.se("ult");
     if (cmd === "ult1"){
       unit.gauge -= 100;
-      var d1 = dmg(unit.mag, 200, t.res, t.brokenUntil >= round ? 1.6 : 1);
+      var d1 = dmg(unit.mag * buffMul(unit), 200, t.res, t.brokenUntil >= round ? 1.6 : 1);
       t.hp -= d1;
       fx = {banner:{big:unit.name + " 奥義", sub:"単独奥義　" + t.name + "に" + d1 + "ダメージ"}};
       log("<b>" + unit.name + " 単独奥義！ " + t.name + "に" + d1 + "</b>");
       setFxDmg(t, d1, "big"); checkEnemy(t);
     } else {
       party.forEach(function(u){ u.gauge -= 55; });
-      var avg = party.reduce(function(s,u){return s+u.mag;},0) / party.length;
+      var avg = party.reduce(function(s,u){return s+u.mag*buffMul(u);},0) / party.length;
       var d4 = dmg(avg, 520, t.res, t.brokenUntil >= round ? 1.6 : 1);
       t.hp -= d4;
       fx = {banner:{big:"風林火山", sub:"合体奥義　" + t.name + "に" + d4 + "ダメージ"}};
@@ -5217,22 +5348,39 @@ function act(unit, cmd, skillName){
   } else {
     var s = skillDef(skillName);
     mp -= s.c; unit.gauge = Math.min(100, unit.gauge+10);
-    if (s.k === "heal"){
-      /* 回復では連鎖は進まないが途切れもしない */
+    if (s.type === "heal"){
+      /* 回復では連鎖は進まないが途切れもしない。回復量は術力×威力/100
+         （味方全体の手調整技は1人あたり6割） */
       if(window.GameAudio) window.GameAudio.se("research_ok", {gain:.7});
-      var ally = party.filter(function(u){return u.alive;})
-                      .sort(function(a,b){return a.hp/a.maxhp - b.hp/b.maxhp;})[0];
-      var h = Math.round(unit.mag * (+$("heal").value) / 100);
-      var healed = Math.min(ally.maxhp, ally.hp + h) - ally.hp;
-      ally.hp = Math.min(ally.maxhp, ally.hp + h);
-      setFxAlly(ally, "+" + healed, "heal", 0);
-      log(unit.name + "の" + skillName + " → " + ally.name + "を" + h + "回復");
+      var targets = s.all
+        ? party.filter(function(u){return u.alive;})
+        : [party.filter(function(u){return u.alive;})
+             .sort(function(a,b){return a.hp/a.maxhp - b.hp/b.maxhp;})[0]];
+      var h = Math.round(unit.mag * buffMul(unit) * s.p / 100 * (s.all ? 0.6 : 1));
+      targets.forEach(function(ally){
+        var healed = Math.min(ally.maxhp, ally.hp + h) - ally.hp;
+        ally.hp = Math.min(ally.maxhp, ally.hp + h);
+        setFxAlly(ally, "+" + healed, "heal", 0);
+      });
+      log(unit.name + "の" + skillName + " → " +
+          (s.all ? "味方全体" : targets[0].name) + "を" + h + "回復");
+    } else if (s.type === "support"){
+      /* 支援：味方全体の攻・術を3ラウンド上げる。連鎖は進む */
+      if(window.GameAudio) window.GameAudio.se("research_ok", {gain:.7});
+      chainUpdate(unit, skillName);
+      party.filter(function(u){return u.alive;}).forEach(function(u){
+        u.buffPct = u.buffUntil >= round ? Math.max(u.buffPct || 0, s.pct) : s.pct;
+        u.buffUntil = round + 2;
+        setFxAlly(u, "攻・術+" + u.buffPct + "%", "heal", 0);
+      });
+      log(unit.name + "の" + skillName + " → 味方全体の攻・術+" + s.pct +
+          "%（3ラウンド）");
     } else if (s.k === "aoe"){
       if(window.GameAudio) window.GameAudio.se("attack");
       var cbA = chainUpdate(unit, skillName);
       enemies.filter(function(e){return e.alive;}).forEach(function(e){
         var m = (e.brokenUntil >= round ? 1.6 : 1) * (s.e === e.weak ? 1.3 : 1) * cbA.mul;
-        var dd = dmg(unit.mag, s.p, e.res, m) + (e === t ? cbA.flat : 0); e.hp -= dd;
+        var dd = dmg(unit.mag * buffMul(unit), s.dmgP, e.res, m) + (e === t ? cbA.flat : 0); e.hp -= dd;
         log(unit.name + "の" + skillName + " → " + e.name + "に" + dd +
             (cbA.count >= 2 && e === t ? "（" + cbA.count + "連鎖 +" + cbA.flat + "）" : ""));
         setFxDmg(e, dd, cbA.count >= 3 && e === t ? "big" : "");
@@ -5241,19 +5389,28 @@ function act(unit, cmd, skillName){
         checkEnemy(e);
       });
     } else {
+      /* 攻撃・属性攻撃・妨害（妨害は小ダメージ＋敵の攻低下3ラウンド） */
       if(window.GameAudio) window.GameAudio.se("attack");
       var cb = chainUpdate(unit, skillName);
-      var stat = s.k === "phys" ? unit.atk : unit.mag;
+      var stat = (s.k === "phys" ? unit.atk : unit.mag) * buffMul(unit);
       var def  = s.k === "phys" ? t.dfn : t.res;
       var mm = (t.brokenUntil >= round ? 1.6 : 1) * (s.e === t.weak ? 1.3 : 1) * cb.mul;
-      var d2 = dmg(stat, s.p, def, mm) + cb.flat; t.hp -= d2;
+      var d2 = dmg(stat, s.dmgP, def, mm) + cb.flat; t.hp -= d2;
       log(unit.name + "の" + skillName + " → " + t.name + "に" + d2 +
           (cb.count >= 2 ? "（" + cb.count + "連鎖 +" + cb.flat + "）" : ""));
       setFxDmg(t, d2, cb.count >= 3 ? "big" : "");
       var post = 6 + (s.e === t.weak ? 6 : 0) + cb.posture;
+      if (s.type === "debuff" && t.hp > 0){
+        t.debuffPct = t.debuffUntil >= round
+          ? Math.max(t.debuffPct || 0, s.pct) : s.pct;
+        t.debuffUntil = round + 2;
+        setFxStatus(t, "攻-" + t.debuffPct + "%", "guard_ivory");
+        post += 4;
+        log(t.name + "の攻-" + t.debuffPct + "%（3ラウンド）");
+      }
       if (s.e === "風" && t.burn > 0){
         var r = +$("react").value;
-        var rd = Math.round(dmg(unit.mag, 40, t.res) * r);
+        var rd = Math.round(dmg(unit.mag * buffMul(unit), 40, t.res) * r);
         t.hp -= rd; t.burn = 0; post += Math.round(8*r);
         if (rd > 0) setFxDmg(t, rd, "react", 0.3);
         unit.gauge = Math.min(100, unit.gauge + Math.round(5*r));
@@ -5330,6 +5487,8 @@ function enemyStatus(e, size){
     (e.burn > 0 && e.alive
       ? '<span class="statchip burn"><img src="assets/inline/fdbec38395.png" alt="">燃焼' + e.burn + "</span>"
       : "") +
+    (e.alive && e.debuffUntil >= round
+      ? '<span class="statchip debuff">攻-' + e.debuffPct + "%</span>" : "") +
     (broken ? '<span class="statchip break">ブレイク</span>' : "") +
     "</div>" +
     egauge("hp", e, mini) +
@@ -5498,6 +5657,8 @@ function render(){
       ustatus += '<span class="statchip"><img src="assets/inline/3a07b0deea.png" alt="">防御中</span>';
     if (u.alive && u.burn > 0)
       ustatus += '<span class="statchip burn"><img src="assets/inline/fdbec38395.png" alt="">燃焼' + u.burn + "</span>";
+    if (u.alive && u.buffUntil >= round)
+      ustatus += '<span class="statchip buff">攻・術+' + u.buffPct + "%</span>";
     var ufloat = "";
     if (fx && fx.allyFloats) ufloat = fx.allyFloats
       .filter(function(f){ return f.name === u.name; })
@@ -5666,15 +5827,14 @@ function render(){
       var kname = chainable
         ? '<span class="hit">' + n[0] + "</span>" + esc(n.slice(1))
         : esc(n);
-      var sub = s.k === "heal" ? "味方1体を回復" + $("heal").value
-        : s.k === "aoe" ? "敵全体・威力" + s.p + "・" + s.e + "属性" + (s.burn ? "・燃焼" : "")
-        : "威力" + s.p + "・" + s.e + "属性" + (s.burn ? "・燃焼" : "");
-      /* 技カードは技名とコストだけ。威力・属性・状態異常は発動時の表示で示す */
+      var sub = window.SkillForge.label(s);
+      /* 技カードは技名・威力と効果種別・文字力コストを示す */
       var flat = chainable && CHAIN_BONUS[chain.count + 1]
         ? CHAIN_BONUS[chain.count + 1].flat : 0;
       b.innerHTML =
         (chainable ? '<span class="chainbadge">連鎖 +' + flat + "</span>" : "") +
         '<span class="kname">' + kname + "</span>" +
+        '<span class="ksub">' + esc(sub) + "</span>" +
         '<span class="cost"><b>' + s.c + "</b></span>";
       b.disabled = dis || busy;
       b.setAttribute("aria-label", n +
@@ -6865,14 +7025,18 @@ reset();
     var skillHtml = "";
     for (var i = 0; i < 4; i++){
       if (skills[i]) {
-        skillHtml += '<div class="sp-skill"><span class="sk-nm">' + esc(skills[i]) + '</span>' +
+        skillHtml += '<div class="sp-skill"><span class="sk-nm">' + esc(skills[i]) +
+          '<small style="display:block;font-size:9.5px;font-weight:900;color:#8a7a5c;letter-spacing:.02em">' +
+          esc(grSkillLabel(skills[i])) + '</small></span>' +
           '<span class="sk-cost">文字力<b>' + grSkillCost(skills[i]) + '</b></span></div>';
       } else {
         skillHtml += '<div class="sp-skill empty"><span class="sk-nm">空き枠</span></div>';
       }
     }
     if (g.ult) {
-      skillHtml += '<div class="sp-skill"><span class="sk-nm">奥義・' + esc(g.ult) + '</span>' +
+      skillHtml += '<div class="sp-skill"><span class="sk-nm">奥義・' + esc(g.ult) +
+        '<small style="display:block;font-size:9.5px;font-weight:900;color:#8a7a5c;letter-spacing:.02em">' +
+        esc(grSkillLabel(g.ult)) + '</small></span>' +
         '<span class="sk-cost">文字力<b>' + grSkillCost(g.ult) + '</b></span></div>';
     }
     /* 編成の入れ替え：入れる／外す／満員なら交代相手を選ぶ */
@@ -7052,16 +7216,19 @@ reset();
     return window.ResearchBridge && window.ResearchBridge.kanji
       ? window.ResearchBridge.kanji() : [];
   }
-  function grSkillCost(name){
-    if (name.length === 1) return 1;  /* 単漢字スキルは文字力1 */
-    /* 発見熟語は研究の発見カードと同じ文字力、戦闘の初期装備はその文字力 */
+  /* 技の威力・効果・文字力は SkillForge（文字数と学年）。単漢字は文字力1 */
+  function grSkillDef(name){
     var found = grDiscovered().filter(function(e){ return e.word === name; })[0];
-    if (found && found.cost) return found.cost;
-    for (var k in PARTY_SKILLS) {
-      var hit = PARTY_SKILLS[k].filter(function(x){ return x[0] === name; })[0];
-      if (hit) return hit[1];
-    }
-    return Math.max(1, name.length - 1);
+    var grade = found ? found.grade
+      : window.ResearchBridge && window.ResearchBridge.wordGrade
+        ? window.ResearchBridge.wordGrade(name) : null;
+    return window.SkillForge.def(name, grade);
+  }
+  function grSkillCost(name){
+    return grSkillDef(name).c;
+  }
+  function grSkillLabel(name){
+    return window.SkillForge.label(grSkillDef(name));
   }
   function grStats(s, lv){
     /* Lv.10で一覧・戦闘の数値と一致し、レベルで約3%ずつ伸びる仮計算 */
@@ -7177,6 +7344,7 @@ reset();
           '<span class="slot-lab">' + label + (name ? "" : "・空き枠") + '</span>' +
           '<span class="sk-nm' + (name && name.length === 1 ? " single" : "") + '">' +
             (name ? esc(name) : "タップで装備") + '</span>' +
+          (name ? '<span class="sk-sub">' + esc(grSkillLabel(name)) + '</span>' : "") +
         '</span>' +
         (name ? '<span class="sk-cost">文字力<b>' + grSkillCost(name) + '</b></span>' : "") +
       '</button>';
@@ -7521,7 +7689,8 @@ reset();
       '<button type="button" class="gr-close" id="grSheetClose" aria-label="閉じる">✕</button></div>' +
       (current
         ? '<div class="gr-current"><span>装備中</span><span class="w">' + esc(current) + '</span>' +
-          '<span class="cost">文字力' + grSkillCost(current) + '</span>' +
+          '<span class="cost">' + esc(grSkillLabel(current)) +
+            '・文字力' + grSkillCost(current) + '</span>' +
           '<button type="button" class="unequip" id="grUnequip">外す</button></div>'
         : "") +
       '<div id="grPickBody"></div>';
@@ -7549,7 +7718,9 @@ reset();
             '" data-gr-pick="' + esc(e.word) + '"' +
             (isCurrent || elsewhere ? " disabled" : "") + '>' +
           '<span class="w">' + esc(e.word) + '</span>' +
-          '<span class="body"><span class="rd">' + esc(e.read) + '</span>　' + esc(e.mean) + '</span>' +
+          '<span class="body"><span class="rd">' + esc(e.read) + '</span>　' +
+            esc(window.SkillForge.label(e.skill || window.SkillForge.def(e.word, e.grade))) +
+            '<br>' + esc(e.mean) + '</span>' +
           '<span class="tag' + (isCurrent || elsewhere ? "" : " cost") + '">' +
             (isCurrent ? "装備中" : elsewhere ? "他の枠に装備中"
               : "文字力" + grSkillCost(e.word)) + '</span>' +
@@ -7708,7 +7879,8 @@ reset();
     saveSpirits(); /* 装備の変更を保存する */
     closePicker();
     renderGrowth({popSlot: slot});
-    grToast(word ? "「" + word + "」を装備した・文字力" + grSkillCost(word) : "装備を外した");
+    grToast(word ? "「" + word + "」を装備した・" + grSkillLabel(word) +
+      "・文字力" + grSkillCost(word) : "装備を外した");
   }
   $("grScrim").addEventListener("click", function(ev){
     if (ev.target === $("grScrim")) closePicker();
@@ -7872,6 +8044,9 @@ reset();
           '<span class="w">' + esc(e.word) + '</span>' +
           '<span class="r">' + esc(e.read) + "</span></div>" +
         '<div class="cx-body"><span class="cx-grade">' + gradeShort(e.grade) + "</span>" +
+          (e.skill ? '<span class="cx-skill">' +
+            esc(window.SkillForge.label(e.skill)) + "・文字力" + e.skill.c +
+            "</span>" : "") +
           '<p class="cx-mean">' + esc(e.mean) + "</p></div></article>";
     }).join("");
   }
@@ -8631,7 +8806,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.28-3";
+  var VERSION = "2026.12.28-4";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
