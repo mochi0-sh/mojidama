@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.28-4">
+<meta name="app-version" content="2026.12.28-5">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1575,6 +1575,16 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   font-family:"Noto Serif JP",serif;font-weight:900;font-size:13px;line-height:22px;text-align:center;
 }
 #advOverlay .adv-reward .seal-exp{background:#c9a44e;color:#26221c}
+#advOverlay .adv-drops{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 2px}
+#advOverlay .adv-drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;
+  min-width:54px;padding:8px 6px 6px;border-radius:12px;background:#fffaf0;
+  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.75)}
+#advOverlay .adv-drop .dch{font-family:"Noto Serif JP",serif;font-weight:900;font-size:26px;line-height:1.15;color:#26221c}
+#advOverlay .adv-drop .dn{font-size:11.5px;font-weight:900;color:#6b6252}
+#advOverlay .adv-drop .dnew{position:absolute;top:-8px;right:-6px;padding:1px 7px;border-radius:999px;
+  background:#b03a2a;color:#fff;font-size:10px;font-weight:900;letter-spacing:.08em}
+#advOverlay .adv-drop-head{margin:16px 0 0;text-align:center;font-size:12px;font-weight:900;
+  letter-spacing:.18em;color:#8a6a1e}
 #advOverlay .adv-btns{display:flex;gap:10px;margin-top:18px}
 #advOverlay .adv-btn{
   flex:1;height:52px;border-radius:999px;border:0;cursor:pointer;
@@ -4200,12 +4210,16 @@ function finishLoad(){
   KANJI.forEach(function(k){
     var freq = FREQ.get(k.ch) || 0;
     k.rar = freq >= 150 ? 1 : (freq >= 65 ? 2 : 3);
-    state.stock[k.ch] = k.rar === 1 ? 3 : 2;
+    state.stock[k.ch] = 0; /* はじめからは漢字ストックなし。漢字は敵ドロップで集める */
   });
-  restoreResearch(); /* 初期所持の上に保存値を重ねる */
+  restoreResearch(); /* 既存セーブの所持漢字はそのまま保持する */
   state.ready = true;
   pendingRewards.forEach(applyReward);
   pendingRewards = [];
+  pendingGrants.forEach(applyGrant);
+  pendingGrants = [];
+  pendingDrops.forEach(function(spec){ rollDrop(spec); });
+  pendingDrops = [];
   renderAll();
 }
 /* ---------- 進行保存（研究） ----------
@@ -4285,6 +4299,69 @@ window.ResearchRewards = {
     else pendingRewards.push(r);
   }
 };
+
+/* ---------- 漢字ドロップ ----------
+   漢字はダンジョンの敵撃破で手に入る。1体で複数個落ちる。
+   章が進むほど上の学年が中心になり（1章は小1中心、6章は中学・高校中心）、
+   ステージが進む・主やボスほど高学年寄りで個数も多い。
+   まだ持っていない字を優先して落とし、集める楽しさを保つ。 */
+var DROP_WEIGHTS = { /* 章 -> 学年1..8の重み */
+  1:[75,20,5,0,0,0,0,0],
+  2:[25,50,20,5,0,0,0,0],
+  3:[0,20,45,25,10,0,0,0],
+  4:[0,0,15,40,30,15,0,0],
+  5:[0,0,0,10,30,35,25,0],
+  6:[0,0,0,0,10,25,35,30]
+};
+var pendingGrants = [], pendingDrops = [];
+function applyGrant(chars){
+  (chars || []).forEach(function(ch){
+    if(K[ch] && !(state.stock[ch] > 0)){
+      state.stock[ch] = 1;
+      dirtyTiles.add(ch);
+    }
+  });
+}
+function pickDropGrade(spec){
+  var w = (DROP_WEIGHTS[spec.chapter] || DROP_WEIGHTS[1]).slice();
+  var total = w.reduce(function(a,b){ return a+b; }, 0);
+  var r = Math.random() * total, g = 1;
+  for(var i=0;i<8;i++){ r -= w[i]; if(r < 0){ g = i+1; break; } g = i+1; }
+  /* ステージ・主・ボスほど一段上の学年が出やすい */
+  var bump = (spec.stage - 1) * 0.06 + (spec.main ? 0.3 : 0) +
+             (spec.role === "boss" ? 0.2 : 0);
+  if(Math.random() < bump) g = Math.min(8, g + 1);
+  return g;
+}
+function pickDropKanji(spec){
+  /* 章の景色の字（テーマ）は少し出やすい */
+  var theme = (spec.theme || []).filter(function(ch){ return K[ch]; });
+  if(theme.length && Math.random() < 0.12)
+    return theme[Math.floor(Math.random() * theme.length)];
+  var g = pickDropGrade(spec);
+  var pool = KANJI_BY_GRADE[g];
+  var fresh = pool.filter(function(k){ return !(state.stock[k.ch] > 0); });
+  if(fresh.length && Math.random() < 0.65)
+    return fresh[Math.floor(Math.random() * fresh.length)].ch;
+  return pool[Math.floor(Math.random() * pool.length)].ch;
+}
+function rollDrop(spec){
+  var n;
+  if(spec.role === "boss" && spec.main) n = 6 + Math.floor(Math.random() * 4);      /* 6〜9 */
+  else if(spec.main) n = 5 + Math.floor(Math.random() * 3);                          /* 5〜7 */
+  else if(spec.role === "mid" || spec.role === "strong") n = 3 + Math.floor(Math.random() * 3); /* 3〜5 */
+  else n = 2 + Math.floor(Math.random() * 3);                                        /* 2〜4 */
+  var got = {}, order = [];
+  for(var i=0;i<n;i++){
+    var ch = pickDropKanji(spec);
+    if(!got[ch]){ got[ch] = {ch:ch, n:0, grade:K[ch].grade,
+                              isNew:!(state.stock[ch] > 0)}; order.push(ch); }
+    got[ch].n++;
+    state.stock[ch] = (state.stock[ch] || 0) + 1;
+    dirtyTiles.add(ch);
+  }
+  return order.map(function(ch){ return got[ch]; });
+}
 /* 育成画面との接続：字片残高・消費と、発見した熟語の一覧を渡す */
 window.ResearchBridge = {
   material: function(){ return state.material; },
@@ -4318,6 +4395,18 @@ window.ResearchBridge = {
   },
   /* 図鑑・所持品画面用 */
   ready: function(){ return state.ready; },
+  /* チュートリアル等で最低限の字を保証する（持っていなければ1枚） */
+  grant: function(chars){
+    if(state.ready){ applyGrant(chars); renderAll(); }
+    else pendingGrants.push(chars);
+  },
+  /* 敵撃破の漢字ドロップ。所持へ反映して保存し、内訳を返す */
+  drop: function(spec){
+    if(!state.ready){ pendingDrops.push(spec); return []; }
+    var got = rollDrop(spec);
+    renderAll(); /* 研究・所持品への反映と保存 */
+    return got;
+  },
   /* 発見した熟語（発見順）。未発見は図鑑に出さない */
   codex: function(){
     if (!state.ready) return [];
@@ -4414,8 +4503,10 @@ function updateModeNote(){
   if(state.mode === "convert"){
     els.modeNote.textContent = "余りの漢字1枚→字片。最後の1枚は残す。";
   }else{
-    els.modeNote.textContent = gradeLabel(state.grade) + "の" + GRADE_COUNTS[state.grade] +
-      "字から" + state.len + "字選ぶ。同じ字も重ねられる。";
+    var owned = KANJI_BY_GRADE[state.grade].filter(function(k){
+      return state.stock[k.ch] > 0; }).length;
+    els.modeNote.textContent = gradeLabel(state.grade) + "の漢字 " + owned + "／" +
+      GRADE_COUNTS[state.grade] + "字を所持。敵を倒すと漢字が落ちる。";
   }
 }
 function renderSlots(glowSide){
@@ -6126,7 +6217,7 @@ reset();
   var CH_EXP_MUL = [1, 1.4, 1.9, 2.5, 3.2, 4];
   var STAGE_SHARDS = [20, 25, 35, 45, 60];
   var CH_SHARD_MUL = [1, 1.5, 2.1, 2.8, 3.6, 4.5];
-  /* クリア報酬の漢字（章の景色に合わせる。研究DBにある字だけ） */
+  /* ドロップで少し出やすい章の景色の字（テーマ。研究DBにある字だけ） */
   var CH_KANJI = [
     [[["土",3]], [["木",3]], [["山",2],["川",2]], [["山",2],["風",2]], [["森",2],["大",2]]],
     [[["春",3]], [["夏",3]], [["秋",2],["田",2]], [["冬",2],["雪",2]], [["季",2],["郷",2]]],
@@ -6149,7 +6240,7 @@ reset();
         reward:{
           exp:round5(STAGE_EXP[si] * CH_EXP_MUL[ci]),
           shards:round5(STAGE_SHARDS[si] * CH_SHARD_MUL[ci]),
-          kanji:CH_KANJI[ci][si].map(function(k){ return {ch:k[0], n:k[1]}; })
+          theme:CH_KANJI[ci][si].map(function(k){ return k[0]; })
         }
       });
     });
@@ -6160,7 +6251,7 @@ reset();
   var EVENT_STAGE = {id:"EV", name:"字片の洞窟", event:true, eventKind:"shards",
     boss:"1a", floors:["1c","1mid","1a"], stamina:10,
     bg:"assets/inline/939af268e2.webp",
-    reward:{exp:40, shards:75, kanji:[{ch:"土", n:3}]}};
+    reward:{exp:40, shards:75, theme:["土","石","岩"]}};
   var EVENT_DAILY_LIMIT = 2;
   var eventUsed = {date:"", count:0}; /* 日付が変われば回数は戻る */
   /* イベント「経験値ダンジョン」：毎日開催・1日1回・クリアで冒険者経験値300。
@@ -6168,7 +6259,7 @@ reset();
   var EXP_STAGE = {id:"EXP", name:"経験値ダンジョン", event:true, eventKind:"exp",
     boss:"1strong", floors:["1a","1c","1strong"], stamina:15,
     bg:"assets/inline/b4a781ae16.webp",
-    reward:{exp:300, shards:10, kanji:[{ch:"力", n:2}]}};
+    reward:{exp:300, shards:10, theme:["力","強","気"]}};
   var EXP_DAILY_LIMIT = 1;
   var expEventUsed = {date:"", count:0};
 
@@ -6218,7 +6309,7 @@ reset();
     var parts = [];
     if(r.exp) parts.push("経験値+" + r.exp);
     if(r.shards) parts.push("字片" + r.shards);
-    (r.kanji || []).forEach(function(k){ parts.push(k.ch + "×" + k.n); });
+    parts.push("敵から漢字ドロップ");
     return parts.join("・");
   }
 
@@ -6542,7 +6633,7 @@ reset();
     stamina -= st.stamina;
     saveAdventure(); /* スタミナ・挑戦回数は突入時点で確定する */
     renderRes(); renderAdventure();
-    dungeon = {stage:st, floorIdx:0, carry:null, battleStarted:false};
+    dungeon = {stage:st, floorIdx:0, carry:null, battleStarted:false, drops:[]};
     window.BattleDungeon.onEnd = handleBattleEnd;
     window.__goScreen("battle");
     showFloorCard();
@@ -6584,15 +6675,66 @@ reset();
     floorTimer = setTimeout(function(){ go(false); }, 1400);
   }
 
+  function dropTilesHtml(list){
+    return list.map(function(k){
+      return '<span class="adv-drop">' +
+        (k.isNew ? '<span class="dnew">NEW</span>' : "") +
+        '<span class="dch">' + esc(k.ch) + '</span>' +
+        '<span class="dn">' + (k.grade === 7 ? "中学" : k.grade === 8 ? "高校" : "小" + k.grade) +
+        " ×" + k.n + "</span></span>";
+    }).join("");
+  }
+  /* 敵撃破で漢字がドロップする。所持へ即反映・保存される */
+  function rollFloorDrop(st, idx){
+    var foe = FOES[st.floors[idx]];
+    var spec = {
+      chapter: st.event ? 1 : st.chapter,
+      stage: st.event ? 3 : Number(String(st.id).split("-")[1]),
+      role: foe.role,
+      main: idx === st.floors.length - 1,
+      theme: st.reward.theme || []
+    };
+    var got = window.ResearchBridge && window.ResearchBridge.drop
+      ? window.ResearchBridge.drop(spec) : [];
+    got.forEach(function(k){
+      var found = null;
+      dungeon.drops.forEach(function(d){ if(d.ch === k.ch) found = d; });
+      if(found){ found.n += k.n; found.isNew = found.isNew || k.isNew; }
+      else dungeon.drops.push({ch:k.ch, n:k.n, grade:k.grade, isNew:k.isNew});
+    });
+    return got;
+  }
+  function showDropCard(st, idx, got){
+    var foe = FOES[st.floors[idx]];
+    showOverlay(
+      '<div class="adv-card" role="dialog" aria-modal="true" aria-label="漢字ドロップ">' +
+        '<div class="adv-card-kicker">' + stageLabel(st) + "　" + (idx + 1) + "F</div>" +
+        '<h2 class="adv-card-title">漢字を手に入れた！</h2>' +
+        '<p class="adv-card-sub">「' + esc(foe.name) + '」を倒して、漢字が落ちてきた。</p>' +
+        '<div class="adv-drops">' + dropTilesHtml(got) + "</div>" +
+        '<div class="adv-btns">' +
+          '<button type="button" class="adv-btn adv-btn-primary" id="advDropNext">つぎのフロアへ</button>' +
+        "</div>" +
+      "</div>");
+    overlay.onclick = null;
+    wireBtn("advDropNext", function(){
+      if(window.GameAudio) window.GameAudio.se("button");
+      dungeon.floorIdx++;
+      showFloorCard();
+    });
+    if(window.GameAudio) window.GameAudio.se("discovery");
+  }
+
   function handleBattleEnd(result, snap){
     if(!dungeon || !dungeon.battleStarted) return;
     dungeon.battleStarted = false;
     var st = dungeon.stage;
     if(result === "lose"){ showDefeat(st); return; }
     dungeon.carry = snap;
+    var got = rollFloorDrop(st, dungeon.floorIdx);
     if(dungeon.floorIdx < st.floors.length - 1){
-      dungeon.floorIdx++;
-      showFloorCard();
+      if(got.length) showDropCard(st, dungeon.floorIdx, got);
+      else { dungeon.floorIdx++; showFloorCard(); }
     }else{
       showClear(st);
     }
@@ -6648,10 +6790,7 @@ reset();
           st.reward.exp + "</span>"
         : "") +
       '<span class="adv-reward"><span class="seal" aria-hidden="true">字</span>字片 ×' +
-        st.reward.shards + "</span>" +
-      st.reward.kanji.map(function(k){
-        return '<span class="adv-reward"><span class="kch">' + esc(k.ch) + "</span>×" + k.n + "</span>";
-      }).join("");
+        st.reward.shards + "</span>";
     showOverlay(
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="ステージクリア">' +
         '<div class="adv-card-kicker">' + stageLabel(st) + "</div>" +
@@ -6668,6 +6807,10 @@ reset();
           ? '<p class="adv-unlock">' + esc(unlockText) + "</p>"
           : "") +
         '<div class="adv-rewards">' + rewardsHtml + "</div>" +
+        (dungeon && dungeon.drops.length
+          ? '<p class="adv-drop-head">このダンジョンで手に入れた漢字</p>' +
+            '<div class="adv-drops">' + dropTilesHtml(dungeon.drops) + "</div>"
+          : "") +
         (advResult && advResult.leveled
           ? '<div class="adv-levelup"><b>冒険者Lv.' + advResult.lvAfter +
             'に上がった！</b><span>スタミナ全回復・字霊のレベル上限が' +
@@ -6695,7 +6838,8 @@ reset();
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="敗北">' +
         '<div class="adv-card-kicker">' + stageLabel(st) + "</div>" +
         '<h2 class="adv-card-title">敗北…</h2>' +
-        '<p class="adv-card-sub">字霊たちは倒れた。報酬は得られない。</p>' +
+        '<p class="adv-card-sub">字霊たちは倒れた。クリア報酬は得られない' +
+          (dungeon && dungeon.drops.length ? "が、手に入れた漢字は持ち帰れる" : "") + "。</p>" +
         '<div class="adv-btns">' +
           '<button type="button" class="adv-btn adv-btn-plain" id="advToHome">ホームへ</button>' +
           '<button type="button" class="adv-btn adv-btn-primary" id="advToStages">ステージ選択へ</button>' +
@@ -6719,7 +6863,8 @@ reset();
         '<h2 class="adv-card-title">リタイアしますか？</h2>' +
         '<p class="adv-card-sub">' +
           (st ? stageLabel(st) + " から退出する。" : "ダンジョンから退出する。") +
-          "<br>クリア報酬は得られず、消費したスタミナは戻らない。</p>" +
+          "<br>クリア報酬は得られず、消費したスタミナは戻らない。" +
+          (dungeon.drops.length ? "手に入れた漢字は持ち帰れる。" : "") + "</p>" +
         '<div class="adv-btns">' +
           '<button type="button" class="adv-btn adv-btn-plain" id="advStay">戦い続ける</button>' +
           '<button type="button" class="adv-btn adv-btn-primary" id="advRetire">リタイアする</button>' +
@@ -8397,6 +8542,10 @@ window.Tutorial = (function(){
     if (window.ResearchBridge && window.ResearchBridge.codex)
       window.ResearchBridge.codex().forEach(function(e){ discovered[e.word] = true; });
     state.word = RESEARCH_WORDS.filter(function(w){ return !discovered[w]; })[0] || null;
+    /* はじめからは漢字ストックなし。案内の熟語の2字だけは
+       ここで手に入れたことにして、研究で詰まらないようにする */
+    if (state.word && window.ResearchBridge && window.ResearchBridge.grant)
+      window.ResearchBridge.grant(state.word.split(""));
     state.researchOk = !!state.word &&
       (!window.ResearchBridge || !window.ResearchBridge.ready() ||
        window.ResearchBridge.material() >= 15);
@@ -8806,7 +8955,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.28-4";
+  var VERSION = "2026.12.28-5";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
