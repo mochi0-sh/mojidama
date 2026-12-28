@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-11">
+<meta name="app-version" content="2026.12.29-12">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3125,6 +3125,43 @@ body{position:fixed;inset:0;width:100%}
 #scr-adventure .adv-event-card.is-locked .adv-event-sub{color:#d99a7a;font-weight:900}
 #scr-adventure .adv-event-card .adv-lock{position:relative;z-index:1}
 
+/* ===== 章ごとの新要素（2026-12-29 ユーザー承認）=====
+   2章で三字研究、3章で四字研究＋合体奥義の目標語、4章から複数敵、
+   5章で特殊形態の手がかり、6章クリアで中学・高校への扉を見せる。
+   6章は最終章ではなく小学校の区切り。 */
+#scr-research .len-tabs button.is-locked{opacity:.58;filter:saturate(.35)}
+#scr-research .len-tabs button.is-locked small{color:#b03a2a}
+#scr-codex .cx-goals{margin:0 0 10px;padding:12px 14px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(255,250,240,.96),rgba(246,236,214,.96));
+  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.7),0 3px 10px rgba(24,20,14,.18);
+  color:#4a4234}
+#scr-codex .cx-goals h2{margin:0 0 4px;font-size:15px;letter-spacing:.08em;color:#7a2d20}
+#scr-codex .cx-goals p{margin:0 0 9px;font-size:12px;font-weight:700;line-height:1.55}
+#scr-codex .cx-goal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#scr-codex .cx-goal{min-width:0;padding:8px 6px;border-radius:12px;text-align:center;
+  background:rgba(38,34,28,.92);color:#f3ead8;box-shadow:inset 0 0 0 1px rgba(201,164,78,.65)}
+#scr-codex .cx-goal b{display:block;font-family:"Noto Serif JP",serif;font-size:17px;letter-spacing:.06em;overflow-wrap:anywhere}
+#scr-codex .cx-goal span{display:block;margin-top:3px;font-size:10.5px;font-weight:800;line-height:1.35;color:#e8c87a;overflow-wrap:anywhere}
+#scr-codex .cx-goal small{display:block;margin-top:3px;font-size:10px;font-weight:900;color:#d8c9a3}
+#scr-codex .cx-goal.is-found{box-shadow:inset 0 0 0 2px #b03a2a}
+#advOverlay .adv-feature{margin:10px auto 0;max-width:100%;padding:9px 14px;
+  border-radius:14px;background:#fff3d6;box-shadow:inset 0 0 0 1.5px rgba(176,58,42,.55);
+  text-align:center;font-size:13px;font-weight:900;line-height:1.6;color:#7a2d20;
+  overflow-wrap:anywhere}
+#advOverlay .adv-floor.is-pair .pair-imgs{display:flex;justify-content:center;gap:2px}
+#advOverlay .adv-floor.is-pair .pair-imgs img{width:38px;height:38px}
+#advOverlay .adv-floor.is-pair .fn{white-space:normal;text-align:center;line-height:1.25;overflow-wrap:anywhere}
+#scr-spirits .sp-special-clue{margin:0 0 10px;padding:11px 14px;border-radius:14px;
+  background:linear-gradient(90deg,rgba(38,34,28,.94),rgba(74,55,84,.94));color:#f3ead8;
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.7);font-size:12.5px;font-weight:800;line-height:1.65}
+#scr-spirits .sp-special-clue b{color:#e8c87a}
+#scr-adventure .adv-future-door{opacity:.82;background-image:linear-gradient(90deg,rgba(22,26,24,.92),rgba(74,55,84,.88))}
+#scr-battle .foeinfo-multi{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+@media (max-width:380px){
+  #scr-codex .cx-goal-grid{grid-template-columns:1fr}
+  #advOverlay .adv-floor.is-pair .pair-imgs img{width:32px;height:32px}
+}
+
 /* ===== 表示修正＋ふりがな（2026-12-29 ユーザースクショ4枚）=====
    1) 相性○/◎がコスト区切りに寄って垂れて見えたため、カード上部へ収める。
    2) 奥義カードは固定高さのコマンド域に中身が入り切らず上下が切れていた。
@@ -3470,6 +3507,7 @@ body{position:fixed;inset:0;width:100%}
     <p class="lb-meta" id="cxMeta"></p>
   </div>
   <div class="lb-scroll" id="cxScroll">
+    <section class="cx-goals" id="cxGoals" aria-label="合体奥義の目標語" hidden></section>
     <div id="cxList"></div>
   </div>
 </main>
@@ -4005,7 +4043,7 @@ window.Story = (function(){
     3:"空の上まで続く、長い長い道。雲の向こうに、漢字の光が見える。ここを越えれば、森の外の世界だ。",
     4:"昔、たくさんの国があった場所。今は静かな遺跡だけが残っている。眠っていた王が、目を覚ましたらしい。",
     5:"火と氷、光と闇。反対の力が、ぶつかり合う場所。ここを支配する魔神は、漢字を集めて何をしようとしている？",
-    6:"すべての始まりの場所。原初の樹の根っこは、ここまで伸びている。最後の敵は、名前すらない「空白」だ。行こう、森を取り戻しに！"
+    6:"すべての始まりの場所。原初の樹の根っこは、ここまで伸びている。小学校の最後の敵は、名前すらない「空白」だ。行こう、森を取り戻しに！"
   };
   var CHAPTER_CLOSE = {
     1:"森に、鳥の声が戻ってきた！でも、漢字の光はまだ遠くで光っている。次は、四季の郷だ。",
@@ -4013,7 +4051,7 @@ window.Story = (function(){
     3:"雲の道を越えた！空は広く、世界は大きい。次は、眠る国の遺跡だ。",
     4:"遺跡に、静かな月明かりが戻った。でも、空の向こうで反対の力がうごめいている。次は、相克の領域だ。",
     5:"火と氷のぶつかり合いが、静まった。残るは、あと一か所。すべての始まり、万象の根源へ！",
-    6:"空白は消え、漢字の光が森中へ帰っていく。原初の樹に、新しい葉っぱが芽吹いた。森は、取り戻した！ありがとう、冒険者！"
+    6:"空白は消え、漢字の光が森中へ帰っていく。原初の樹に、新しい葉っぱが芽吹いた。小学校の漢字は取り戻した！でも、冒険はここで終わりじゃない。森の向こうに、中学・高校の漢字が待つ扉が見えた。"
   };
   var BOSS_LINE = {
     1:"……森の根は、まだ生きていたか",
@@ -4188,6 +4226,55 @@ window.Story = (function(){
     foeDesc: function(name){
       return FOE_DESC[name] ? window.Furigana.annotate(FOE_DESC[name]) : "";
     }
+  };
+})();
+/* ===== 章ごとの新要素 =====
+   解放状態はクリア済みステージから決めるので、既存セーブで既に進んで
+   いる人は解放済みとして扱う。研究は、解放前に発見済みの三字・四字が
+   ある既存セーブでも閉じない（発見した長さまで解放済みにする）。
+   2章解放（1-5クリア）で三字研究、3章解放（2-5クリア）で四字研究と
+   合体奥義の目標語、4章以降は複数敵フロア、5章解放（4-5クリア）で
+   特殊形態の手がかり、6章クリアで中学・高校への扉を見せる。
+   6章は最終章ではなく、小学校の区切り。 */
+window.ChapterFeatures = (function(){
+  function clearedMap(){
+    var adv = window.GameSave ? window.GameSave.section("adventure") : null;
+    return (adv && adv.cleared) || {};
+  }
+  function cleared(id){ return !!clearedMap()[id]; }
+  function chapterUnlocked(no){
+    return no <= 1 || cleared((no - 1) + "-5");
+  }
+  function maxDiscoveredLen(){
+    var res = window.GameSave ? window.GameSave.section("research") : null;
+    var words = res && Array.isArray(res.discovered) ? res.discovered : [];
+    return words.reduce(function(m, w){
+      return typeof w === "string" ? Math.max(m, w.length) : m;
+    }, 0);
+  }
+  function researchLenUnlocked(len){
+    if (len <= 2) return true;
+    if (maxDiscoveredLen() >= len) return true;
+    return len === 3 ? chapterUnlocked(2) : chapterUnlocked(3);
+  }
+  function researchLenLockText(len){
+    return len === 3 ? "第2章で解放" : "第3章で解放";
+  }
+  function specialClueUnlocked(){
+    if (chapterUnlocked(5)) return true;
+    var sp = window.GameSave ? window.GameSave.section("spirits") : null;
+    return !!(sp && Array.isArray(sp.owned) &&
+      sp.owned.some(function(k){ return String(k).indexOf("special_") === 0; }));
+  }
+  return {
+    cleared: cleared,
+    chapterUnlocked: chapterUnlocked,
+    researchLenUnlocked: researchLenUnlocked,
+    researchLenLockText: researchLenLockText,
+    comboGoalsUnlocked: function(){ return chapterUnlocked(3); },
+    multiEnemyUnlocked: function(){ return chapterUnlocked(4); },
+    specialClueUnlocked: specialClueUnlocked,
+    beyondElementary: function(){ return cleared("6-5"); }
   };
 })();
 /* ===== 基本6体の解放 =====
@@ -5398,12 +5485,21 @@ function renderHeader(){
   els.levelPlate.title = "研究者Lv." + r.lv + "（次のレベルまで経験値あと" + (r.need - r.xp) + "）";
 }
 function renderTabs(){
+  var cf = window.ChapterFeatures;
+  if (cf && !cf.researchLenUnlocked(state.len)) state.len = 2;
   els.lenTabs.querySelectorAll("button[data-len]").forEach(function(btn){
     var len = Number(btn.getAttribute("data-len"));
+    var locked = !!(cf && !cf.researchLenUnlocked(len));
     var on = len === state.len;
     btn.classList.toggle("on", on);
+    btn.classList.toggle("is-locked", locked);
     btn.setAttribute("aria-selected", on ? "true" : "false");
-    $("tabNote" + len).textContent = "発見 " + state.foundByLen[len] + "語";
+    btn.setAttribute("aria-disabled", locked ? "true" : "false");
+    btn.setAttribute("aria-label", LEN_LABEL[len] + "熟語の研究" +
+      (locked ? "（" + cf.researchLenLockText(len) + "）" : ""));
+    $("tabNote" + len).textContent = locked
+      ? cf.researchLenLockText(len)
+      : "発見 " + state.foundByLen[len] + "語";
   });
   els.desk.setAttribute("data-len", state.len);
 }
@@ -6152,6 +6248,14 @@ els.lenTabs.addEventListener("click", function(e){
   var btn = e.target.closest("button[data-len]");
   if(!btn || state.busy) return;
   var len = Number(btn.getAttribute("data-len"));
+  if(window.ChapterFeatures &&
+     !window.ChapterFeatures.researchLenUnlocked(len)){
+    setMessage(LEN_LABEL[len] + "熟語の研究は" +
+      window.ChapterFeatures.researchLenLockText(len) +
+      "。まずは冒険を進めよう。", true);
+    renderAll();
+    return;
+  }
   if(len === state.len) return;
   state.len = len;
   if(state.mode === "research"){
@@ -6298,12 +6402,19 @@ function startFloor(def, carry){
     }
     return u;
   });
-  enemies = [{name:def.name, short:def.short || def.name, elem:def.elem, img:def.img,
-    boss:!!def.boss, main:!!def.main, chapter:def.chapter || 1, role:def.role || "",
-    hp:def.hp, maxhp:def.hp, atk:def.atk, mag:def.mag || def.atk,
-    dfn:def.dfn, res:def.res, spd:def.spd, power:def.power, big:def.big || 0,
-    posture:def.posture, pmax:def.posture, weak:def.weak || "炎",
-    burn:0, brokenUntil:-1, skipNext:false, chargeStage:0, resist:0, alive:true, actCount:0, intent:null}];
+  /* 4章以降の複数敵フロアは def.partner に2体目が入る。対象選択・
+     全体技・予告・行動順は複数敵対応済みなので、ここで配列化するだけ */
+  var foeDefs = [def].concat(def.partner ? [def.partner] : []);
+  enemies = foeDefs.map(function(d){
+    return {name:d.name, short:d.short || d.name, elem:d.elem, img:d.img,
+      boss:!!d.boss, main:!!d.main, chapter:d.chapter || def.chapter || 1,
+      role:d.role || "",
+      hp:d.hp, maxhp:d.hp, atk:d.atk, mag:d.mag || d.atk,
+      dfn:d.dfn, res:d.res, spd:d.spd, power:d.power, big:d.big || 0,
+      posture:d.posture, pmax:d.posture, weak:d.weak || "炎",
+      burn:0, brokenUntil:-1, skipNext:false, chargeStage:0, resist:0,
+      alive:true, actCount:0, intent:null};
+  });
   enemies.forEach(decideIntent);
   /* 文字力はダンジョン開始時6、以降はフロアをまたいで引き継ぐだけ
      （最低6保証は撤去。通常+1・防御+2で溜め直す） */
@@ -6312,7 +6423,11 @@ function startFloor(def, carry){
   selSkill=null; fx=null; busy=false; cmdStage="root"; lastActive=null; allyDetail=null;
   clearTimeout(fxTimer);
   $("log").innerHTML="";
-  log(def.name + "が現れた。文字力" + mp + "、自然回復3/ラウンド。連鎖は末字→頭字（漢字しりとり）。");
+  log(foeDefs.map(function(d){ return d.name; }).join("と") +
+    "が現れた。" + (foeDefs.length > 1
+      ? "敵が2体！タップで対象を選ぼう。全体技も有効。"
+      : "") +
+    "文字力" + mp + "、自然回復3/ラウンド。連鎖は末字→頭字（漢字しりとり）。");
   nextRound();
 }
 function notifyEnd(result){
@@ -7815,13 +7930,23 @@ reset();
     for(var i = 0; i < STAGES.length; i++){
       var st = STAGES[i];
       if(cleared[st.id]) continue;
+      if(st.id === "2-1")
+        return "三字熟語の研究に挑戦し、ステージ2-1をクリアしよう";
+      if(st.id === "3-1")
+        return "四字熟語と合体奥義の目標語を目指し、ステージ3-1をクリアしよう";
+      if(st.id === "4-1")
+        return "複数敵フロアに備えて、ステージ4-1をクリアしよう";
+      if(st.id === "5-1")
+        return "特殊形態の気配を探しながら、ステージ5-1をクリアしよう";
+      if(st.id === "6-1")
+        return "小学校最後の章。ステージ6-1をクリアしよう";
       if(JOIN_GOALS[st.id])
         return "ステージ" + st.id + "クリアで" + JOIN_GOALS[st.id] + "が仲間になる";
       if(st.id.slice(-2) === "-5")
         return "ステージ" + st.id + "クリアで第" + st.chapter + "章を制覇しよう";
       return "ステージ" + st.id + "をクリアしよう";
     }
-    return "全ての章を制覇した。研究で熟語を集めよう";
+    return "小学校の漢字を制覇した。中学・高校への扉の先へ進む準備をしよう";
   }
   function renderGoal(){
     var el = $("homeGoalText");
@@ -7966,6 +8091,18 @@ reset();
   function chapterUnlocked(no){ return isUnlocked(chapterStages(no)[0]); }
   function chapterBg(no){ return "assets/battle/bg/bg_" + no + "_5.webp"; }
   function renderChapters(){
+    var futureDoors = cleared["6-5"]
+      ? [["中学の章", "小学校の先の扉。準備中"],
+         ["高校の章", "中学の先の扉。準備中"]].map(function(d){
+          return '<button type="button" class="adv-chapter-card is-locked adv-future-door" disabled ' +
+            'aria-label="' + d[0] + ' ' + d[1] + '">' +
+            '<span class="adv-chapter-main">' +
+              '<span class="adv-chapter-no">つぎの扉</span>' +
+              '<span class="adv-chapter-name">' + d[0] + '</span>' +
+              '<span class="adv-chapter-sub">' + d[1] + '</span>' +
+            '</span><span class="adv-lock" aria-hidden="true"></span></button>';
+        }).join("")
+      : "";
     $("advChapters").innerHTML = CHAPTERS.map(function(ch){
       var stages = chapterStages(ch.no);
       var done = stages.filter(function(st){ return cleared[st.id]; }).length;
@@ -7997,9 +8134,10 @@ reset();
           ? '<span class="adv-chapter-chev" aria-hidden="true">›</span>'
           : '<span class="adv-lock" aria-hidden="true"></span>') +
       "</button>";
-    }).join("");
+    }).join("") + futureDoors;
     Array.prototype.forEach.call($("advChapters").children, function(btn){
       btn.addEventListener("click", function(){
+        if(!btn.getAttribute("data-chapter")) return; /* 中学・高校の扉は表示のみ */
         var no = Number(btn.getAttribute("data-chapter"));
         if(!chapterUnlocked(no)) return;
         var goStages = function(){ setAdvLevel("stages", no); };
@@ -8093,6 +8231,23 @@ reset();
     if(b) b.addEventListener("click", fn);
   }
 
+  /* 4章以降は複数敵フロアを混ぜる。最終フロア（主・ボス）は単体のまま、
+     偶数フロア（2F・4F）で敵2体にする。HPは各6割、攻撃は少し落として
+     2体分の行動で理不尽にならないようにする。対象選択と全体技が意味を持つ */
+  function floorPartnerKey(st, idx){
+    if(st.event || st.chapter < 4) return null;
+    if(idx >= st.floors.length - 1 || idx % 2 !== 1) return null;
+    var role = FOES[st.floors[idx]].role;
+    var partnerRole = {a:"b", b:"c", c:"a", mid:"a", strong:"b"}[role];
+    return partnerRole ? st.chapter + partnerRole : null;
+  }
+  function floorFoeNames(st, idx){
+    var names = [FOES[st.floors[idx]].name];
+    var partner = floorPartnerKey(st, idx);
+    if(partner) names.push(FOES[partner].name);
+    return names;
+  }
+
   /* ---------- 突入確認 ---------- */
   function showConfirm(st){
     if(!isUnlocked(st)) return;
@@ -8100,11 +8255,18 @@ reset();
     var short = stamina < st.stamina;
     var floorsHtml = st.floors.map(function(key, i){
       var f = FOES[key], last = i === st.floors.length - 1;
+      var partnerKey = floorPartnerKey(st, i);
+      var partner = partnerKey ? FOES[partnerKey] : null;
       return (i ? '<span class="adv-floor-arrow" aria-hidden="true">›</span>' : "") +
-        '<span class="adv-floor' + (last ? " is-boss" : "") + '">' +
-          '<img src="' + f.img + '" alt="">' +
-          '<span class="fl">' + (i + 1) + "F</span>" +
-          '<span class="fn">' + esc(f.name) + "</span>" +
+        '<span class="adv-floor' + (last ? " is-boss" : "") +
+          (partner ? " is-pair" : "") + '">' +
+          (partner
+            ? '<span class="pair-imgs"><img src="' + f.img + '" alt="">' +
+              '<img src="' + partner.img + '" alt=""></span>'
+            : '<img src="' + f.img + '" alt="">') +
+          '<span class="fl">' + (i + 1) + "F" + (partner ? "・敵2体" : "") + "</span>" +
+          '<span class="fn">' + esc(f.name) +
+            (partner ? "＋" + esc(partner.name) : "") + "</span>" +
         "</span>";
     }).join("");
     showOverlay(
@@ -8178,6 +8340,22 @@ reset();
       def.mag = Math.max(1, Math.round(def.mag * ease[1]));
       /* 体勢は緩和しない（ブレイクの手応えを序盤から覚えられるように） */
     }
+    var partnerKey = floorPartnerKey(st, idx);
+    if(partnerKey){
+      var pBase = FOES[partnerKey], partner = {};
+      for(var pk in pBase) partner[pk] = pBase[pk];
+      /* 2体ともHP6割。攻撃は85%に落とし、行動が2回分ある圧を和らげる */
+      def.hp = Math.max(1, Math.round(def.hp * 0.6));
+      def.atk = Math.max(1, Math.round(def.atk * 0.85));
+      def.mag = Math.max(1, Math.round(def.mag * 0.85));
+      partner.hp = Math.max(1, Math.round(partner.hp * 0.6));
+      partner.atk = Math.max(1, Math.round(partner.atk * 0.85));
+      partner.mag = Math.max(1, Math.round(partner.mag * 0.85));
+      partner.spd = Math.max(1, partner.spd - 3);
+      partner.main = false; partner.boss = false;
+      partner.bg = st.bg;
+      def.partner = partner;
+    }
     def.bg = st.bg; /* 戦闘背景はステージごとに差し替える */
     return def;
   }
@@ -8219,8 +8397,11 @@ reset();
       '<div class="adv-floorcard" role="status">' +
         '<div class="fc-stage">' + stageLabel(st) + "</div>" +
         '<div class="fc-floor">' + (idx + 1) + "F <small>/ " + st.floors.length + "F</small></div>" +
-        '<div class="fc-enemy">' + esc(foe.name) + "</div>" +
-        '<div class="fc-note">タップで進む</div>' +
+        '<div class="fc-enemy">' + esc(floorFoeNames(st, idx).join("＋")) + "</div>" +
+        '<div class="fc-note">' +
+          (floorPartnerKey(st, idx)
+            ? "敵が2体！対象を選ぼう。全体技も有効。タップで進む"
+            : "タップで進む") + '</div>' +
       "</div>");
     var go = function(manual){
       if(!dungeon || dungeon.battleStarted) return;
@@ -8278,7 +8459,8 @@ reset();
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="漢字ドロップ">' +
         '<div class="adv-card-kicker">' + stageLabel(st) + "　" + (idx + 1) + "F</div>" +
         '<h2 class="adv-card-title">漢字を手に入れた！</h2>' +
-        '<p class="adv-card-sub">「' + esc(foe.name) + '」を倒して、漢字が落ちてきた。</p>' +
+        '<p class="adv-card-sub">「' + esc(floorFoeNames(st, idx).join("と")) +
+          '」を倒して、漢字が落ちてきた。</p>' +
         '<div class="adv-drops">' + dropTilesHtml(got) + "</div>" +
         '<div class="adv-btns">' +
           '<button type="button" class="adv-btn adv-btn-primary" id="advDropNext">つぎのフロアへ</button>' +
@@ -8341,7 +8523,8 @@ reset();
           ? "第" + newlyUnlocked.chapter + "章「" + newlyUnlocked.chapterName +
             "」が解放された"
           : "ステージ " + newlyUnlocked.id + " が解放された")
-      : (firstClear && !next ? "全ての章を制覇した！" : "");
+      : (firstClear && !next
+          ? "小学校の章を制覇した！中学・高校への扉が見えた" : "");
     var effReward = effectiveReward(st, firstClear);
     if(!st.event) cleared[st.id] = true;
     saveAdventure(); /* クリア（と次ステージの解放）を保存する */
@@ -8355,9 +8538,22 @@ reset();
       ? window.Adventurer.gain(effReward.exp) : null;
     /* クリアカードの次の一手：次に何をすればいいかを1つだけ添える */
     var hasNewDrop = !!(dungeon && dungeon.drops.some(function(d){ return d.isNew; }));
+    var featureTexts = [];
+    if(firstClear && st.id === "1-5")
+      featureTexts.push("三字熟語の研究が解放された。研究で三字タブを開いてみよう");
+    if(firstClear && st.id === "2-5")
+      featureTexts.push("四字熟語の研究と、合体奥義の目標語が解放された。図鑑で目標を確認しよう");
+    if(firstClear && st.id === "3-5")
+      featureTexts.push("第4章から複数敵フロアが現れる。対象選択と全体技を準備しよう");
+    if(firstClear && st.id === "4-5")
+      featureTexts.push("特殊形態の手がかりが現れた。字霊一覧で、進化とは違う姿の気配を確認しよう");
+    if(firstClear && st.id === "5-5")
+      featureTexts.push("次は小学校最後の第6章。その先には、中学・高校への扉が待っている");
+    if(firstClear && st.id === "6-5")
+      featureTexts.push("小学校の区切りを越えた。冒険の章選択に、中学・高校への扉が現れた");
     var nextStepText =
       (firstClear && st.id === "1-5")
-        ? "イベントが解放された。経験値ダンジョンと字片の洞窟に挑戦できる"
+        ? "イベントも解放された。経験値ダンジョンと字片の洞窟に挑戦できる"
         : pendingJoin.length
         ? "新しい仲間が待っている。ホームで編成と育成を確認しよう"
         : st.event
@@ -8366,7 +8562,7 @@ reset();
         ? "研究で、手に入れた漢字から新しい熟語を探そう"
         : next
         ? "つぎはステージ " + next.id + " に挑戦しよう"
-        : "研究で熟語を集め、字霊の進化を目指そう";
+        : "研究で熟語を集め、中学・高校への扉の先へ進む準備をしよう";
     var rewardsHtml =
       (effReward.exp
         ? '<span class="adv-reward"><span class="seal seal-exp" aria-hidden="true">験</span>冒険者経験値 ×' +
@@ -8389,6 +8585,9 @@ reset();
         (unlockText
           ? '<p class="adv-unlock">' + esc(unlockText) + "</p>"
           : "") +
+        featureTexts.map(function(t){
+          return '<p class="adv-feature">' + esc(t) + "</p>";
+        }).join("") +
         (firstClear && !st.event && window.Story
           ? window.Story.chapterClearHtml(st.chapter,
               Number(String(st.id).split("-")[1]), FOES[st.boss].name)
@@ -8677,9 +8876,16 @@ reset();
       }
       if (!inStage.length) return "";
       var owned = inStage.filter(function(s){ return s.owned; }).length;
+      var clue = "";
+      if (stage === "特殊形態" && window.ChapterFeatures &&
+          window.ChapterFeatures.specialClueUnlocked()){
+        clue = '<p class="sp-special-clue"><b>特殊形態の手がかり</b><br>' +
+          '森の奥で、進化とは違う姿の気配がする。特殊形態は12体。' +
+          '目覚め方はまだ分からない。熟語と字霊のつながりを深めていこう。</p>';
+      }
       return '<section aria-label="' + stage + '">' +
         '<div class="sp-sec-head"><h2>' + stage + '</h2><span class="rule" aria-hidden="true"></span>' +
-        '<span class="cnt">所持 ' + owned + '体</span></div>' +
+        '<span class="cnt">所持 ' + owned + '体</span></div>' + clue +
         '<div class="sp-grid">' + inStage.map(cellHtml).join("") + '</div></section>';
     }).join("");
     wireCells($("spList"));
@@ -9850,16 +10056,44 @@ reset();
       return String.fromCharCode(c.charCodeAt(0) - 0x60);
     }).replace(/\s+/g, "");
   }
+  /* 合体奥義の目標語（3章解放で予告）。発見済みかどうかと、
+     成分を別々の字霊に装備する組み合わせを示す。答えの意味までは出さない */
+  var COMBO_GOALS = [
+    {word:"風林火山", parts:"風＋林＋火＋山"},
+    {word:"雪月花", parts:"雪＋月＋花"},
+    {word:"疾風迅雷", parts:"疾風＋迅雷"}
+  ];
+  function renderComboGoals(all){
+    var box = $("cxGoals");
+    if (!box) return;
+    var unlocked = window.ChapterFeatures &&
+      window.ChapterFeatures.comboGoalsUnlocked();
+    box.hidden = !unlocked;
+    if (!unlocked){ box.innerHTML = ""; return; }
+    var found = {};
+    (all || []).forEach(function(e){ found[e.word] = true; });
+    box.innerHTML =
+      '<h2>合体奥義の目標語</h2>' +
+      '<p>研究で発見し、成分を別々の字霊に装備すると、戦闘で合体奥義になる。</p>' +
+      '<div class="cx-goal-grid">' + COMBO_GOALS.map(function(g){
+        var isFound = !!found[g.word];
+        return '<div class="cx-goal' + (isFound ? " is-found" : "") + '">' +
+          '<b>' + esc(g.word) + '</b><span>' + esc(g.parts) + '</span>' +
+          '<small>' + (isFound ? "発見済み" : "未発見") + '</small></div>';
+      }).join("") + '</div>';
+  }
   function renderCodex(){
     var list = $("cxList"), meta = $("cxMeta");
     if (!ready()){
       $("cxFoundNum").textContent = "―";
       meta.textContent = "漢字データを読み込んでいます…";
       list.innerHTML = "";
+      renderComboGoals([]);
       whenReady("scr-codex", renderCodex);
       return;
     }
     var all = bridge().codex();
+    renderComboGoals(all);
     $("cxFoundNum").textContent = all.length;
     [2,3,4].forEach(function(len){
       $("cxCnt" + len).textContent =
@@ -10763,7 +10997,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-11";
+  var VERSION = "2026.12.29-12";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
