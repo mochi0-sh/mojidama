@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.28-2">
+<meta name="app-version" content="2026.12.28-3">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1146,8 +1146,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     box-shadow:inset 0 0 0 1px rgba(255,150,110,.8);padding-left:7px}
 #scr-battle .cmdzone{height:clamp(136px,calc(var(--avail)*.18),152px);
     display:flex;flex-direction:column;gap:8px}
-#scr-battle .cmdhead{flex:none;height:28px;display:flex;align-items:center;gap:9px}
-#scr-battle .backbtn{flex:none;height:28px;padding:0 13px;border-radius:999px;
+#scr-battle .cmdhead{position:relative;z-index:10;flex:none;height:28px;display:flex;align-items:center;gap:9px}
+#scr-battle .backbtn{position:relative;z-index:11;pointer-events:auto;flex:none;height:28px;min-width:76px;padding:0 13px;border-radius:999px;
     border:1px solid rgba(209,168,74,.6);background:rgba(242,234,214,.07);
     color:var(--ivory);font-size:12.5px;font-weight:700;letter-spacing:.06em;
     display:flex;align-items:center;gap:3px}
@@ -1221,28 +1221,29 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     border-radius:999px;padding:1px 7px;letter-spacing:.1em;white-space:nowrap;
     box-shadow:0 2px 6px rgba(0,0,0,.3)}
 #scr-battle .ultgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#scr-battle .ultcard{position:relative;min-width:0;color:var(--ink);
+#scr-battle .ultcard{position:relative;min-width:0;min-height:0;overflow:hidden;color:var(--ink);
     background:url(assets/inline/7be64224b7.png) center/100% 100% no-repeat;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-    padding:10px 14px;text-align:center}
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    padding:6px 14px;text-align:center}
 #scr-battle .ultcard.ready{filter:drop-shadow(0 0 7px rgba(209,168,74,.95))}
 #scr-battle .ultcard:active:not(:disabled){filter:brightness(1.06)}
-#scr-battle .ultcard:disabled{filter:grayscale(.88) brightness(.94);color:#5c5c5c}
-#scr-battle .ultcard .uiconwrap{flex:none;width:38px;height:38px;border-radius:50%;
+#scr-battle .ultcard:disabled{filter:grayscale(.88) brightness(.94);color:#3f3f3f}
+#scr-battle .ultcard .uiconwrap{flex:none;width:32px;height:32px;border-radius:50%;
     background:rgba(35,38,36,.90);box-shadow:inset 0 0 0 1.5px rgba(209,168,74,.55);
     display:flex;align-items:center;justify-content:center}
 #scr-battle .ultcard:disabled .uiconwrap{background:rgba(90,90,90,.55);box-shadow:none}
 #scr-battle .ultcard .uicon{width:22px;height:22px;pointer-events:none}
 #scr-battle .ultcard .uname{font-family:var(--serif);font-weight:900;font-size:20px;
-    letter-spacing:.08em;line-height:1.15;white-space:nowrap}
-#scr-battle .ultcard .usub{font-size:11.5px;color:#6b6455;white-space:nowrap}
-#scr-battle .ultcard:disabled .usub{color:#7d7d7d}
+    letter-spacing:.08em;line-height:1.15;white-space:nowrap;color:var(--ink)}
+#scr-battle .ultcard:disabled .uname{color:#3f3f3f}
+#scr-battle .ultcard .usub{font-size:11.5px;color:#4f483c;white-space:nowrap}
+#scr-battle .ultcard:disabled .usub{color:#4f4f4f}
 #scr-battle .ultcard .ubar{width:82%;height:8px;border-radius:999px;overflow:hidden;
     background:rgba(41,46,44,.38);box-shadow:inset 0 0 0 1px rgba(41,46,44,.22)}
 #scr-battle .ultcard .ubar i{display:block;height:100%;border-radius:999px;
     background:linear-gradient(180deg,#ecd28c,#c49a3a)}
 #scr-battle .ultcard:disabled .ubar i{background:#9a9a9a}
-#scr-battle .ultcard .ureason{font-size:11.5px;font-weight:700;color:#8c3a2e;white-space:nowrap}
+#scr-battle .ultcard .ureason{font-size:11.5px;font-weight:700;color:#7a2f22;white-space:nowrap}
 #scr-battle .ultcard.ready .ureason{color:#8a6a1e}
 #scr-battle .overlay{position:fixed;inset:0;z-index:20;background:rgba(16,18,17,.66);
     display:none;align-items:flex-end;justify-content:center}
@@ -3415,8 +3416,9 @@ window.GameSave = (function(){
        Adventurer 側で経験値へ換算する。未保存なら初期値 */
     adventurer: function(){
       var a = load().adventurer;
-      var lv = a && isFinite(a.lv) ? Math.max(1, Math.floor(a.lv)) : 12;
-      var exp = a && isFinite(a.exp) ? Math.max(0, Math.floor(a.exp)) : null;
+      var lv = a && isFinite(a.lv) ? Math.max(12, Math.floor(a.lv)) : 12;
+      var exp = a && isFinite(a.exp) && a.lv >= 12
+        ? Math.max(0, Math.floor(a.exp)) : null;
       var expPct = a && isFinite(a.expPct)
         ? Math.min(100, Math.max(0, Math.round(a.expPct))) : 65;
       return {lv: lv, exp: exp, expPct: expPct};
@@ -8629,7 +8631,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.28-2";
+  var VERSION = "2026.12.28-3";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
