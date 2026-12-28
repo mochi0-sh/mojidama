@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-10">
+<meta name="app-version" content="2026.12.29-11">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -684,7 +684,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   background:rgba(24,28,30,.72);padding:20px}
 #scr-research .discovery.open{display:flex}
 #scr-research .disc-card{
-  width:100%;max-width:360px;position:relative;text-align:center;overflow:hidden;
+  width:100%;max-width:360px;position:relative;text-align:center;overflow-x:hidden;overflow-y:auto;
+  max-height:calc(100dvh - 40px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
   background:linear-gradient(180deg,#fbf7ec,#efe4cb);
   border:2.5px solid var(--ink);border-radius:8px 24px 8px 24px;
   box-shadow:0 0 0 4px rgba(181,167,140,.5),0 18px 50px rgba(0,0,0,.5);
@@ -707,6 +708,38 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   padding:7px 16px;font-size:13px;font-weight:900;letter-spacing:.05em}
 #scr-research .disc-skill img{width:17px;height:17px;filter:invert(.92) sepia(.3)}
 #scr-research .disc-chain{position:relative;margin-top:12px;font-size:12.5px;font-weight:700;color:#6d6350;line-height:1.6}
+/* 発見カードからその場で装備する（2026-12-29 ユーザー承認）。
+   誰に装備するか選び、二字は枠も選ぶ。連鎖・相性の見返りを示す */
+#scr-research .disc-equip-btn{position:relative;margin-top:16px;width:100%;min-height:52px;
+  background:var(--ink);color:var(--ivory);border:2px solid var(--gold);border-radius:999px;
+  font-family:"Noto Serif JP",serif;font-size:17px;font-weight:900;letter-spacing:.14em;
+  box-shadow:0 4px 14px rgba(41,45,48,.35)}
+#scr-research .disc-equip-btn:active{transform:translateY(1px)}
+#scr-research .disc-equip{position:relative;margin-top:12px;text-align:left}
+#scr-research .disc-equip[hidden],#scr-research .disc-equip-btn[hidden]{display:none}
+#scr-research .disc-equip-lab{font-size:12px;font-weight:900;color:#6d6350;letter-spacing:.08em;margin:0 0 8px;text-align:center}
+#scr-research .disc-equip-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#scr-research .disc-equip-sp{display:flex;flex-direction:column;align-items:center;gap:2px;
+  background:#fbf7ec;border:1.5px solid rgba(41,45,48,.55);border-radius:6px 14px 6px 14px;
+  padding:8px 6px 7px;min-height:44px;color:var(--ink)}
+#scr-research .disc-equip-sp:active{transform:translateY(1px)}
+#scr-research .disc-equip-sp:disabled{opacity:.55}
+#scr-research .disc-equip-sp img{width:44px;height:44px;border-radius:50%;object-fit:cover;
+  border:2px solid rgba(201,164,78,.8)}
+#scr-research .disc-equip-sp .nm{font-family:"Noto Serif JP",serif;font-size:15px;font-weight:900;line-height:1.25}
+#scr-research .disc-equip-sp .meta{font-size:11px;font-weight:900;color:#6d6350;line-height:1.35;text-align:center}
+#scr-research .disc-equip-sp .aff{color:var(--aka);font-size:13px}
+#scr-research .disc-equip-sp .chain{font-size:11px;font-weight:700;color:var(--teal-d);line-height:1.4;text-align:center}
+#scr-research .disc-equip-slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#scr-research .disc-equip-slot{background:#fbf7ec;border:1.5px solid rgba(41,45,48,.55);
+  border-radius:6px 14px 6px 14px;padding:9px 6px;min-height:52px;color:var(--ink);
+  font-family:"Noto Serif JP",serif;font-size:16px;font-weight:900;line-height:1.3}
+#scr-research .disc-equip-slot small{display:block;font-size:11px;font-weight:900;color:#6d6350;letter-spacing:.06em}
+#scr-research .disc-equip-slot:disabled{opacity:.55}
+#scr-research .disc-equip-back{margin-top:8px;width:100%;min-height:44px;background:none;border:none;
+  font-size:13px;font-weight:900;color:#6d6350;letter-spacing:.1em}
+#scr-research .disc-equip-msg{margin:10px 0 0;text-align:center;font-size:13.5px;font-weight:900;
+  color:var(--teal-d);line-height:1.55}
 #scr-research .disc-btn{position:relative;margin-top:18px;width:100%;min-height:58px;
   background:url(assets/inline/31e2ee9b6f.png) center/100% 100% no-repeat;
   font-family:"Noto Serif JP",serif;font-size:18px;font-weight:900;letter-spacing:.18em;color:var(--ink);
@@ -3614,6 +3647,8 @@ body{position:fixed;inset:0;width:100%}
     <div class="disc-skill"><img src="assets/inline/ea638cff7c.png" alt=""><span id="discSkill"></span></div>
     <div class="disc-xp" id="discXp"></div>
     <p class="disc-chain" id="discChain"></p>
+    <button class="disc-equip-btn" id="discEquipBtn" aria-expanded="false">装備する</button>
+    <div class="disc-equip" id="discEquip" hidden></div>
     <button class="disc-btn" id="discClose">図鑑に記録した</button>
   </div>
 </div>
@@ -5874,7 +5909,17 @@ function showDiscovery(w){
   $("discChain").textContent = (variants ? variants + "とも書く。" : "") + (chain
     ? "末字「" + last + "」から始まる言葉の気配もする。連鎖の入口になるかもしれない。"
     : "図鑑に記録された。戦闘で熟語技として使える。");
+  /* 発見カードからその場で装備できるようにする。開くまでは畳んでおく */
+  discEntry = w;
+  var equipBtn = $("discEquipBtn"), equipPanel = $("discEquip");
+  equipPanel.hidden = true;
+  equipPanel.innerHTML = "";
+  equipBtn.setAttribute("aria-expanded", "false");
+  equipBtn.textContent = w.word.length >= 3 ? "奥義枠に装備する" : "装備する";
+  equipBtn.hidden = !(window.SpiritEquip &&
+    window.SpiritEquip.candidates(w.word, w.grade).length);
   var card = $("discCard");
+  card.scrollTop = 0;
   card.querySelectorAll(".spark").forEach(function(s){ s.remove(); });
   var colors = ["#b5a78c","#537b76","#ae5042","#e5cf9a"];
   for(var i=0;i<22;i++){
@@ -5889,6 +5934,100 @@ function showDiscovery(w){
   }
   $("discovery").classList.add("open");
 }
+/* 発見カードの装備パネル：誰に装備するか選び、二字は枠も選ぶ。
+   相性（◎/○）と編成中の仲間の技との連鎖を示して、見返りで選べるようにする */
+var discEntry = null;
+function discEquipMsg(text){
+  var panel = $("discEquip");
+  var msg = panel.querySelector(".disc-equip-msg");
+  if (!msg) {
+    msg = document.createElement("p");
+    msg.className = "disc-equip-msg";
+    msg.setAttribute("role", "status");
+    panel.appendChild(msg);
+  }
+  msg.textContent = text;
+}
+function renderDiscEquipSpirits(){
+  var w = discEntry, panel = $("discEquip");
+  if (!w || !window.SpiritEquip) return;
+  var cands = window.SpiritEquip.candidates(w.word, w.grade);
+  var isUlt = w.word.length >= 3;
+  panel.innerHTML =
+    '<p class="disc-equip-lab">' + (isUlt
+      ? "誰の奥義枠に装備する？（単独奥義は威力+80）"
+      : "誰に装備する？") + "</p>" +
+    '<div class="disc-equip-grid">' + cands.map(function(c){
+      var aff = c.affinity === 2 ? "◎相性" : c.affinity === 1 ? "○相性" : "";
+      return '<button type="button" class="disc-equip-sp" data-disc-spirit="' +
+          c.key + '"' + (c.equipped ? " disabled" : "") +
+          ' aria-label="' + esc(c.name) + "に「" + esc(w.word) + "」を装備する" +
+          (aff ? " " + aff : "") + '">' +
+        '<img src="assets/spirits/face/' + c.key + '.webp" alt="">' +
+        '<span class="nm">' + esc(c.name) + "</span>" +
+        '<span class="meta">' + (c.party ? "編成中・" : "") + "Lv." + c.lv +
+          (aff ? ' <span class="aff">' + aff + "</span>" : "") + "<br>" +
+          esc(c.label) + (isUlt ? "" : "・文字力" + c.cost) + "</span>" +
+        (c.chain.length
+          ? '<span class="chain">' + (c.party ? "" : "編成に入れると") +
+            c.chain.map(esc).join("<br>") + "</span>"
+          : "") +
+        (c.equipped ? '<span class="meta">装備中</span>' : "") +
+      "</button>";
+    }).join("") + "</div>";
+  panel.querySelectorAll("[data-disc-spirit]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var key = btn.getAttribute("data-disc-spirit");
+      var cand = cands.filter(function(c){ return c.key === key; })[0];
+      if (!cand) return;
+      if (isUlt) {
+        var done = window.SpiritEquip.equip(key, w.word, "ult");
+        if (done) {
+          if (window.GameAudio) window.GameAudio.se("button");
+          renderDiscEquipSpirits();
+          discEquipMsg(done.name + "の奥義枠に「" + w.word + "」を装備した");
+        }
+      } else {
+        renderDiscEquipSlots(cand);
+      }
+    });
+  });
+}
+function renderDiscEquipSlots(cand){
+  var w = discEntry, panel = $("discEquip");
+  panel.innerHTML =
+    '<p class="disc-equip-lab">' + esc(cand.name) + "のどの枠に入れる？</p>" +
+    '<div class="disc-equip-slots">' + cand.skills.map(function(sk, i){
+      return '<button type="button" class="disc-equip-slot" data-disc-slot="' + i +
+          '"' + (sk === w.word ? " disabled" : "") + ">" +
+        "<small>スキル枠" + (i + 1) + "</small>" +
+        esc(sk || "空き枠") + "</button>";
+    }).join("") + "</div>" +
+    '<button type="button" class="disc-equip-back" id="discEquipBack">字霊の選択に戻る</button>';
+  panel.querySelectorAll("[data-disc-slot]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var slot = Number(btn.getAttribute("data-disc-slot"));
+      var done = window.SpiritEquip.equip(cand.key, w.word, slot);
+      if (done) {
+        if (window.GameAudio) window.GameAudio.se("button");
+        renderDiscEquipSpirits();
+        discEquipMsg(done.name + "のスキル枠" + (slot + 1) + "に「" +
+          w.word + "」を装備した");
+      }
+    });
+  });
+  $("discEquipBack").addEventListener("click", renderDiscEquipSpirits);
+}
+$("discEquipBtn").addEventListener("click", function(){
+  var panel = $("discEquip"), btn = $("discEquipBtn");
+  var open = panel.hidden;
+  panel.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) {
+    renderDiscEquipSpirits();
+    panel.scrollIntoView({block:"nearest"});
+  }
+});
 $("discClose").addEventListener("click", function(){
   $("discovery").classList.remove("open");
   state.selByLen[state.len] = curSel().map(function(){ return null; });
@@ -7557,12 +7696,15 @@ reset();
     });
   });
 
-  /* 期間限定イベント「字片の洞窟」：隔日開催・1日2回まで・クリア報酬字片75。
-     敵は第1章の既存敵を再利用し、最終フロアは主・土塊。背景は結晶洞窟。 */
+  /* 期間限定イベント「字片の洞窟」：隔日開催・1日2回まで・クリア報酬字片50。
+     字片経済の監査（2026-12-29）で75から下げた。初回クリアだけの収支は
+     序盤〜中盤で配分の悩みが残る程度にきつく、余るのはイベント・周回を
+     回す場合だったため、蛇口側を絞る。敵は第1章の既存敵を再利用し、
+     最終フロアは主・土塊。背景は結晶洞窟。 */
   var EVENT_STAGE = {id:"EV", name:"字片の洞窟", event:true, eventKind:"shards",
     boss:"1a", floors:["1c","1mid","1a"], stamina:10,
     bg:"assets/inline/939af268e2.webp",
-    reward:{exp:40, shards:75, theme:["土","石","岩"]}};
+    reward:{exp:40, shards:50, theme:["土","石","岩"]}};
   var EVENT_DAILY_LIMIT = 2;
   var eventUsed = {date:"", count:0}; /* 日付が変われば回数は戻る */
   /* イベント「経験値ダンジョン」：毎日開催・1日1回・クリアで冒険者経験値300。
@@ -7624,10 +7766,20 @@ reset();
 
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
-  function rewardText(r){
+  /* 字片経済（2026-12-29監査）：初回クリアは満額、周回クリアは字片半分。
+     周回で字片が無限に湧くと研究・強化・進化の配分の悩みが消えるため。
+     経験値と漢字ドロップは周回でもそのまま（集める楽しさは残す） */
+  function effectiveReward(st, firstClear){
+    var r = st.reward;
+    var repeat = !st.event && !(firstClear !== undefined ? firstClear : !cleared[st.id]);
+    return {exp:r.exp, theme:r.theme, repeat:repeat,
+            shards:repeat ? Math.ceil(r.shards / 2) : r.shards};
+  }
+  function rewardText(st){
+    var r = effectiveReward(st);
     var parts = [];
     if(r.exp) parts.push("経験値+" + r.exp);
-    if(r.shards) parts.push("字片" + r.shards);
+    if(r.shards) parts.push("字片" + r.shards + (r.repeat ? "（周回）" : ""));
     parts.push("敵から漢字ドロップ");
     return parts.join("・");
   }
@@ -7712,7 +7864,7 @@ reset();
   /* 解放制：1-1は最初から、以降は前のステージのクリアで順次解放
      （章の境目も同じ仕組みで、前の章の最終ステージクリアで次章が開く） */
   /* イベントは1章クリア（1-5）後に解放する。序盤は本編の成長曲線を
-     イベント報酬（経験値300・字片75×2）が食ってしまうため */
+     イベント報酬（経験値300・字片50×2）が食ってしまうため */
   function eventsUnlocked(){ return !!cleared["1-5"]; }
   function isUnlocked(st){
     if(st.eventKind === "exp")
@@ -7771,7 +7923,7 @@ reset();
         (disabled ? " disabled" : "") +
         ' aria-label="' + badge + ' ' + st.name + ' 全' + st.floors.length +
         'フロア スタミナ' + st.stamina + ' 報酬 ' +
-        esc(rewardText(st.reward)) + ' ' +
+        esc(rewardText(st)) + ' ' +
         stateText.replace(/<[^>]+>/g, "") + '">' +
         '<span class="adv-chapter-main">' +
           '<span class="adv-event-badge">' + badge + '</span>' +
@@ -7779,7 +7931,7 @@ reset();
           '<span class="adv-event-sub">全' + st.floors.length +
             'フロア・スタミナ <b>' + st.stamina + '</b></span>' +
           '<span class="adv-event-sub">報酬 <b>' +
-            esc(rewardText(st.reward)) + '</b></span>' +
+            esc(rewardText(st)) + '</b></span>' +
           '<span class="adv-event-sub"><span class="adv-event-pips" aria-hidden="true">' +
             pips(rem, limit) + '</span> ' + stateText + '</span>' +
         '</span>' +
@@ -7903,7 +8055,7 @@ reset();
           (locked
             ? '<span class="adv-stage-reward is-lockcond">ステージ' + prevId +
               'クリアで解放</span>'
-            : '<span class="adv-stage-reward">' + esc(rewardText(st.reward)) + "</span>") +
+            : '<span class="adv-stage-reward">' + esc(rewardText(st)) + "</span>") +
         "</span>" +
         (locked
           ? '<span class="adv-lock" aria-hidden="true"></span>'
@@ -7973,7 +8125,7 @@ reset();
             "　<small>（" + stamina + " → " +
             (short ? '<span class="warn">不足</span>' : (stamina - st.stamina)) +
             "）</small></b></div>" +
-          '<div class="adv-row"><span>クリア報酬</span><b>' + esc(rewardText(st.reward)) + "</b></div>" +
+          '<div class="adv-row"><span>クリア報酬</span><b>' + esc(rewardText(st)) + "</b></div>" +
           (st.event
             ? '<div class="adv-row"><span>本日の挑戦</span><b>あと ' +
               (st.eventKind === "exp" ? expEventRemaining() : eventRemaining()) +
@@ -8190,16 +8342,17 @@ reset();
             "」が解放された"
           : "ステージ " + newlyUnlocked.id + " が解放された")
       : (firstClear && !next ? "全ての章を制覇した！" : "");
+    var effReward = effectiveReward(st, firstClear);
     if(!st.event) cleared[st.id] = true;
     saveAdventure(); /* クリア（と次ステージの解放）を保存する */
     /* 1-3・1-5・2-5・3-5の初クリアで新しい仲間が加入する */
     pendingJoin = window.SpiritUnlock
       ? window.SpiritUnlock.newlySince(prevUnlockCount) : [];
     if (pendingJoin.length && window.SpiritsUI) window.SpiritsUI.refresh();
-    if(window.ResearchRewards) window.ResearchRewards.add(st.reward);
+    if(window.ResearchRewards) window.ResearchRewards.add(effReward);
     /* 冒険者経験値。レベルアップ時はフックでスタミナが全回復する */
-    var advResult = st.reward.exp && window.Adventurer
-      ? window.Adventurer.gain(st.reward.exp) : null;
+    var advResult = effReward.exp && window.Adventurer
+      ? window.Adventurer.gain(effReward.exp) : null;
     /* クリアカードの次の一手：次に何をすればいいかを1つだけ添える */
     var hasNewDrop = !!(dungeon && dungeon.drops.some(function(d){ return d.isNew; }));
     var nextStepText =
@@ -8215,12 +8368,12 @@ reset();
         ? "つぎはステージ " + next.id + " に挑戦しよう"
         : "研究で熟語を集め、字霊の進化を目指そう";
     var rewardsHtml =
-      (st.reward.exp
+      (effReward.exp
         ? '<span class="adv-reward"><span class="seal seal-exp" aria-hidden="true">験</span>冒険者経験値 ×' +
-          st.reward.exp + "</span>"
+          effReward.exp + "</span>"
         : "") +
       '<span class="adv-reward"><span class="seal" aria-hidden="true">字</span>字片 ×' +
-        st.reward.shards + "</span>";
+        effReward.shards + (effReward.repeat ? "（周回）" : "") + "</span>";
     showOverlay(
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="ステージクリア">' +
         '<div class="adv-card-kicker">' + stageLabel(st) + "</div>" +
@@ -8600,6 +8753,74 @@ reset();
       });
     }
   };
+  /* 発見カードからその場で装備するための接続（2026-12-29）。
+     候補は所持字霊（編成中を先に）。相性（◎/○・調整後の威力と文字力）と、
+     編成中の他の字霊の技との連鎖の見返りを示す。二字はスキル枠、
+     三字・四字は奥義枠へ入る（育成画面の装備規則と同じ） */
+  function chainHead(w){ return w.charAt(0); }
+  function chainTail(w){
+    var last = w.charAt(w.length - 1);
+    return last === "々" && w.length > 1 ? w.charAt(w.length - 2) : last;
+  }
+  window.SpiritEquip = {
+    candidates: function(word, grade){
+      if (!word) return [];
+      var def = window.SkillForge.def(word, grade);
+      var partySet = partyKeys();
+      var owned = list.filter(function(sp){ return sp.owned; }).sort(function(a, b){
+        var pa = partySet.indexOf(a.key), pb = partySet.indexOf(b.key);
+        if (pa >= 0 || pb >= 0) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
+        return a.idx - b.idx;
+      });
+      return owned.map(function(sp){
+        var g = grState(sp);
+        var aff = window.EvoForge
+          ? window.EvoForge.applyAffinity(def, sp) : def;
+        var notes = [];
+        if (word.length === 2) {
+          partySet.forEach(function(k){
+            if (k === sp.key) return;
+            var mate = byKey[k];
+            grState(mate).skills.filter(Boolean).forEach(function(sk){
+              if (chainTail(sk) === chainHead(word))
+                notes.push(mate.name + "の「" + sk + "」から連鎖できる");
+              else if (chainTail(word) === chainHead(sk))
+                notes.push(mate.name + "の「" + sk + "」へ連鎖できる");
+            });
+          });
+          notes = notes.filter(function(v, i){ return notes.indexOf(v) === i; })
+                       .slice(0, 2);
+        }
+        return {
+          key: sp.key, name: sp.name, party: partySet.indexOf(sp.key) >= 0,
+          lv: g.lv, skills: g.skills.slice(), ult: g.ult,
+          affinity: aff.affinity || 0, power: aff.dmgP, cost: aff.c,
+          label: window.SkillForge.label(aff), chain: notes,
+          equipped: g.skills.indexOf(word) >= 0 || g.ult === word
+        };
+      });
+    },
+    equip: function(key, word, slot){
+      var sp = byKey[key];
+      if (!sp || !sp.owned || !word) return null;
+      var g = grState(sp);
+      if (slot === "ult") {
+        if (word.length < 3 || word.length > 4) return null;
+        if (g.skills.indexOf(word) >= 0) return null;
+        g.ult = word;
+      } else {
+        slot = Number(slot);
+        if (word.length !== 2 || !(slot >= 0 && slot <= 3)) return null;
+        if (g.ult === word) return null;
+        var dup = g.skills.indexOf(word);
+        if (dup >= 0 && dup !== slot) return null;
+        g.skills[slot] = word;
+      }
+      saveSpirits(); /* 装備の変更を保存する */
+      renderGrowth();
+      return {name: sp.name, slot: slot};
+    }
+  };
   window.SpiritsUI = {refresh: refreshSpirits};
   document.querySelectorAll('[data-go="spirits"]').forEach(function(btn){
     btn.addEventListener("click", refreshSpirits);
@@ -8800,7 +9021,11 @@ reset();
     return growth[s.key];
   }
   function grNeed(lv){ return 40 + lv * 10; }              /* 次のレベルまでの経験値 */
-  function grCost(lv){ return 5 + Math.floor(lv / 2); }    /* 強化1回の字片 */
+  /* 強化1回の字片。Lv.15以降は少し重くし、後半に字片が余りすぎない
+     受け皿にする（2026-12-29 字片経済監査。序盤の単価は据え置き） */
+  function grCost(lv){
+    return 5 + Math.floor(lv / 2) + Math.max(0, lv - 14);
+  }
   function grGain(lv){ return Math.ceil(grNeed(lv) / 2); } /* 強化1回の経験値（2回で1レベル） */
   function grShards(){
     return window.ResearchBridge ? window.ResearchBridge.material() : 0;
@@ -8838,7 +9063,8 @@ reset();
   }
   /* 進化条件：Lv＋字片＋遊び方。分岐ごとに遊び方の種類が違うだけで、
      条件の重さで強さの格付けはしない（ステータス総量も同格）。
-     第一進化 Lv.8・字片30、第二進化 Lv.18・字片100が土台
+     第一進化 Lv.8・字片30、第二進化 Lv.18・字片130が土台
+     （第二進化は後半の字片の受け皿として100から上げた。2026-12-29監査）
      （早すぎると進化の楽しみが減るため、少し先に置く） */
   function grCondValue(s, kind){
     if (kind === "discover") return grDiscovered().length;
@@ -8856,7 +9082,7 @@ reset();
       keys = [1,2,3].map(function(n){ return "evo2_" + en + "_" + (base + n); });
     }
     var needLv = s.stage === "基本" ? 8 : 18;
-    var shardCost = s.stage === "基本" ? 30 : 100;
+    var shardCost = s.stage === "基本" ? 30 : 130;
     return keys.map(function(k){
       var next = byKey[k];
       var cond = window.EvoForge.conditionOf(next);
@@ -10537,7 +10763,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-10";
+  var VERSION = "2026.12.29-11";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
