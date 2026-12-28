@@ -11,7 +11,7 @@
    階層（ルート）に置き、登録パスを "sw.js" に変えるだけでよい。 */
 "use strict";
 
-var VERSION = "2026.12.29-4";
+var VERSION = "2026.12.29-5";
 var CACHE = "mojidama-" + VERSION;
 
 /* scope ルート基準のコアファイル（起動に必要な最小限） */

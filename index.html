@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-4">
+<meta name="app-version" content="2026.12.29-5">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3000,6 +3000,29 @@ body{position:fixed;inset:0;width:100%}
   text-shadow:0 1px 2px rgba(0,0,0,.45)}
 #scr-research header{padding-top:calc(var(--safe-top) + 24px)}
 #scr-battle .topbar{margin-top:calc(var(--safe-top) + 20px)}
+
+/* ===== 防御ズレ・相性印（2026-12-29 ユーザー動画指摘）=====
+   1) 防御ズレの原因はクラス名不一致：JSが class="allyfloat" を出していたが
+      CSSは .battle-allyfloat のため無装飾のまま流れ込み、盾アイコン
+      （96px原寸）が味方パネルを押し広げていた。JS側を .battle-allyfloat に
+      統一済み。回復・被ダメージのフロートも同じ経路で直る。
+      念のため旧クラス名でも絶対配置になるよう保険を置く。
+   2) 相性印：細い○の文字は謎に見えるため、朱印のように太く描く。
+      ○＝太い朱の輪、◎＝輪＋中心の朱点。コスト区切りの左上に絶対配置し、
+      技名の長さ（四字熟語）でレイアウトを押し広げない。 */
+#scr-battle .allyfloat{position:absolute;z-index:8;left:50%;top:-16px;
+  transform:translateX(-50%);pointer-events:none;white-space:nowrap}
+#scr-battle .allyfloat img{width:16px;height:16px}
+#scr-battle .skillcard .affmark{position:absolute;top:6px;right:47px;z-index:2;
+  width:19px;height:19px;border-radius:50%;box-sizing:border-box;
+  border:4px solid #b5432e;background:rgba(181,67,46,.10);
+  box-shadow:0 1px 3px rgba(90,32,18,.35);pointer-events:none}
+#scr-battle .skillcard .affmark.aff2::after{content:"";position:absolute;
+  left:50%;top:50%;width:7px;height:7px;border-radius:50%;
+  background:#b5432e;transform:translate(-50%,-50%)}
+#scr-battle .skillcard:disabled .affmark{border-color:#9a9a9a;
+  background:rgba(154,154,154,.10);box-shadow:none}
+#scr-battle .skillcard:disabled .affmark.aff2::after{background:#9a9a9a}
 </style>
 </head>
 <body>
@@ -6364,7 +6387,7 @@ function render(){
     if (fx && fx.allyFloats) ufloat = fx.allyFloats
       .filter(function(f){ return f.name === u.name; })
       .map(function(f){
-        return '<span class="allyfloat' + (f.cls ? " " + f.cls : "") + '"' +
+        return '<span class="battle-allyfloat' + (f.cls ? " " + f.cls : "") + '"' +
           (f.delay ? ' style="animation-delay:' + f.delay + 's"' : "") + ">" +
           (f.icon ? '<img src="assets/battle/icons2/' + f.icon + '.png" alt="">' : "") +
           esc(f.text) + "</span>";
@@ -6537,9 +6560,9 @@ function render(){
         ? CHAIN_BONUS[chain.count + 1].flat : 0;
       b.innerHTML =
         (chainable ? '<span class="chainbadge">連鎖 +' + flat + "</span>" : "") +
-        '<span class="kname">' + kname +
-        (s.affinity ? '<span class="affmark" aria-hidden="true">' +
-          (s.affinity === 2 ? "◎" : "○") + "</span>" : "") + "</span>" +
+        (s.affinity ? '<span class="affmark aff' + s.affinity +
+          '" aria-hidden="true"></span>' : "") +
+        '<span class="kname">' + kname + "</span>" +
         '<span class="cost"><b>' + s.c + "</b></span>";
       b.disabled = dis || busy;
       b.setAttribute("aria-label", n +
@@ -9765,7 +9788,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-4";
+  var VERSION = "2026.12.29-5";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
