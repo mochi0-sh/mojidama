@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.28-7">
+<meta name="app-version" content="2026.12.28-8">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2723,7 +2723,8 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
   letter-spacing:.1em;padding:10px 22px;border-radius:999px;box-shadow:0 5px 16px rgba(160,52,36,.45)}
 #tutLayer .tut-next:active{transform:translateY(1px)}
 #tutLayer .tut-skip{position:fixed;z-index:5;pointer-events:auto;right:12px;
-  top:calc(max(env(safe-area-inset-top,0px),0px) + 10px);
+  /* 上部バー（ホームの字片表示など）に重ならないよう、バーの下に置く */
+  top:calc(max(env(safe-area-inset-top,0px),0px) + 76px);
   border:1.5px solid rgba(230,200,126,.75);cursor:pointer;font-family:inherit;
   background:rgba(30,28,24,.88);color:#f3ead8;font-size:12px;font-weight:900;letter-spacing:.1em;
   padding:8px 15px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -2940,16 +2941,16 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
   <!-- 上部: パズドラ式1行バー(冒険者レベル・スタミナ・字片) -->
   <header class="topbar">
     <div class="stat stat-level">
-      <div class="stat-line"><span class="stat-label">冒険者</span><span class="stat-num"><small>Lv.</small><span id="homeAdvLv">12</span></span></div>
-      <div class="gauge gauge-exp" aria-hidden="true"><span id="homeAdvGauge" style="width:65%"></span></div>
-      <div class="stat-exp"><span>経験値</span><span><b id="homeAdvExp">182</b>/<span id="homeAdvNeed">280</span></span></div>
+      <div class="stat-line"><span class="stat-label">冒険者</span><span class="stat-num"><small>Lv.</small><span id="homeAdvLv">1</span></span></div>
+      <div class="gauge gauge-exp" aria-hidden="true"><span id="homeAdvGauge" style="width:0%"></span></div>
+      <div class="stat-exp"><span>経験値</span><span><b id="homeAdvExp">0</b>/<span id="homeAdvNeed">30</span></span></div>
     </div>
     <div class="stat stat-stamina">
-      <div class="stat-line"><span class="stat-label">スタミナ</span><span class="stat-num"><span id="homeStaminaNum">86</span><span class="max">/100</span></span></div>
-      <div class="gauge gauge-stamina" aria-hidden="true"><span id="homeStaminaGauge" style="width:86%"></span></div>
+      <div class="stat-line"><span class="stat-label">スタミナ</span><span class="stat-num"><span id="homeStaminaNum">100</span><span class="max">/100</span></span></div>
+      <div class="gauge gauge-stamina" aria-hidden="true"><span id="homeStaminaGauge" style="width:100%"></span></div>
     </div>
     <div class="stat stat-shards">
-      <div class="stat-line"><span class="shard-seal" aria-hidden="true">字</span><span class="stat-label">字片</span><span class="stat-num">100</span></div>
+      <div class="stat-line"><span class="shard-seal" aria-hidden="true">字</span><span class="stat-label">字片</span><span class="stat-num">0</span></div>
     </div>
   </header>
 
@@ -3033,7 +3034,7 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
   <header class="gr-topbar">
     <button type="button" class="back-btn" id="grBack" aria-label="戻る"><span class="chev">‹</span></button>
     <h1 class="gr-title">育成</h1>
-    <div class="gr-shards" aria-label="字片の残高"><span class="seal" aria-hidden="true">字</span><span>字片</span><b id="grShardNum">100</b></div>
+    <div class="gr-shards" aria-label="字片の残高"><span class="seal" aria-hidden="true">字</span><span>字片</span><b id="grShardNum">0</b></div>
   </header>
   <div class="gr-main">
     <section class="gr-selector-wrap" aria-label="育成する字霊を選ぶ">
@@ -3131,7 +3132,7 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
   <header class="lb-topbar">
     <button type="button" class="back-btn" data-go="home" aria-label="ホームへ戻る"><span class="chev">‹</span></button>
     <h1 class="lb-title">所持品</h1>
-    <div class="lb-pill" aria-label="字片の残高"><span class="seal" aria-hidden="true">字</span><span>字片</span><b id="invShardNum">100</b></div>
+    <div class="lb-pill" aria-label="字片の残高"><span class="seal" aria-hidden="true">字</span><span>字片</span><b id="invShardNum">0</b></div>
   </header>
   <div class="lb-controls">
     <div class="lb-grades" id="invGrades" aria-label="学年で絞り込む"></div>
@@ -3155,13 +3156,13 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
     <h1 class="adv-title" id="advTitle">冒険</h1>
     <div class="adv-res" aria-label="スタミナ">
       <span class="adv-res-lab">スタミナ</span>
-      <span class="adv-res-num"><span id="advStaminaNum">86</span><small>/100</small></span>
-      <span class="adv-gauge" aria-hidden="true"><span id="advStaminaGauge" style="width:86%"></span></span>
+      <span class="adv-res-num"><span id="advStaminaNum">100</span><small>/100</small></span>
+      <span class="adv-gauge" aria-hidden="true"><span id="advStaminaGauge" style="width:100%"></span></span>
     </div>
     <div class="adv-res adv-res-shard" aria-label="字片">
       <span class="shard-seal" aria-hidden="true">字</span>
       <span class="adv-res-lab">字片</span>
-      <span class="adv-res-num" id="advShardNum">100</span>
+      <span class="adv-res-num" id="advShardNum">0</span>
     </div>
   </header>
 
@@ -3202,7 +3203,7 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
       </div>
       <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
     </div>
-    <div class="res-plate" id="resPlate"><img src="assets/inline/58736663ce.png" alt=""><small>字片</small><span id="materialVal">100</span></div>
+    <div class="res-plate" id="resPlate"><img src="assets/inline/58736663ce.png" alt=""><small>字片</small><span id="materialVal">0</span></div>
   </header>
 
   <nav class="len-tabs" id="lenTabs" role="tablist" aria-label="熟語の字数">
@@ -3500,11 +3501,14 @@ window.GameSave = (function(){
        Adventurer 側で経験値へ換算する。未保存なら初期値 */
     adventurer: function(){
       var a = load().adventurer;
-      var lv = a && isFinite(a.lv) ? Math.max(12, Math.floor(a.lv)) : 12;
-      var exp = a && isFinite(a.exp) && a.lv >= 12
+      /* 初期値は冒険者Lv.1・経験値0。既存セーブのレベルはそのまま保持し、
+         下限で引き上げない。旧形式（expPctのみ）は当時のLv.12として読む */
+      var lv = a && isFinite(a.lv) ? Math.max(1, Math.floor(a.lv))
+        : (a && isFinite(a.expPct) ? 12 : 1);
+      var exp = a && isFinite(a.exp)
         ? Math.max(0, Math.floor(a.exp)) : null;
       var expPct = a && isFinite(a.expPct)
-        ? Math.min(100, Math.max(0, Math.round(a.expPct))) : 65;
+        ? Math.min(100, Math.max(0, Math.round(a.expPct))) : 0;
       return {lv: lv, exp: exp, expPct: expPct};
     },
     reset: function(){
@@ -4083,7 +4087,7 @@ window.GameAudio = (function(){
    字霊レベルの上限上昇（育成側が state().lv を読む）。
    ホーム上部バーのレベル・経験値バー・数値はここが描く。 */
 window.Adventurer = (function(){
-  function need(lv){ return 60 + (lv - 1) * 20; } /* 次のレベルまでの経験値 */
+  function need(lv){ return 30 + (lv - 1) * 20; } /* 次のレベルまでの経験値（1-1クリアの経験値30でLv.2になり、字霊の上限が開く） */
   var saved = window.GameSave.adventurer();
   var lv = saved.lv;
   var exp = saved.exp !== null ? saved.exp
@@ -4510,7 +4514,7 @@ function discoveredForKey(key){
 var state;
 function resetState(){
   state = {
-    material: 100, stock: {}, len: 2, grade: 1,
+    material: 0, stock: {}, len: 2, grade: 1,
     selByLen: {2:[null,null], 3:[null,null,null], 4:[null,null,null,null]},
     mode: "research",
     discovered: {}, discoveredList: [], foundByLen: {2:0,3:0,4:0}, xp: 0,
@@ -4859,6 +4863,15 @@ window.ResearchBridge = {
     var grades = word.split("").map(function(c){ return K[c] ? K[c].grade : 0; });
     var max = Math.max.apply(null, grades);
     return max > 0 ? max : null;
+  },
+  /* 指定した熟語の研究コスト（チュートリアルの字片付与用）。
+     データ未読込・未知の字は null */
+  wordCost: function(word){
+    if (!state.ready || !word) return null;
+    var chars = String(word).split("");
+    if (chars.some(function(c){ return !K[c]; })) return null;
+    var sum = chars.reduce(function(s,c){ return s + COST[K[c].rar]; }, 0);
+    return Math.round(sum * (COST_MULT[chars.length] || 1));
   },
   /* 全漢字（所持数0も含む）と1枚あたりの変換量 */
   inventory: function(){
@@ -6710,7 +6723,7 @@ reset();
   var EXP_DAILY_LIMIT = 1;
   var expEventUsed = {date:"", count:0};
 
-  var stamina = 86, staminaMax = 100;
+  var stamina = 100, staminaMax = 100; /* はじめからは満タン */
   var cleared = {};
   var dungeon = null; /* {stage, floorIdx, carry, battleStarted} */
   var pendingJoin = []; /* クリアで加入した字霊（クリアカードの後に演出） */
@@ -7068,11 +7081,11 @@ reset();
       def.hp = Math.round(def.hp * 0.75);
     }
     /* 編成が4体そろうまでは敵を弱め、序盤が詰まらないようにする
-       （1体:HP55%・攻撃60%／2体:70%・75%／3体:85%・90%） */
+       （字霊Lv.1始まりに合わせ、1体:HP40%・攻撃50%／2体:65%・70%／3体:80%・85%） */
     /* 緩和は解放済みの仲間の数で決める（編成を減らしても緩くならない） */
     var partyCount = window.SpiritUnlock
       ? Math.min(window.SpiritUnlock.count(), 4) : 4;
-    var ease = {1:[0.55,0.6], 2:[0.7,0.75], 3:[0.85,0.9]}[partyCount];
+    var ease = {1:[0.4,0.5], 2:[0.65,0.7], 3:[0.8,0.85]}[partyCount];
     if (ease){
       def.hp = Math.max(1, Math.round(def.hp * ease[0]));
       def.atk = Math.max(1, Math.round(def.atk * ease[1]));
@@ -7746,8 +7759,8 @@ reset();
      進化は条件を満たせば実行できる。 */
   /* 字霊レベルは冒険者レベルを超えられない（レベルアップで上限も上がる） */
   function advCap(){ return window.Adventurer.state().lv; }
-  var GR_INIT_LV = {"base_bird_1":9,"base_beast_1":10,"base_plant_1":9,
-                    "base_dragon_1":8,"base_rock_1":6,"base_spirit_1":6};
+  /* 基本字霊はLv.1始まり（冒険者Lv.1＝上限と整合）。経験値25は
+     必要50の半分で、チュートリアルの強化1回でLv.2になる */
   var GR_RAR_COLOR = {1:"#b5a78c", 2:"#537b76", 3:"#ae5042"};
   var growth = {};       /* key -> {lv, exp, skills:[4], ult} */
   var grTarget = "base_beast_1";  /* ホームのメイン字霊 */
@@ -7809,7 +7822,7 @@ reset();
     if (!growth[s.key]) {
       var skills = (PARTY_SKILLS[s.key] || []).map(function(x){ return x[0]; });
       while (skills.length < 4) skills.push(null);
-      growth[s.key] = {lv: GR_INIT_LV[s.key] || 1, exp: 40, skills: skills, ult: null};
+      growth[s.key] = {lv: 1, exp: 25, skills: skills, ult: null};
     }
     return growth[s.key];
   }
@@ -7846,7 +7859,7 @@ reset();
       (def.affinity === 2 ? " ◎相性" : def.affinity === 1 ? " ○相性" : "");
   }
   function grStats(s, lv){
-    /* Lv.10で一覧・戦闘の数値と一致し、レベルで約3%ずつ伸びる仮計算 */
+    /* Lv.10で基本値と一致し、レベルで約3%ずつ伸びる仮計算（Lv.1は基本値の73%） */
     var f = 0.7 + lv * 0.03;
     return statsOf(s).map(function(v){ return Math.round(v * f); });
   }
@@ -8858,21 +8871,19 @@ reset();
    開き直す。開き直し直後は開始画面を飛ばしてホームへ入る。 */
 (function(){
   function $(id){ return document.getElementById(id); }
-  var INIT_GROWTH_LV = {"base_bird_1":9,"base_beast_1":10,"base_plant_1":9,
-                        "base_dragon_1":8,"base_rock_1":6,"base_spirit_1":6};
   function hasProgress(){
     var title = window.GameSave.section("title");
     if (title && title.started) return true;
     var adv = window.GameSave.section("adventurer");
-    if (adv && (adv.lv !== 12 || (isFinite(adv.exp) && adv.exp !== 182))) return true;
+    if (adv && (adv.lv !== 1 || (isFinite(adv.exp) && adv.exp !== 0))) return true;
     var res = window.GameSave.section("research");
     if (res && ((Array.isArray(res.discovered) && res.discovered.length > 0) ||
                 res.xp > 0 ||
-                (isFinite(res.material) && res.material !== 100) ||
+                (isFinite(res.material) && res.material !== 0) ||
                 (Array.isArray(res.records) && res.records.length > 0))) return true;
     var advn = window.GameSave.section("adventure");
     if (advn && ((advn.cleared && Object.keys(advn.cleared).length > 0) ||
-                 (isFinite(advn.stamina) && advn.stamina !== 86))) return true;
+                 (isFinite(advn.stamina) && advn.stamina !== 100))) return true;
     var sp = window.GameSave.section("spirits");
     if (sp) {
       if (Array.isArray(sp.owned) && sp.owned.length > 6) return true;
@@ -8880,8 +8891,7 @@ reset();
         for (var key in sp.growth) {
           var g = sp.growth[key];
           if (!g) continue;
-          if (INIT_GROWTH_LV[key] === undefined) return true;
-          if (g.lv !== INIT_GROWTH_LV[key] || g.exp !== 40) return true;
+          if (g.lv !== 1 || g.exp !== 25) return true;
         }
       }
     }
@@ -8895,8 +8905,8 @@ reset();
   }
   function markStarted(){
     var prev = window.GameSave.section("title") || {};
-    window.GameSave.update("title",
-      {started: true, tutorialDone: !!prev.tutorialDone});
+    window.GameSave.update("title", Object.assign({}, prev,
+      {started: true, tutorialDone: !!prev.tutorialDone}));
     window.GameSave.flush();
   }
   /* はじめから・チュートリアルでは、ホーム紹介から始まる案内を出す。
@@ -8986,7 +8996,8 @@ window.Tutorial = (function(){
   var skipBtn = document.getElementById("tutSkip");
 
   var active = false, steps = [], idx = 0, poll = null;
-  var state = {word: null, researchOk: true, solo: false, prevCount: null};
+  var state = {word: null, researchOk: true, solo: false, prevCount: null,
+               researchGrant: 0, clearGrant: 0};
 
   function $(sel){ return document.querySelector(sel); }
   function screenOn(name){
@@ -9017,6 +9028,22 @@ window.Tutorial = (function(){
     var o = document.getElementById("advOverlay");
     return o && !o.hidden;
   }
+  /* ドロップカード・フロアカード・章導入・加入演出など、別のカードが
+     出ている間は案内を出さない（暗幕がカードのボタンを塞いで詰むため）。
+     カードを閉じたら、次のtickで案内が戻る。対象がカード内にある
+     ステップ（突入・クリアのホームへ等）はそのまま案内する */
+  function blockingOverlay(step){
+    var story = document.getElementById("storyLayer");
+    if (story && story.classList.contains("open")) return true;
+    var join = document.getElementById("joinOverlay");
+    if (join && join.classList.contains("open")) return true;
+    if (!overlayShown()) return false;
+    var el = step && step.target
+      ? (typeof step.target === "function" ? step.target() : $(step.target))
+      : null;
+    var o = document.getElementById("advOverlay");
+    return !(el && o.contains(el));
+  }
   function scrollToTarget(sel){
     return function(){
       var el = typeof sel === "function" ? sel() : $(sel);
@@ -9027,6 +9054,18 @@ window.Tutorial = (function(){
   /* 研究の案内で発見させる二字熟語（どちらも小1の字で、未発見のものを選ぶ） */
   var RESEARCH_WORDS = ["学校","天気","山川","花火","先生","青空","足音","上手",
                         "右手","左手","大小","上下","目玉","雨天","入学","学生"];
+  /* 字片の付与は1回だけ（titleセーブに記録し、チュートリアル再開で
+     繰り返しもらえないようにする）。付与額を返す（済みなら0） */
+  function grantShardsOnce(flag, amount){
+    if (!amount || amount <= 0 || !window.GameSave) return 0;
+    var prev = window.GameSave.section("title") || {};
+    if (prev[flag]) return 0;
+    var next = Object.assign({}, prev); next[flag] = true;
+    window.GameSave.update("title", next);
+    window.GameSave.flush();
+    if (window.ResearchRewards) window.ResearchRewards.add({shards: amount});
+    return amount;
+  }
   function prepareResearch(){
     /* 二字・小1・研究モードにそろえ、選択を空にしてから案内する */
     var convert = document.getElementById("modeConvert");
@@ -9049,9 +9088,16 @@ window.Tutorial = (function(){
        ここで手に入れたことにして、研究で詰まらないようにする */
     if (state.word && window.ResearchBridge && window.ResearchBridge.grant)
       window.ResearchBridge.grant(state.word.split(""));
+    /* 研究コスト分の字片を付与する（はじめからは字片0のため）。
+       コストが引けない時は二字の最大コスト16でまかなう */
+    var cost = state.word && window.ResearchBridge &&
+               window.ResearchBridge.wordCost
+      ? window.ResearchBridge.wordCost(state.word) : null;
+    state.researchGrant = state.word
+      ? grantShardsOnce("tutorialResearchShards", cost || 16) : 0;
     state.researchOk = !!state.word &&
       (!window.ResearchBridge || !window.ResearchBridge.ready() ||
-       window.ResearchBridge.material() >= 15);
+       window.ResearchBridge.material() >= (cost || 16));
   }
 
   function freeBattleStep(){
@@ -9142,6 +9188,7 @@ window.Tutorial = (function(){
 
   function buildSteps(){
     state.word = null; state.researchOk = true;
+    state.researchGrant = 0; state.clearGrant = 0;
     return [
       /* ---- ホーム紹介 ---- */
       {phase:"ホーム紹介", title:"ようこそ、字霊の世界へ", mode:"next", target:"#char-btn",
@@ -9194,7 +9241,10 @@ window.Tutorial = (function(){
        },
        text:function(){
          return "下の漢字から2字選んで研究するよ。成功しても失敗しても字片を使うので、意味のつながりを考えて選ぼう。<br>今回は「<b>" +
-           state.word.charAt(0) + "</b>」と「<b>" + state.word.charAt(1) + "</b>」で試してみよう。";
+           state.word.charAt(0) + "</b>」と「<b>" + state.word.charAt(1) + "</b>」で試してみよう。" +
+           (state.researchGrant
+             ? "<br>研究用に<b>字片+" + state.researchGrant + "</b>をもらったよ。"
+             : "");
        }},
       {phase:"研究", title:"一字目を選ぶ", mode:"tap",
        target:function(){ return $('#grid .tile[data-ch="' + state.word.charAt(0) + '"]'); },
@@ -9251,10 +9301,17 @@ window.Tutorial = (function(){
       {phase:"育成", title:"進化とスキル", mode:"next", target:".gr-tabs",
        text:"「進化」では進化先、「スキル」では発見した熟語の装備ができるよ。字霊のレベル上限は冒険者レベルまで。"},
       {phase:"完了", title:"チュートリアル完了！", mode:"next", nextLabel:"ホームへ戻る",
+       onEnter:function(){
+         /* チュートリアルクリア報酬（1回だけ） */
+         state.clearGrant = grantShardsOnce("tutorialClearShards", 50);
+       },
        onNext:function(){ window.__goScreen("home"); return "end"; },
        text:function(){
          return (state.solo
            ? "チュートリアルクリアで、新しい仲間が加わるよ。<br>" : "") +
+           (state.clearGrant
+             ? "クリア報酬に<b>字片+" + state.clearGrant + "</b>をもらったよ。<br>"
+             : "") +
            "冒険で漢字を集め、研究で熟語を発見し、育成で強くなって先へ進もう。<br>漢字を集めて、字霊を育てよう！";
        }}
     ]);
@@ -9283,6 +9340,13 @@ window.Tutorial = (function(){
     if (!active) return;
     var step = steps[idx];
     if (!step) return;
+    if (blockingOverlay(step)){
+      hideDims(); ring.hidden = true;
+      bubble.style.display = "none"; pill.hidden = true;
+      skipBtn.style.display = "none";
+      return;
+    }
+    skipBtn.style.display = "";
     var vw = window.innerWidth, vh = window.innerHeight;
     if (step.mode === "free"){
       hideDims(); ring.hidden = true; bubble.style.display = "none";
@@ -9363,7 +9427,8 @@ window.Tutorial = (function(){
   function markDone(){
     if (!window.GameSave) return;
     var prev = window.GameSave.section("title") || {};
-    window.GameSave.update("title", {started: true, tutorialDone: true});
+    window.GameSave.update("title", Object.assign({}, prev,
+      {started: true, tutorialDone: true}));
     window.GameSave.flush();
   }
   function finish(done){
@@ -9398,6 +9463,22 @@ window.Tutorial = (function(){
         steps.splice.apply(steps, [idx + 1, 0].concat(retrySteps(true)));
         advance(); return;
       }
+    } else if (step.phase === "戦闘" && overlayShown() &&
+        document.getElementById("advOverlay").textContent.indexOf("クリア！") >= 0){
+      /* 台本の途中で最終フロアまで倒し切ったら、クリア案内へ進む */
+      for (var i = idx + 1; i < steps.length; i++){
+        if (steps[i].target === "#advToHome"){ idx = i; showStep(); break; }
+      }
+    } else if (step.phase === "戦闘" && overlayShown() &&
+        document.getElementById("advOverlay").textContent.indexOf("敗北") >= 0){
+      /* 台本の途中で負けたら、もう一度1-1へ案内して続きから進める */
+      steps.splice.apply(steps, [idx + 1, 0].concat(retrySteps(false)));
+      advance();
+    } else if (step.phase === "戦闘" && screenOn("adventure") &&
+               !overlayShown()){
+      /* 台本の途中でリタイアしたら、ステージ選択から案内し直す */
+      steps.splice.apply(steps, [idx + 1, 0].concat(retrySteps(true)));
+      advance();
     } else if (step.mode === "wait" && step.wait && step.wait()){
       advance();
     }
@@ -9417,7 +9498,7 @@ window.Tutorial = (function(){
   document.addEventListener("click", function(e){
     if (!active) return;
     var step = steps[idx];
-    if (!step || step.mode !== "tap") return;
+    if (!step || step.mode !== "tap" || blockingOverlay(step)) return;
     var el = resolveTarget(step);
     if (el && !el.disabled && el.contains(e.target))
       setTimeout(advance, 90);
@@ -9458,7 +9539,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.28-7";
+  var VERSION = "2026.12.28-8";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
