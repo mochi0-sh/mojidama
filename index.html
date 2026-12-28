@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-8">
+<meta name="app-version" content="2026.12.29-9">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3650,7 +3650,7 @@ body{position:fixed;inset:0;width:100%}
       </ul>
     </div>
     <p class="note">戦闘は Ver.0.6 を土台に数値調整済み（道中の敵1〜2ラウンド、最終フロアの敵3〜5ラウンド）。
-      予告は敵の次の行動で、最終フロアの敵は初手から大技。大技は対象が防御しないと大ダメージ（防御で1/3、通常は半減。防御は自分の次の番まで持続）。
+      予告は敵の次の行動で、最終フロアの敵は初手から大技。大技は対象が防御しないと大ダメージ（防御で1/3、通常は半減。防御は自分の次の番まで持続）。3手目ごとに章の特殊行動（全体小技・文字力吸収・連鎖封じ・溜め大技）が来る。攻撃対象は敵の性格で決まる。体勢を崩すブレイクで次の敵行動を潰せる（溜めも止まる）。
       ブレイクは追撃＋被ダメージ1.6倍。連鎖は2連鎖+10／3連鎖+25／4連鎖+50の追加ダメージで、通常攻撃・防御・回復では途切れない。
       熟語技はタップで選択、もう一度タップ（または「発動」）で実行。</p>
   </div>
@@ -5850,12 +5850,15 @@ loadData();
 (function(){
 
 /* 戦闘ロジックは Ver.0.6 を土台に数値・演出を調整（2026-12-28）。
-   雑魚は1〜2ラウンド、主・ボスは3〜5ラウンド。予告は「次の行動」を常時表示し、
-   主・ボスは初手から大技、雑魚は2手目が大技。大技は対象が防御しないと大ダメージ
-   （防御で1/3、通常攻撃は半減。防御は自分の次の番まで持続）。
-   ブレイクは追撃＋被ダメージ1.6倍。連鎖は段階ごとに固定追加ダメージ
-   （2連鎖+10／3連鎖+25／4連鎖+50＋体勢ダメージ）。通常攻撃・防御・回復・奥義では
-   連鎖は途切れず、連鎖に合わない熟語技を使った時だけ組み直しになる */
+   雑魚は1〜3ラウンド、主は3〜5ラウンド、ボスは5〜8ラウンド目安。
+   予告は「次の行動」を常時表示し、主・ボスは初手から大技、雑魚は2手目が大技。
+   3手目ごとに章の特殊行動（2章全体小技／3章文字力吸収／4章連鎖封じ／
+   5章溜め大技／6章は全種を順に）。攻撃対象は敵の性格で決まる
+   （HP最低／ランダム／防御していない者／ゲージ最高／攻・術が高い者）。
+   大技は対象が防御しないと大ダメージ（防御で1/3、通常は半減）。
+   ブレイクは追撃＋被ダメージ1.6倍＋次の敵行動を1回潰す（溜めも止まる）。
+   連鎖は段階ごとに固定追加ダメージ（2連鎖+10／3連鎖+25／4連鎖+50＋体勢）。
+   通常攻撃・防御・回復・奥義では連鎖は途切れない */
 var IMGS = {"はねだま":"assets/inline/0431150119.png","みみだま":"assets/inline/adc3f624eb.png","はなだま":"assets/inline/dffc3b8351.png","つのだま":"assets/inline/1bd9200cbe.png"};
 /* 味方パネルの肖像は顔アップ素材（基本4体・512×512透過）。行動順チップは全身のまま */
 var FACES = {"はねだま":"assets/inline/4c68d0da71.png","みみだま":"assets/inline/d0048c3f5d.png","はなだま":"assets/inline/10286ffbea.png","つのだま":"assets/inline/f7545a016f.png"};
@@ -5892,6 +5895,7 @@ var BASE = [
 var party, enemies, mp, round, queue, chain, selTarget, over, activeUnit;
 var dungeonActive = false, endFired = false; /* ダンジョン戦闘かどうか／終了通知を送ったか */
 var selSkill = null, busy = false, fx = null, fxTimer = null;
+var chainSealUntil = -1; /* 連鎖封じが効く最後のラウンド */
 var allyDetail = null; /* 詳細表示中の味方名（数値はタップした時だけ） */
 var cmdStage = "root"; /* コマンド段階：root=1段階目 / skill=熟語技 / ult=奥義 */
 var lastActive = null; /* 行動者が変わったらコマンドを1段階目に戻す */
@@ -5902,19 +5906,22 @@ function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 
 function makeEnemies(mode){
   if (mode === "boss") return [{name:"根の大蛇",short:"根の大蛇",elem:"木",img:"assets/inline/c474224ba3.webp",boss:true,main:true,
-    hp:420,maxhp:420,atk:60,mag:60,dfn:55,res:55,spd:50,power:90,big:190,
-    posture:65,pmax:65,weak:"氷",burn:0,brokenUntil:-1,interrupt:-1,resist:0,alive:true,actCount:0,intent:null}];
+    chapter:5,role:"boss",
+    hp:520,maxhp:520,atk:64,mag:64,dfn:55,res:55,spd:50,power:90,big:190,
+    posture:50,pmax:50,weak:"氷",burn:0,brokenUntil:-1,skipNext:false,chargeStage:0,resist:0,alive:true,actCount:0,intent:null}];
   if (mode === "normal") return [{name:"岩腕の字霊",short:"岩腕",elem:"地",img:"assets/inline/dac43ee30a.png",
-    hp:95,maxhp:95,atk:50,mag:40,dfn:35,res:35,spd:45,power:75,big:140,
-    posture:18,pmax:18,weak:"炎",burn:0,brokenUntil:-1,interrupt:-1,resist:0,alive:true,actCount:0,intent:null}];
+    chapter:2,role:"c",
+    hp:140,maxhp:140,atk:56,mag:44,dfn:35,res:35,spd:45,power:80,big:145,
+    posture:12,pmax:12,weak:"炎",burn:0,brokenUntil:-1,skipNext:false,chargeStage:0,resist:0,alive:true,actCount:0,intent:null}];
   var defs = [
     {name:"岩腕の字霊",short:"岩腕",elem:"地",img:"assets/inline/dac43ee30a.png"},
     {name:"梟の字霊",short:"梟",elem:"風",img:"assets/inline/31fc0e2614.png"},
     {name:"霊術の字霊",short:"霊術",elem:"闇",img:"assets/inline/334d90f773.png"}];
   return defs.map(function(d,i){
-    return {name:d.name,short:d.short,elem:d.elem,img:d.img,hp:80,maxhp:80,atk:50,mag:40,dfn:35,res:35,
-      spd:45-i*3,power:70,big:130,posture:16,pmax:16,weak:"炎",burn:0,
-      brokenUntil:-1,interrupt:-1,resist:0,alive:true,actCount:0,intent:null};
+    return {name:d.name,short:d.short,elem:d.elem,img:d.img,chapter:4,
+      role:["c","b","a"][i],hp:105,maxhp:105,atk:54,mag:44,dfn:35,res:35,
+      spd:45-i*3,power:75,big:140,posture:12,pmax:12,weak:"炎",burn:0,
+      brokenUntil:-1,skipNext:false,chargeStage:0,resist:0,alive:true,actCount:0,intent:null};
   });
 }
 /* 編成は字霊一覧で選んだ4体まで（姿・名前・ステータス・装備技は
@@ -5939,7 +5946,7 @@ function reset(mode, forceFull){
   });
   enemies = makeEnemies(mode);
   enemies.forEach(decideIntent);
-  mp=6; round=0; chain=null; selTarget=0; over=false; activeUnit=null;
+  mp=6; round=0; chain=null; chainSealUntil=-1; selTarget=0; over=false; activeUnit=null;
   selSkill=null; fx=null; busy=false; cmdStage="root"; lastActive=null;
   $("floorPill").hidden = true;
   $("log").innerHTML="";
@@ -5967,15 +5974,16 @@ function startFloor(def, carry){
     return u;
   });
   enemies = [{name:def.name, short:def.short || def.name, elem:def.elem, img:def.img,
-    boss:!!def.boss, main:!!def.main, hp:def.hp, maxhp:def.hp, atk:def.atk, mag:def.mag || def.atk,
+    boss:!!def.boss, main:!!def.main, chapter:def.chapter || 1, role:def.role || "",
+    hp:def.hp, maxhp:def.hp, atk:def.atk, mag:def.mag || def.atk,
     dfn:def.dfn, res:def.res, spd:def.spd, power:def.power, big:def.big || 0,
     posture:def.posture, pmax:def.posture, weak:def.weak || "炎",
-    burn:0, brokenUntil:-1, interrupt:-1, resist:0, alive:true, actCount:0, intent:null}];
+    burn:0, brokenUntil:-1, skipNext:false, chargeStage:0, resist:0, alive:true, actCount:0, intent:null}];
   enemies.forEach(decideIntent);
   /* 文字力はダンジョン開始時6、以降はフロアをまたいで引き継ぐだけ
      （最低6保証は撤去。通常+1・防御+2で溜め直す） */
   mp = carry ? Math.max(0, Math.min(10, carry.mp)) : 6;
-  round=0; chain=null; selTarget=0; over=false; activeUnit=null;
+  round=0; chain=null; chainSealUntil=-1; selTarget=0; over=false; activeUnit=null;
   selSkill=null; fx=null; busy=false; cmdStage="root"; lastActive=null; allyDetail=null;
   clearTimeout(fxTimer);
   $("log").innerHTML="";
@@ -5995,28 +6003,99 @@ function notifyEnd(result){
 }
 window.BattleDungeon = { startFloor: startFloor, onEnd: null };
 /* 敵の次の行動を決めて予告する。主・ボスは1・4・7手目、雑魚は2・5手目が大技。
-   対象はHP割合が最も低い味方で、予告の時点で固定する（防御で備えられるように） */
+   3手目ごと（3・6・9手目）は章の特殊行動になる。対象は敵の性格で決め、
+   予告の時点で固定する（防御で備えられるように）。同点はランダムに散らす
+   （全員HP満タンの初手がいつも1体目にならないように） */
+function targetPersonality(e){
+  return {a:"weak", b:"random", c:"unguarded",
+          mid:"gauge", strong:"threat", boss:"gauge"}[e.role] || "random";
+}
+function pickTarget(e){
+  var alive = party.filter(function(u){ return u.alive; });
+  if (!alive.length) return null;
+  var kind = targetPersonality(e);
+  if (kind === "random")
+    return alive[Math.floor(Math.random() * alive.length)];
+  function score(u){
+    if (kind === "weak") return u.hp / u.maxhp;
+    if (kind === "unguarded") return (u.defending ? 1 : 0) + u.hp / u.maxhp;
+    if (kind === "gauge") return -u.gauge;
+    return -Math.max(u.atk, u.mag); /* threat：攻・術が高い者を狙う */
+  }
+  var best = Math.min.apply(null, alive.map(score));
+  var ties = alive.filter(function(u){ return Math.abs(score(u) - best) < 0.001; });
+  return ties[Math.floor(Math.random() * ties.length)];
+}
+/* 章ごとの特殊行動。1章は基本だけ（序盤・チュートリアルを詰まらせない）。
+   2章全体小技／3章文字力吸収／4章連鎖封じ／5章溜め大技／6章は全種を順に */
+function specialKind(e){
+  var ch = e.chapter || 1;
+  if (ch < 2) return null;
+  if (ch === 2) return "aoe";
+  if (ch === 3) return "drain";
+  if (ch === 4) return "seal";
+  if (ch === 5) return "charge";
+  return ["charge", "aoe", "drain", "seal"][(e.specialCount || 0) % 4];
+}
 function decideIntent(e){
-  var big = !!(e.big && (e.main ? e.actCount % 3 === 0 : e.actCount % 3 === 1));
-  var t = party.filter(function(u){return u.alive;})
-               .sort(function(a,b){return a.hp/a.maxhp - b.hp/b.maxhp;})[0];
-  e.intent = {big:big, target:t ? t.name : null};
+  var kind;
+  if (e.chargeStage === 1) kind = "charge2";
+  else if (e.chargeStage === 2) kind = "charged";
+  else if (e.actCount % 3 === 2 && specialKind(e)){
+    kind = specialKind(e);
+    e.specialCount = (e.specialCount || 0) + 1;
+  }
+  else if (e.big && (e.main ? e.actCount % 3 === 0 : e.actCount % 3 === 1))
+    kind = "big";
+  else kind = "attack";
+  var t = kind === "aoe" || kind === "charge" || kind === "charge2"
+    ? null : pickTarget(e);
+  e.intent = {kind:kind, big:(kind === "big" || kind === "charged"),
+              target:t ? t.name : null};
 }
 function intentTarget(e){
-  var t = party.filter(function(u){return u.alive && e.intent && u.name === e.intent.target;})[0];
-  return t || party.filter(function(u){return u.alive;})
-                   .sort(function(a,b){return a.hp/a.maxhp - b.hp/b.maxhp;})[0];
+  var t = party.filter(function(u){
+    return u.alive && e.intent && u.name === e.intent.target; })[0];
+  return t || pickTarget(e);
+}
+var INTENT_LABEL = {attack:"攻撃", big:"大技", aoe:"全体小技", drain:"吸収",
+  seal:"連鎖封じ", charge:"溜め大技1/2", charge2:"溜め大技2/2",
+  charged:"溜め解放"};
+function intentPower(e, kind){
+  if (kind === "big") return e.big;
+  if (kind === "charged") return Math.round(e.big * 1.6);
+  if (kind === "aoe") return Math.round(e.power * 0.6);
+  if (kind === "drain" || kind === "seal") return Math.round(e.power * 0.7);
+  if (kind === "charge" || kind === "charge2") return 0;
+  return e.power;
 }
 function teleObj(e){
-  if (!e.alive) return {text:"撃破", danger:""};
-  if (e.interrupt === round) return {text:"予告なし（ブレイクで行動不能）", danger:"好機"};
+  if (!e.alive) return {text:"撃破", danger:"", action:"撃破", est:0};
+  if (e.skipNext)
+    return {text:"予告なし（ブレイクで行動不能）", danger:"好機",
+            action:"行動不能", est:0, targetName:null};
   if (!e.intent) decideIntent(e);
-  var big = e.intent.big;
-  var t = intentTarget(e);
-  var est = t ? dmg(e.atk * debuffMul(e), big ? e.big : e.power, t.dfn) : 0;
-  return {text:"予告：" + (big?"大技":"攻撃") + " → " + (t?t.name:"-"),
-          danger: big ? "危険度 高" : "危険度 中", high: big, est:est,
-          targetName:t ? t.name : null};
+  var kind = e.intent.kind || (e.intent.big ? "big" : "attack");
+  var label = INTENT_LABEL[kind] || "攻撃";
+  var power = intentPower(e, kind);
+  var t = kind === "aoe" || kind === "charge" || kind === "charge2"
+    ? null : intentTarget(e);
+  var est = 0;
+  if (kind === "aoe"){
+    est = Math.max.apply(null, party.filter(function(u){ return u.alive; })
+      .map(function(u){ return dmg(e.atk * debuffMul(e), power, u.dfn); })
+      .concat([0]));
+  } else if (t && power) est = dmg(e.atk * debuffMul(e), power, t.dfn);
+  var danger = kind === "big" || kind === "charged" ? "危険度 高"
+    : kind === "charge" ? "溜め中"
+    : kind === "charge2" ? "次に解放"
+    : kind === "drain" ? "文字力-2"
+    : kind === "seal" || kind === "aoe" ? ""
+    : "危険度 中";
+  var targetName = kind === "aoe" ? "全員" : t ? t.name : null;
+  return {text:"予告：" + label + (targetName ? " → " + targetName : ""),
+          danger:danger, high:!!e.intent.big, est:est,
+          action:label, targetName:targetName};
 }
 function nextRound(){
   if (over) return;
@@ -6066,37 +6145,81 @@ function advance(){
   activeUnit = null;
   nextRound();
 }
+function hurtAlly(u, d, guarded, big){
+  u.hp -= d;
+  setFxAlly(u, d, "hurt", 0.5);
+  if (guarded) u.gauge = Math.min(100, u.gauge + 15);
+  if (u.hp <= 0){ u.hp = 0; u.alive = false; log("<b>" + u.name + "は倒れた</b>"); }
+}
 function enemyAct(e){
-  if (e.interrupt === round){
+  if (e.skipNext){
+    /* ブレイクは次の敵行動を1回潰す。溜めもここで止まる */
+    e.skipNext = false; e.chargeStage = 0;
     log(e.name + "はブレイクで動けない（予告は潰れた）");
     e.actCount++; decideIntent(e); return;
   }
   if (!e.intent) decideIntent(e);
-  var big = e.intent.big;
+  var kind = e.intent.kind || (e.intent.big ? "big" : "attack");
+  if (kind === "charge" || kind === "charge2"){
+    e.chargeStage = kind === "charge" ? 1 : 2;
+    setFxStatus(e, "溜め", "guard_ivory");
+    log(e.name + "は力を溜めている…（あと" +
+        (kind === "charge" ? "2手" : "1手") +
+        "で大技1.6倍。ブレイクで止められる）");
+    e.actCount++; decideIntent(e); return;
+  }
+  if (kind === "charged") e.chargeStage = 0;
+  if(window.GameAudio) window.GameAudio.se("hit", {delay:.45});
+  var big = kind === "big" || kind === "charged";
+  var power = intentPower(e, kind);
+  if (kind === "aoe"){
+    var hits = party.filter(function(u){ return u.alive; }).map(function(u){
+      var d = dmg(e.atk * debuffMul(e), power, u.dfn);
+      if (u.defending) d = Math.round(d / 2);
+      hurtAlly(u, d, u.defending, false);
+      return u.name + "に" + d;
+    });
+    log(e.name + "の<b>全体小技</b>！ " + hits.join("、") + "ダメージ");
+    e.actCount++; decideIntent(e); return;
+  }
   var t = intentTarget(e);
   if (!t) return;
-  var d = dmg(e.atk * debuffMul(e), big ? e.big : e.power, t.dfn);
+  var d = dmg(e.atk * debuffMul(e), power, t.dfn);
   var guarded = t.defending;
   if (guarded) d = Math.round(d / (big ? 3 : 2));
-  t.hp -= d;
-  if(window.GameAudio) window.GameAudio.se("hit", {delay:.45});
-  setFxAlly(t, d, "hurt", 0.5);
+  var label = kind === "charged" ? "<b>溜め大技・解放</b>"
+    : kind === "big" ? "<b>大技</b>"
+    : kind === "drain" ? "文字力吸収"
+    : kind === "seal" ? "連鎖封じ"
+    : "攻撃";
+  hurtAlly(t, d, guarded, big);
   if (guarded){
-    t.gauge = Math.min(100, t.gauge + 15);
-    log(e.name + "の" + (big?"大技":"攻撃") + "を" + t.name + "が受け止めた！ " +
+    log(e.name + "の" + label + "を" + t.name + "が受け止めた！ " +
         d + "ダメージ（防御成功・奥義ゲージ+15）");
   } else {
-    log(e.name + "の" + (big?"<b>大技</b>":"攻撃") + "！ " + t.name + "に" + d + "ダメージ" +
+    log(e.name + "の" + label + "！ " + t.name + "に" + d + "ダメージ" +
         (big ? "（防御していれば" + Math.round(d/3) + "で済んだ）" : ""));
   }
-  if (t.hp <= 0){ t.hp=0; t.alive=false; log("<b>" + t.name + "は倒れた</b>"); }
+  if (kind === "drain"){
+    var before = mp;
+    mp = Math.max(0, mp - 2);
+    log(e.name + "は文字力を" + (before - mp) + "吸い取った（残り" + mp + "）");
+  }
+  if (kind === "seal"){
+    chainSealUntil = round + 1;
+    log("<b>連鎖封じ！</b> 次のラウンド終了まで、熟語技で連鎖が進まない");
+  }
   e.actCount++; decideIntent(e);
 }
 function postureHit(e, amt, unit){
   if (!e.alive || e.brokenUntil >= round) return;
   e.posture -= amt;
   if (e.posture <= 0){
-    e.interrupt = round; e.brokenUntil = round+1; e.resist += 20; e.posture = e.pmax + e.resist;
+    var wasCharging = e.chargeStage > 0 ||
+      (e.intent && (e.intent.kind === "charge" ||
+                    e.intent.kind === "charge2" ||
+                    e.intent.kind === "charged"));
+    e.skipNext = true; e.brokenUntil = round+1; e.resist += 20; e.posture = e.pmax + e.resist;
     recordPlay(unit, "break");
     unit.gauge = Math.min(100, unit.gauge+15);
     /* ブレイクの瞬間に追撃（最大HPの8%+10）。翌ラウンド終了まで被ダメージ1.6倍 */
@@ -6105,9 +6228,11 @@ function postureHit(e, amt, unit){
     if(window.GameAudio) window.GameAudio.se("break", {delay:.18});
     setFxDmg(e, chase, "big", 0.35);
     fx = fx || {}; fx.banner = {big:"ブレイク！",
-      sub:e.name + " 追撃" + chase + "・行動中断・被ダメージ1.6倍"};
-    log("<b>" + e.name + " ブレイク！</b> 追撃" + chase + "ダメージ、行動中断、" +
-        "翌ラウンド終了まで被ダメージ1.6倍");
+      sub:e.name + " 追撃" + chase + "・行動中断" +
+        (wasCharging ? "・溜めを止めた" : "") + "・被ダメージ1.6倍"};
+    log("<b>" + e.name + " ブレイク！</b> 追撃" + chase + "ダメージ、" +
+        "次の行動を潰した" + (wasCharging ? "（溜めも止まった）" : "") +
+        "。翌ラウンド終了まで被ダメージ1.6倍");
   }
 }
 /* 連鎖ボーナス：段階ごとに固定追加ダメージ＋倍率。
@@ -6115,6 +6240,14 @@ function postureHit(e, amt, unit){
 var CHAIN_BONUS = {2:{mul:1.3, flat:10}, 3:{mul:1.6, flat:25}, 4:{mul:2.0, flat:50}};
 function chainUpdate(unit, skillName){
   var head = skillName[0], tail = skillName[skillName.length-1];
+  if (round <= chainSealUntil){
+    /* 連鎖封じ中は熟語技で連鎖が進まず、組み直しになる。
+       通常攻撃・防御・回復・奥義では封じは消費されないので、待つ選択もある */
+    chainSealUntil = -1;
+    chain = {count:1, unit:unit, tail:tail, names:[skillName], kinds:[]};
+    log("<b>連鎖封じ</b>で連鎖は進まなかった");
+    return {posture:0, mul:1, flat:0, count:1, sealed:true};
+  }
   if (chain && chain.unit !== unit && chain.tail === head){
     chain.count++; chain.unit = unit; chain.tail = tail; chain.names.push(skillName);
     recordPlay(unit, "chain");
@@ -6420,7 +6553,7 @@ function act(unit, cmd, skillName, combo){
             (cbA.count >= 2 && e === t ? "（" + cbA.count + "連鎖 +" + cbA.flat + "）" : ""));
         setFxDmg(e, dd, cbA.count >= 3 && e === t ? "big" : "");
         if (s.burn){ if (e.burn <= 0 && e.hp > 0) setFxStatus(e, "燃焼", "burn_ivory"); e.burn = 2; }
-        postureHit(e, 4 + (s.e === e.weak ? 6 : 0) + (e === t ? cbA.posture : 0), unit);
+        postureHit(e, 3 + (s.e === e.weak ? 4 : 0) + (e === t ? cbA.posture : 0), unit);
         checkEnemy(e);
       });
     } else {
@@ -6434,13 +6567,13 @@ function act(unit, cmd, skillName, combo){
       log(unit.name + "の" + skillName + " → " + t.name + "に" + d2 +
           (cb.count >= 2 ? "（" + cb.count + "連鎖 +" + cb.flat + "）" : ""));
       setFxDmg(t, d2, cb.count >= 3 ? "big" : "");
-      var post = 6 + (s.e === t.weak ? 6 : 0) + cb.posture;
+      var post = 4 + (s.e === t.weak ? 4 : 0) + cb.posture;
       if (s.type === "debuff" && t.hp > 0){
         t.debuffPct = t.debuffUntil >= round
           ? Math.max(t.debuffPct || 0, s.pct) : s.pct;
         t.debuffUntil = round + 2;
         setFxStatus(t, "攻-" + t.debuffPct + "%", "guard_ivory");
-        post += 4;
+        post += 2;
         log(t.name + "の攻-" + t.debuffPct + "%（3ラウンド）");
       }
       if (s.e === "風" && t.burn > 0){
@@ -6475,10 +6608,9 @@ function pct(v, max){ return Math.max(0, Math.min(100, v / max * 100)); }
 function teleParts(e){
   var t = teleObj(e);
   if (!e.alive) return {action:"撃破", target:"", danger:"", cls:"", icon:"attack_disabled"};
-  if (e.interrupt === round)
+  if (e.skipNext)
     return {action:"行動不能", target:"", danger:"好機", cls:"chance", icon:"attack_disabled"};
-  var m = t.text.match(/：(.+?) → (.+)$/);
-  return {action:m ? m[1] : "攻撃", target:m ? m[2] : "",
+  return {action:t.action || "攻撃", target:t.targetName || "",
           danger:t.danger, cls:t.high ? "high" : "", icon:"attack_ivory",
           est:t.est || 0, high:!!t.high};
 }
@@ -6645,8 +6777,12 @@ function render(){
   /* 熟語連鎖（連鎖中だけ、敵の足元に小さく重ねる。未連鎖時は出さない） */
   var cb = $("chainband");
   cb.className = "chainband" + (fx && fx.chainFlash ? " flash" : "");
-  cb.hidden = !chain;
-  if (chain){
+  var sealed = round <= chainSealUntil;
+  cb.hidden = !chain && !sealed;
+  if (!chain && sealed){
+    cb.innerHTML = '<span class="cbadge">連鎖封じ</span>' +
+      '<span class="ctiles"><span class="cname">熟語技で連鎖が進まない</span></span>';
+  } else if (chain){
     var cells = chain.names.map(function(n, i){
       var chars = n.split("").map(function(c, j){
         var hit = (j === 0 && i > 0) || (j === n.length - 1 && i < chain.names.length - 1);
@@ -6656,6 +6792,7 @@ function render(){
     });
     var nf = CHAIN_BONUS[chain.count + 1] ? CHAIN_BONUS[chain.count + 1].flat : 0;
     cells.push('<span class="next">' + chain.tail + "… +" + nf + "</span>");
+    if (sealed) cells.push('<span class="next">連鎖封じ</span>');
     cb.innerHTML =
       '<span class="cbadge"><b>' + chain.count + "</b>連鎖</span>" +
       '<span class="ctiles">' +
@@ -6684,7 +6821,7 @@ function render(){
     var ustatus = "";
     var bigTarget = u.alive && !u.defending && enemies.some(function(e){
       return e.alive && e.intent && e.intent.big && e.intent.target === u.name &&
-        e.interrupt !== round;
+        !e.skipNext;
     });
     if (bigTarget)
       ustatus += '<span class="statchip target">大技の的</span>';
@@ -6831,7 +6968,7 @@ function render(){
       function(){ allyDetail = null; act(u, "normal"); });
     var bigOnMe = !!(u && enemies.some(function(e){
       return e.alive && e.intent && e.intent.big && e.intent.target === u.name &&
-        e.interrupt !== round;
+        !e.skipNext;
     }));
     rootBtn(bigOnMe ? "danger" : "", "guard", "防御",
       bigOnMe ? "大技が来る。防御でダメージ1/3・文字力+2"
@@ -7023,7 +7160,7 @@ function preset(name){
     log("検収プリセット：合体奥義使用可能時（疾風＋迅雷＝疾風迅雷・各ゲージ75）");
   } else if (name === "break"){
     e.hp = 380; e.resist = 20; e.posture = e.pmax + e.resist;
-    e.brokenUntil = round; e.interrupt = round;
+    e.brokenUntil = round; e.skipNext = true;
     rebuildQueue(party[1]);
     fx = {banner:{big:"ブレイク！", sub:e.name + " 行動中断・被ダメージ1.6倍"}};
     log("検収プリセット：ブレイク発生時");
@@ -7124,23 +7261,27 @@ reset();
     {no:5, name:"相克の領域"},
     {no:6, name:"万象の根源"}
   ];
-  /* 章ごとの強さ：HP・攻撃・体勢の倍率と、防御・抵抗への加算 */
+  /* 章ごとの強さ：HP・攻撃の倍率と、防御・抵抗への加算。
+     体勢は章で伸ばさない（体勢ダメージは固定値のため、雑魚12・主45・
+     ボス50を全章で保ち、弱点2発／四連鎖で崩す手応えをそろえる）。
+     HPは味方の成長（レベル・進化）に合わせて伸ばし、雑魚1〜3ラウンド、
+     主3〜5ラウンド、ボス5〜8ラウンドを目安にする */
   var CH_SCALE = [
-    {hp:1,    atk:1,    posture:1,    def:0},
-    {hp:1.18, atk:1.07, posture:1.1,  def:3},
-    {hp:1.4,  atk:1.15, posture:1.22, def:6},
-    {hp:1.65, atk:1.23, posture:1.35, def:9},
-    {hp:1.92, atk:1.32, posture:1.5,  def:12},
-    {hp:2.22, atk:1.42, posture:1.65, def:15}
+    {hp:1,    atk:1,    posture:1, def:0},
+    {hp:1.3,  atk:1.1,  posture:1, def:3},
+    {hp:1.65, atk:1.2,  posture:1, def:6},
+    {hp:2.05, atk:1.3,  posture:1, def:9},
+    {hp:2.5,  atk:1.42, posture:1, def:12},
+    {hp:3.0,  atk:1.55, posture:1, def:15}
   ];
   /* 役割別基本値（第1章の実数値）。道中は弱い順、主は一段強い */
   var ROLE_BASE = {
-    a:      {hp:100, atk:46, dfn:38, res:30, spd:38, power:75, big:140, posture:20},
-    b:      {hp:85,  atk:50, dfn:30, res:38, spd:55, power:75, big:140, posture:18},
-    c:      {hp:115, atk:52, dfn:48, res:35, spd:42, power:80, big:145, posture:28},
-    mid:    {hp:340, atk:56, dfn:50, res:45, spd:40, power:88, big:165, posture:70},
-    strong: {hp:340, atk:62, dfn:45, res:50, spd:58, power:88, big:175, posture:75},
-    boss:   {hp:420, atk:60, dfn:55, res:55, spd:50, power:90, big:190, posture:65}
+    a:      {hp:125, atk:50, dfn:38, res:30, spd:38, power:75, big:140, posture:12},
+    b:      {hp:105, atk:54, dfn:30, res:38, spd:55, power:75, big:140, posture:12},
+    c:      {hp:140, atk:56, dfn:48, res:35, spd:42, power:80, big:145, posture:12},
+    mid:    {hp:420, atk:60, dfn:50, res:45, spd:40, power:88, big:165, posture:45},
+    strong: {hp:420, atk:66, dfn:45, res:50, spd:58, power:88, big:175, posture:45},
+    boss:   {hp:520, atk:64, dfn:55, res:55, spd:50, power:90, big:190, posture:50}
   };
   var ROLES = ["a", "b", "c", "mid", "strong", "boss"];
   /* 各章の敵 [名前, 属性, 弱点, 速度差, 防御差, 抵抗差]（役割順） */
@@ -7674,14 +7815,14 @@ reset();
       /* 最終フロアは主。初手から大技を予告する（main） */
       def.main = true;
       if(base.role === "a"){
-        /* 主個体（役割a）：硬く体勢も厚い。章の倍率で伸ばす */
+        /* 主個体（役割a）：硬い。体勢は主の45にそろえる */
         def.hp = Math.round(340 * base.scale.hp); def.atk += 6;
         def.dfn += 17; def.res += 20;
-        def.posture += Math.round(40 * base.scale.posture);
+        def.posture = 45;
       } else if(base.role === "b"){
-        /* 主個体（役割b）：一段強い。章の倍率で伸ばす */
-        def.hp = Math.round(272 * base.scale.hp); def.atk += 6;
-        def.posture += Math.round(25 * base.scale.posture);
+        /* 主個体（役割b）：一段強い。体勢は主の45にそろえる */
+        def.hp = Math.round(280 * base.scale.hp); def.atk += 6;
+        def.posture = 45;
       }
     }
     if(!last && (base.role === "mid" || base.role === "strong")){
@@ -7697,7 +7838,7 @@ reset();
       def.hp = Math.max(1, Math.round(def.hp * ease[0]));
       def.atk = Math.max(1, Math.round(def.atk * ease[1]));
       def.mag = Math.max(1, Math.round(def.mag * ease[1]));
-      def.posture = Math.max(1, Math.round(def.posture * ease[0]));
+      /* 体勢は緩和しない（ブレイクの手応えを序盤から覚えられるように） */
     }
     def.bg = st.bg; /* 戦闘背景はステージごとに差し替える */
     return def;
@@ -10191,7 +10332,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-8";
+  var VERSION = "2026.12.29-9";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
