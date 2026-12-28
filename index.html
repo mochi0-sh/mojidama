@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-5">
+<meta name="app-version" content="2026.12.29-6">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3023,6 +3023,18 @@ body{position:fixed;inset:0;width:100%}
 #scr-battle .skillcard:disabled .affmark{border-color:#9a9a9a;
   background:rgba(154,154,154,.10);box-shadow:none}
 #scr-battle .skillcard:disabled .affmark.aff2::after{background:#9a9a9a}
+
+/* ===== 熟語技カード文字サイズ（2026-12-29 ユーザー指摘）=====
+   技名27pxは大きすぎるため少し小さくし、字間を詰めて余白を取る。
+   文字数別：1〜2字23px／3字21px／4字19px。四字熟語でも相性印
+   （right:47px）・コスト区切りと重ならない幅に収める。 */
+#scr-battle .skillcard .kname{font-size:23px;letter-spacing:.06em}
+#scr-battle .skillcard.len3 .kname{font-size:21px}
+#scr-battle .skillcard.len4 .kname{font-size:19px;letter-spacing:.04em}
+@media (max-width:380px){
+#scr-battle .skillcard .kname{font-size:21px}
+#scr-battle .skillcard.len3 .kname{font-size:19.5px}
+#scr-battle .skillcard.len4 .kname{font-size:17.5px}}
 </style>
 </head>
 <body>
@@ -6546,7 +6558,7 @@ function render(){
       var dis = mp < s.c;
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "skillcard el-" + s.e + (chainable ? " chainable" : "") +
+      b.className = "skillcard len" + Math.min(n.length,4) + " el-" + s.e + (chainable ? " chainable" : "") +
         (selSkill === n ? " selected" : "");
       var kname = chainable
         ? '<span class="hit">' + n[0] + "</span>" + esc(n.slice(1))
@@ -9788,7 +9800,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-5";
+  var VERSION = "2026.12.29-6";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
