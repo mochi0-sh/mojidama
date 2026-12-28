@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-3">
+<meta name="app-version" content="2026.12.29-4">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2925,31 +2925,81 @@ body{position:fixed;inset:0;width:100%}
 #scr-growth .gr-evo .nm-aff{white-space:normal;text-align:center}
 #scr-growth .gr-cond .row{white-space:normal}
 #scr-spirits .sp-skill .sk-sub,#scr-growth .gr-skill .sk-sub{white-space:normal;overflow-wrap:anywhere}
-/* 熟語技カード：属性色（--ec＝濃い色、--ecs＝淡い色味） */
-#scr-battle .skillcard{--ec:#8a8272;--ecs:rgba(138,130,114,.16);
-  box-shadow:inset 5px 0 0 var(--ec),inset 0 0 0 999px var(--ecs)}
-#scr-battle .skillcard.el-炎{--ec:#b5432e;--ecs:rgba(181,67,46,.15)}
-#scr-battle .skillcard.el-雷{--ec:#b8860b;--ecs:rgba(216,164,32,.20)}
-#scr-battle .skillcard.el-氷{--ec:#4a7fa5;--ecs:rgba(110,170,210,.20)}
-#scr-battle .skillcard.el-風{--ec:#2e7d74;--ecs:rgba(64,160,150,.17)}
-#scr-battle .skillcard.el-木{--ec:#4a7d3a;--ecs:rgba(96,160,80,.17)}
-#scr-battle .skillcard.el-草{--ec:#5d8a4a;--ecs:rgba(110,170,90,.17)}
-#scr-battle .skillcard.el-水{--ec:#2e6b9e;--ecs:rgba(70,140,200,.17)}
-#scr-battle .skillcard.el-地{--ec:#8a6a2e;--ecs:rgba(176,141,62,.20)}
-#scr-battle .skillcard.el-金{--ec:#9a7b24;--ecs:rgba(201,164,78,.22)}
-#scr-battle .skillcard.el-光{--ec:#c49a3a;--ecs:rgba(236,210,140,.28)}
-#scr-battle .skillcard.el-闇{--ec:#5b4a7a;--ecs:rgba(91,74,122,.18)}
-#scr-battle .skillcard.el-毒{--ec:#7a3a6e;--ecs:rgba(150,80,140,.17)}
-#scr-battle .skillcard.el-無{--ec:#8a8272;--ecs:rgba(138,130,114,.14)}
-#scr-battle .skillcard .cost b{color:var(--ec)}
-#scr-battle .skillcard.selected{box-shadow:inset 5px 0 0 var(--ec),
-  inset 0 0 0 999px var(--ecs),0 0 0 2px var(--ec)}
-#scr-battle .skillcard:disabled{--ecs:rgba(120,120,120,.10)}
+/* 熟語技カード：属性は筆フレームの墨の色で示す（2026-12-29 ユーザー指摘）。
+   四角囲み・左帯・淡い背景色は撤去。墨ピクセルだけを属性色に染めた
+   フレーム画像（assets/inline/skill/）を使い、生成りの地と筆致は元のまま。
+   選択中は従来の朱フレーム、無効は従来の灰フレームを優先する。 */
+#scr-battle .skillcard{box-shadow:none}
+#scr-battle .skillcard.el-炎{--ec:#a83a26;background-image:url(assets/inline/skill/fire.webp)}
+#scr-battle .skillcard.el-炎.chainable{background-image:url(assets/inline/skill/fire-chain.webp)}
+#scr-battle .skillcard.el-炎:active:not(:disabled){background-image:url(assets/inline/skill/fire-active.webp)}
+#scr-battle .skillcard.el-雷{--ec:#b07d08;background-image:url(assets/inline/skill/thunder.webp)}
+#scr-battle .skillcard.el-雷.chainable{background-image:url(assets/inline/skill/thunder-chain.webp)}
+#scr-battle .skillcard.el-雷:active:not(:disabled){background-image:url(assets/inline/skill/thunder-active.webp)}
+#scr-battle .skillcard.el-氷{--ec:#3f7196;background-image:url(assets/inline/skill/ice.webp)}
+#scr-battle .skillcard.el-氷.chainable{background-image:url(assets/inline/skill/ice-chain.webp)}
+#scr-battle .skillcard.el-氷:active:not(:disabled){background-image:url(assets/inline/skill/ice-active.webp)}
+#scr-battle .skillcard.el-風{--ec:#22776c;background-image:url(assets/inline/skill/wind.webp)}
+#scr-battle .skillcard.el-風.chainable{background-image:url(assets/inline/skill/wind-chain.webp)}
+#scr-battle .skillcard.el-風:active:not(:disabled){background-image:url(assets/inline/skill/wind-active.webp)}
+#scr-battle .skillcard.el-木{--ec:#3f7031;background-image:url(assets/inline/skill/wood.webp)}
+#scr-battle .skillcard.el-木.chainable{background-image:url(assets/inline/skill/wood-chain.webp)}
+#scr-battle .skillcard.el-木:active:not(:disabled){background-image:url(assets/inline/skill/wood-active.webp)}
+#scr-battle .skillcard.el-草{--ec:#55803c;background-image:url(assets/inline/skill/grass.webp)}
+#scr-battle .skillcard.el-草.chainable{background-image:url(assets/inline/skill/grass-chain.webp)}
+#scr-battle .skillcard.el-草:active:not(:disabled){background-image:url(assets/inline/skill/grass-active.webp)}
+#scr-battle .skillcard.el-水{--ec:#245f8f;background-image:url(assets/inline/skill/water.webp)}
+#scr-battle .skillcard.el-水.chainable{background-image:url(assets/inline/skill/water-chain.webp)}
+#scr-battle .skillcard.el-水:active:not(:disabled){background-image:url(assets/inline/skill/water-active.webp)}
+#scr-battle .skillcard.el-地{--ec:#7c5226;background-image:url(assets/inline/skill/earth.webp)}
+#scr-battle .skillcard.el-地.chainable{background-image:url(assets/inline/skill/earth-chain.webp)}
+#scr-battle .skillcard.el-地:active:not(:disabled){background-image:url(assets/inline/skill/earth-active.webp)}
+#scr-battle .skillcard.el-金{--ec:#8f6f22;background-image:url(assets/inline/skill/gold.webp)}
+#scr-battle .skillcard.el-金.chainable{background-image:url(assets/inline/skill/gold-chain.webp)}
+#scr-battle .skillcard.el-金:active:not(:disabled){background-image:url(assets/inline/skill/gold-active.webp)}
+#scr-battle .skillcard.el-光{--ec:#a37f2c;background-image:url(assets/inline/skill/light.webp)}
+#scr-battle .skillcard.el-光.chainable{background-image:url(assets/inline/skill/light-chain.webp)}
+#scr-battle .skillcard.el-光:active:not(:disabled){background-image:url(assets/inline/skill/light-active.webp)}
+#scr-battle .skillcard.el-闇{--ec:#4e3f6e;background-image:url(assets/inline/skill/dark.webp)}
+#scr-battle .skillcard.el-闇.chainable{background-image:url(assets/inline/skill/dark-chain.webp)}
+#scr-battle .skillcard.el-闇:active:not(:disabled){background-image:url(assets/inline/skill/dark-active.webp)}
+#scr-battle .skillcard.el-毒{--ec:#6e3262;background-image:url(assets/inline/skill/poison.webp)}
+#scr-battle .skillcard.el-毒.chainable{background-image:url(assets/inline/skill/poison-chain.webp)}
+#scr-battle .skillcard.el-毒:active:not(:disabled){background-image:url(assets/inline/skill/poison-active.webp)}
+#scr-battle .skillcard.el-無{--ec:#3a3a38;background-image:url(assets/inline/skill/none.webp)}
+#scr-battle .skillcard.el-無.chainable{background-image:url(assets/inline/skill/none-chain.webp)}
+#scr-battle .skillcard.el-無:active:not(:disabled){background-image:url(assets/inline/skill/none-active.webp)}
+#scr-battle .skillcard .cost b{color:var(--ec,#1d5a74)}
+/* 選択中（朱）・無効（灰）は属性フレームより優先 */
+#scr-battle .skillcard.selected{background-image:url(assets/inline/e72a90baaf.png)}
+#scr-battle .skillcard.chainable.selected{background-image:url(assets/inline/456ee2dfea.png)}
+#scr-battle .skillcard.selected .cost b{color:#b5432e}
+#scr-battle .skillcard:disabled,
+#scr-battle .skillcard.chainable:disabled{background-image:url(assets/inline/1ca3833f26.png)}
 #scr-battle .skillcard:disabled .cost b{color:#9a9a9a}
-#scr-battle .skillcard .affmark{position:absolute;top:4px;right:42px;
-  font-size:13px;font-weight:900;color:#a64a3a;line-height:1;pointer-events:none}
+/* 相性印は技名の右上に小さく（絶対配置で枠線に重ねない） */
+#scr-battle .skillcard .affmark{font-size:13px;font-weight:900;color:#a64a3a;
+  margin-left:2px;vertical-align:super;line-height:1}
 #scr-battle .skillcard .kname{font-size:27px}
 @media (max-width:380px){#scr-battle .skillcard .kname{font-size:24px}}
+
+/* ===== 上部バー下げ（2026-12-29 ユーザー指摘）=====
+   上部のぼかし（ステータスバー下のグラデーション域）に文字が掛かって
+   ボケて見えるため、バー自体を少し下げ、文字情報をその範囲から外す。
+   あわせてバーの地を不透明に寄せ、文字の影のぼかしを弱める。全画面共通。 */
+#scr-home .topbar{padding-top:calc(var(--safe-t) + 22px);
+  background:linear-gradient(180deg,#26221c,#26221c 78%,rgba(38,34,28,.97))}
+#scr-adventure .adv-topbar,#scr-spirits .sp-topbar,
+#scr-codex .lb-topbar,#scr-inventory .lb-topbar,
+#scr-settings .set-topbar,#scr-growth .gr-topbar{
+  padding-top:calc(var(--safe-top) + 24px);
+  background:linear-gradient(180deg,#26221c,#26221c 78%,rgba(38,34,28,.97));
+}
+#scr-adventure .adv-title,#scr-spirits .sp-title,#scr-settings .set-title,
+#scr-growth .gr-title,#scr-codex .lb-title,#scr-inventory .lb-title{
+  text-shadow:0 1px 2px rgba(0,0,0,.45)}
+#scr-research header{padding-top:calc(var(--safe-top) + 24px)}
+#scr-battle .topbar{margin-top:calc(var(--safe-top) + 20px)}
 </style>
 </head>
 <body>
@@ -6479,7 +6529,7 @@ function render(){
         ? '<span class="hit">' + n[0] + "</span>" + esc(n.slice(1))
         : esc(n);
       /* 技カードは技名＋文字力コストのみ（2026-12-29 ユーザー案）。
-         属性はカードの色、相性は小さな○/◎印だけ。詳細は育成・図鑑で見る。
+         属性は筆フレームの墨の色、相性は技名横の小さな○/◎印だけ。詳細は育成・図鑑で見る。
          読み上げ用ラベルには詳細を残す */
       var sub = window.SkillForge.label(s) +
         (s.affinity === 2 ? " ◎相性" : s.affinity === 1 ? " ○相性" : "");
@@ -6487,9 +6537,9 @@ function render(){
         ? CHAIN_BONUS[chain.count + 1].flat : 0;
       b.innerHTML =
         (chainable ? '<span class="chainbadge">連鎖 +' + flat + "</span>" : "") +
-        '<span class="kname">' + kname + "</span>" +
+        '<span class="kname">' + kname +
         (s.affinity ? '<span class="affmark" aria-hidden="true">' +
-          (s.affinity === 2 ? "◎" : "○") + "</span>" : "") +
+          (s.affinity === 2 ? "◎" : "○") + "</span>" : "") + "</span>" +
         '<span class="cost"><b>' + s.c + "</b></span>";
       b.disabled = dis || busy;
       b.setAttribute("aria-label", n +
@@ -9715,7 +9765,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-3";
+  var VERSION = "2026.12.29-4";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
