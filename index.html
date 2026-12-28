@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-2">
+<meta name="app-version" content="2026.12.29-3">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2879,6 +2879,77 @@ body{position:fixed;inset:0;width:100%}
 #scr-title .ti-sheet{max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 36px)}
 #scr-spirits .sp-sheet,#scr-inventory .inv-sheet,#scr-growth .gr-sheet{
   max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px)}
+
+/* ===== 表示修正（2026-12-29）=====
+   1) 上部ボケ・切れ：冒険等の上部バーに背景が無く、背景画像の明るい部分で
+      白文字が溶けてボケて見えた。ホームと同じ墨バーにして文字を立たせる。
+      イベントカードは中身（バッジ＋名前＋3行）が min-height より高く、
+      overflow:hidden で上下が切れていた。高さを中身に合わせる。
+   2) 文字はみ出し：突入確認の行は nowrap＋flex:none で右へはみ出していた。
+      折り返せるようにし、長い文は右寄せで2行まで許す。
+   3) 熟語技カード簡素化：技名＋文字力コストのみ。属性はカードの色
+      （左帯＋淡い色味＋コスト数字の色）で示し、相性は小さな○/◎印だけ残す。
+      詳細は育成・図鑑で見る。ダメージは当たった時のフロート表示。 */
+/* 上部バー（冒険・一覧・図鑑・所持品・設定・育成）を墨バーに統一 */
+#scr-adventure .adv-topbar,#scr-spirits .sp-topbar,
+#scr-codex .lb-topbar,#scr-inventory .lb-topbar,
+#scr-settings .set-topbar,#scr-growth .gr-topbar{
+  position:relative;z-index:5;flex:none;
+  background:linear-gradient(180deg,rgba(38,34,28,.96),rgba(38,34,28,.92));
+  border-bottom:2px solid #a98f57;
+  box-shadow:0 3px 12px rgba(24,20,14,.35);
+}
+#scr-adventure .adv-title,#scr-spirits .sp-title,#scr-settings .set-title,
+#scr-growth .gr-title{text-shadow:0 1px 3px rgba(0,0,0,.6)}
+/* スクロール領域の上端に余白を持ち、最初のカードが切れて見えないように */
+#scr-adventure .adv-scroll{padding-top:10px}
+#scr-spirits .sp-scroll,#scr-settings .set-scroll{padding-top:10px}
+/* イベントカード：高さを中身に合わせ、上下を切らない */
+#scr-adventure .adv-event-card{height:auto;min-height:0;align-items:center}
+#scr-adventure .adv-event-name{white-space:normal;overflow-wrap:anywhere}
+#scr-adventure .adv-event-sub{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#scr-adventure .adv-chapter-card{height:auto}
+/* 突入確認カード等の行：折り返してはみ出さない */
+#advOverlay .adv-row{align-items:flex-start}
+#advOverlay .adv-row>span{flex:none;white-space:nowrap;padding-top:2px}
+#advOverlay .adv-row b{flex:1 1 auto;min-width:0;white-space:normal;
+  overflow-wrap:anywhere;text-align:right;line-height:1.5}
+#advOverlay .adv-card{max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 40px);
+  overflow-y:auto}
+#advOverlay .adv-unlock{white-space:normal;text-align:center;line-height:1.5}
+#advOverlay .adv-card-title{white-space:normal;overflow-wrap:anywhere}
+#advOverlay .adv-reward{white-space:normal;text-align:center}
+/* 他のカード・シートの長い文もはみ出さない */
+#scr-adventure .adv-chapter-name{white-space:normal;overflow-wrap:anywhere}
+#scr-adventure .adv-chapter-sub{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
+#scr-growth .gr-evo .nm-aff{white-space:normal;text-align:center}
+#scr-growth .gr-cond .row{white-space:normal}
+#scr-spirits .sp-skill .sk-sub,#scr-growth .gr-skill .sk-sub{white-space:normal;overflow-wrap:anywhere}
+/* 熟語技カード：属性色（--ec＝濃い色、--ecs＝淡い色味） */
+#scr-battle .skillcard{--ec:#8a8272;--ecs:rgba(138,130,114,.16);
+  box-shadow:inset 5px 0 0 var(--ec),inset 0 0 0 999px var(--ecs)}
+#scr-battle .skillcard.el-炎{--ec:#b5432e;--ecs:rgba(181,67,46,.15)}
+#scr-battle .skillcard.el-雷{--ec:#b8860b;--ecs:rgba(216,164,32,.20)}
+#scr-battle .skillcard.el-氷{--ec:#4a7fa5;--ecs:rgba(110,170,210,.20)}
+#scr-battle .skillcard.el-風{--ec:#2e7d74;--ecs:rgba(64,160,150,.17)}
+#scr-battle .skillcard.el-木{--ec:#4a7d3a;--ecs:rgba(96,160,80,.17)}
+#scr-battle .skillcard.el-草{--ec:#5d8a4a;--ecs:rgba(110,170,90,.17)}
+#scr-battle .skillcard.el-水{--ec:#2e6b9e;--ecs:rgba(70,140,200,.17)}
+#scr-battle .skillcard.el-地{--ec:#8a6a2e;--ecs:rgba(176,141,62,.20)}
+#scr-battle .skillcard.el-金{--ec:#9a7b24;--ecs:rgba(201,164,78,.22)}
+#scr-battle .skillcard.el-光{--ec:#c49a3a;--ecs:rgba(236,210,140,.28)}
+#scr-battle .skillcard.el-闇{--ec:#5b4a7a;--ecs:rgba(91,74,122,.18)}
+#scr-battle .skillcard.el-毒{--ec:#7a3a6e;--ecs:rgba(150,80,140,.17)}
+#scr-battle .skillcard.el-無{--ec:#8a8272;--ecs:rgba(138,130,114,.14)}
+#scr-battle .skillcard .cost b{color:var(--ec)}
+#scr-battle .skillcard.selected{box-shadow:inset 5px 0 0 var(--ec),
+  inset 0 0 0 999px var(--ecs),0 0 0 2px var(--ec)}
+#scr-battle .skillcard:disabled{--ecs:rgba(120,120,120,.10)}
+#scr-battle .skillcard:disabled .cost b{color:#9a9a9a}
+#scr-battle .skillcard .affmark{position:absolute;top:4px;right:42px;
+  font-size:13px;font-weight:900;color:#a64a3a;line-height:1;pointer-events:none}
+#scr-battle .skillcard .kname{font-size:27px}
+@media (max-width:380px){#scr-battle .skillcard .kname{font-size:24px}}
 </style>
 </head>
 <body>
@@ -6402,20 +6473,23 @@ function render(){
       var dis = mp < s.c;
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "skillcard" + (chainable ? " chainable" : "") +
+      b.className = "skillcard el-" + s.e + (chainable ? " chainable" : "") +
         (selSkill === n ? " selected" : "");
       var kname = chainable
         ? '<span class="hit">' + n[0] + "</span>" + esc(n.slice(1))
         : esc(n);
+      /* 技カードは技名＋文字力コストのみ（2026-12-29 ユーザー案）。
+         属性はカードの色、相性は小さな○/◎印だけ。詳細は育成・図鑑で見る。
+         読み上げ用ラベルには詳細を残す */
       var sub = window.SkillForge.label(s) +
         (s.affinity === 2 ? " ◎相性" : s.affinity === 1 ? " ○相性" : "");
-      /* 技カードは技名・威力と効果種別・文字力コストを示す */
       var flat = chainable && CHAIN_BONUS[chain.count + 1]
         ? CHAIN_BONUS[chain.count + 1].flat : 0;
       b.innerHTML =
         (chainable ? '<span class="chainbadge">連鎖 +' + flat + "</span>" : "") +
         '<span class="kname">' + kname + "</span>" +
-        '<span class="ksub">' + esc(sub) + "</span>" +
+        (s.affinity ? '<span class="affmark" aria-hidden="true">' +
+          (s.affinity === 2 ? "◎" : "○") + "</span>" : "") +
         '<span class="cost"><b>' + s.c + "</b></span>";
       b.disabled = dis || busy;
       b.setAttribute("aria-label", n +
@@ -9641,7 +9715,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-2";
+  var VERSION = "2026.12.29-3";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
