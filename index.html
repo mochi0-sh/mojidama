@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-13">
+<meta name="app-version" content="2026.12.29-14">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3231,6 +3231,35 @@ body{position:fixed;inset:0;width:100%}
 #scr-spirits .sp-skill .sk-sub{display:block;margin-top:2px;font-size:9.5px;
   font-weight:900;color:#8a7a5c;letter-spacing:.02em;line-height:1.35;
   white-space:normal;overflow-wrap:anywhere}
+
+/* ===== 奥義カード簡素化・研究ボタン・文字強化（2026-12-29 ユーザー承認）=====
+   奥義カードは技名のみ、使用可否は色（明るい／灰）で判断する。
+   研究ボタンは選択完了で明るく光り、押せることが分かる。
+   文字強化は図鑑の各熟語から、構成漢字1枚＋字片で威力を上げる。 */
+#scr-battle .ultcard .uname,#scr-battle .combonone .uname,
+#scr-battle .combocard .cword{font-size:22px;line-height:1.2}
+#scr-battle .combocard{min-height:64px}
+#scr-research .research-btn:not(:disabled){
+  color:#8a2f1d;
+  filter:brightness(1.16) saturate(1.55)
+    drop-shadow(0 0 10px rgba(209,168,74,.95))
+    drop-shadow(0 3px 3px rgba(41,45,48,.45));
+}
+#scr-codex .cx-enhance{margin-top:8px;padding-top:8px;
+  border-top:1px dashed rgba(169,143,87,.65);
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#scr-codex .cx-enh-lab{font-size:11px;font-weight:900;color:#8a6a1e;
+  letter-spacing:.04em;white-space:nowrap}
+#scr-codex .cx-enh-note{font-size:10.5px;font-weight:700;color:#6d6350}
+#scr-codex .cx-enh-btn{min-height:38px;padding:5px 10px;border-radius:999px;
+  background:linear-gradient(180deg,#fffaf0,#f1e6cb);color:var(--ink);
+  border:1.5px solid rgba(169,143,87,.85);font-size:11.5px;font-weight:900;
+  line-height:1.3;box-shadow:0 2px 5px rgba(60,40,20,.18)}
+#scr-codex .cx-enh-btn:active:not(:disabled){transform:translateY(1px)}
+#scr-codex .cx-enh-btn:disabled{opacity:.45;filter:grayscale(.8)}
+#scr-codex .cx-enh-btn.armed{background:linear-gradient(180deg,#b8432f,#9c3222);
+  color:#f7efe0;border-color:#d1a84a}
+#scr-codex .cx-enh-max{font-size:11px;font-weight:900;color:#8a6a1e}
 </style>
 </head>
 <body>
@@ -3785,7 +3814,7 @@ body{position:fixed;inset:0;width:100%}
         <li><b>画面構成</b>：上部は ROUND（左）と行動順の数字チップ（右）の小ピルだけにし、敵の頭を覆わない。文字力は上部に出さず、熟語技選択段階のヘッダーで現在値／最大値・10分割ピップ・選択技の消費後プレビュー（→残り）を大きく示す。連鎖表示は敵の足元に小さく重ねる。下部は墨色の地を敷き、敵ステータス・味方パネル・コマンドをその上に統合して背景と分離する（敵ステータスの黒帯は作らない）。</li>
         <li><b>戦闘背景・敵</b>：全6章×5ステージ。戦闘背景は正本30枚からステージごとに差し替え（assets/battle/bg/）、敵は採用済み36体を各章6体ずつ配置した。場に立つのは敵1体だけで、味方4体は下部の墨色の地の中。敵の強さは第1章の役割別基本値に章ごとの倍率を掛けて段階的に上げている。</li>
         <li><b>敵ステータス</b>：名前・HP（朱・数値併記）・体勢（金・ゲージのみで数値なし。残り3割以下はブレイク直前として朱橙に光って脈動）・次の行動予告だけを地の上部に置く。複数敵は3列で並べ、対象は金の下線と足元の「▼対象」で示す。HP低下は朱を強調し、ブレイク中は体勢を青緑にする。敵に奥義ゲージは付けない。</li>
-        <li><b>コマンド（2段階）</b>：1段階目は熟語技／通常攻撃／防御／奥義。熟語技を選ぶと技カード4つが開き、連鎖可能な技は青緑枠＋「連鎖」で強調する。1段階目はアイコンと名前だけで小さい説明文字は出さず（説明はチュートリアル・初登場時）、技カードは技名とコスト数字だけで、選択時の詳細バーは出さず小さな「発動」ボタンだけを敵の足元に出す（もう一度技をタップでも発動）。奥義は単独奥義（奥義枠の装備語・威力+80）と合体奥義（装備技をつなげて発見済みの三・四字熟語になる組み合わせを自動検出、参加人数で各ゲージ75/65/55）の選択で、合体候補は語・参加者・あとゲージいくつかを常時表示し、使えない時は灰＋理由を表示する。文字力は開始6・自然回復2/ラウンドで、通常攻撃+1・防御+2で溜め、フロアをまたいで引き継ぐ。戻るで1段階目に戻る。</li>
+        <li><b>コマンド（2段階）</b>：1段階目は熟語技／通常攻撃／防御／奥義。熟語技を選ぶと技カード4つが開き、連鎖可能な技は青緑枠＋「連鎖」で強調する。1段階目はアイコンと名前だけで小さい説明文字は出さず（説明はチュートリアル・初登場時）、技カードは技名とコスト数字だけで、選択時の詳細バーは出さず小さな「発動」ボタンだけを敵の足元に出す（もう一度技をタップでも発動）。奥義は単独奥義（奥義枠の装備語・威力+80）と合体奥義（装備技をつなげて発見済みの三・四字熟語になる組み合わせを自動検出、参加人数で各ゲージ75/65/55）の選択で、奥義カードは技名だけを表示し、使用可能は明るく、使えない時は灰で示す。文字力は開始6・自然回復2/ラウンドで、通常攻撃+1・防御+2で溜め、フロアをまたいで引き継ぐ。戻るで1段階目に戻る。</li>
         <li><b>ダメージ・状態異常の表示</b>：威力や属性の詳細は常時出さず、攻撃が当たった瞬間にダメージ数値を敵の上へ大きく表示して消す（全体技は全員分、延焼の追加ダメージはその下に小さく）。回復は味方パネルの上に緑で、敵の攻撃による被ダメージは朱で、燃焼の継続ダメージは炎アイコン付きで表示する。状態異常が付いた瞬間はアイコン＋名前（燃焼）を対象の上に出し、付いている間は敵名の横と味方パネル左上に小さいアイコンチップで示す（防御中・ブレイク中も同様）。</li>
         <li><b>敵の属性菱形</b>：既存データに敵属性がないため、表示用に暫定割り当て（根の大蛇＝木、岩腕＝地、梟＝風、霊術＝闇）。戦闘計算には未使用。</li>
         <li><b>行動順</b>：現在行動者＋次の3人だけを、上部1行の右端に数字チップで表示（味方は青緑・敵は朱、現在行動者は金枠）。</li>
@@ -4735,6 +4764,45 @@ window.Adventurer = (function(){
    支援（守・強・速等）味方全体の攻・術上昇／攻撃（炎・雷・斬等）単体高威力
    （威力×1.15）／それ以外は属性攻撃。属性も構成漢字から決める。
    代表的な四字・三字熟語は手調整する。研究判定には触れない。 */
+/* ===== 文字強化（2026-12-29 ユーザー承認） =====
+   発見済み熟語ごとに強化段階（最大+5）を持ち、図鑑から構成漢字1枚と
+   字片を消費して威力を1段階ごとに+6%上げる。文字力コストは上げない
+   （強くした分だけ得になる代わりに、漢字と字片の配分で悩ませる）。
+   段階は研究セーブ（wordLevels、正規化した語がキー）に保存する。 */
+window.WordEnhance = (function(){
+  var MAX = 5, RATE = 0.06;
+  function norm(w){
+    w = String(w || ""); var out = "";
+    for (var i = 0; i < w.length; i++){
+      var c = w.charAt(i);
+      out += (c === "々" && out) ? out.charAt(out.length - 1) : c;
+    }
+    return out;
+  }
+  var levels = {};
+  var saved = window.GameSave ? window.GameSave.section("research") : null;
+  if (saved && saved.wordLevels && typeof saved.wordLevels === "object"){
+    Object.keys(saved.wordLevels).forEach(function(w){
+      var n = Math.floor(saved.wordLevels[w]);
+      if (isFinite(n) && n > 0) levels[norm(w)] = Math.min(MAX, n);
+    });
+  }
+  return {
+    MAX: MAX, RATE: RATE, levels: levels, version: 0, norm: norm,
+    levelOf: function(word){
+      if (!word || String(word).length < 2) return 0;
+      return levels[norm(word)] || 0;
+    },
+    mulOf: function(word){ return 1 + RATE * this.levelOf(word); },
+    /* 次の段階の字片コスト。二字16〜48／三字24〜72／四字32〜96 */
+    shardCost: function(word){
+      var len = String(word || "").length;
+      var base = len >= 4 ? 16 : len === 3 ? 12 : 8;
+      return base * (this.levelOf(word) + 2);
+    }
+  };
+})();
+
 window.SkillForge = (function(){
   var HAND = {
     "風林火山":{type:"support", power:200, elem:"風"},
@@ -4792,7 +4860,11 @@ window.SkillForge = (function(){
     name = String(name || "");
     var len = name.length;
     var hand = HAND[name];
-    var power = hand ? hand.power : basePower(len, grade);
+    var baseP = hand ? hand.power : basePower(len, grade);
+    /* 文字強化：発見済み熟語の強化段階で威力が上がる（コストは据え置き） */
+    var enhance = window.WordEnhance ? window.WordEnhance.levelOf(name) : 0;
+    var power = Math.round(baseP * (1 + (window.WordEnhance
+      ? window.WordEnhance.RATE : 0) * enhance));
     var type;
     if (hand) type = hand.type;
     else if (has(name, "毒呪")) type = "debuff";
@@ -4812,8 +4884,8 @@ window.SkillForge = (function(){
     var pct = Math.min(30, 10 + Math.round(Math.max(0, power - 80) / 8));
     return {
       name:name, len:len, grade:grade || null,
-      c: len <= 1 ? 1 : costOf(power),   /* 単漢字は文字力1 */
-      p:power, dmgP:dmgP,
+      c: len <= 1 ? 1 : costOf(baseP),   /* 単漢字は文字力1。強化でコストは上がらない */
+      p:power, dmgP:dmgP, enhance:enhance,
       k: type === "heal" ? "heal" : aoe ? "aoe"
         : (hand && hand.phys) || has(name, PHYS) ? "phys" : "magic",
       type:type, typeLabel:TYPE_LABEL[type], e:elem,
@@ -4822,14 +4894,15 @@ window.SkillForge = (function(){
     };
   }
   function label(d){
+    var enh = d.enhance ? "・強化+" + d.enhance : "";
     if (d.type === "heal")
-      return "回復・威力" + d.p + (d.all ? "・味方全体" : "・味方1体");
+      return "回復・威力" + d.p + (d.all ? "・味方全体" : "・味方1体") + enh;
     if (d.type === "support")
-      return "支援・威力" + d.p + "・味方全体 攻・術+" + d.pct + "%";
+      return "支援・威力" + d.p + "・味方全体 攻・術+" + d.pct + "%" + enh;
     if (d.type === "debuff")
-      return "妨害・威力" + d.p + "・敵の攻-" + d.pct + "%";
+      return "妨害・威力" + d.p + "・敵の攻-" + d.pct + "%" + enh;
     return d.typeLabel + "・威力" + d.dmgP + "・" + d.e + "属性" +
-      (d.aoe ? "・敵全体" : "") + (d.burn ? "・燃焼" : "");
+      (d.aoe ? "・敵全体" : "") + (d.burn ? "・燃焼" : "") + enh;
   }
   return {def:def, label:label, TYPE_LABEL:TYPE_LABEL};
 })();
@@ -5071,6 +5144,7 @@ function resetState(){
     selByLen: {2:[null,null], 3:[null,null,null], 4:[null,null,null,null]},
     mode: "research",
     discovered: {}, discoveredList: [], foundByLen: {2:0,3:0,4:0}, xp: 0,
+    wordLevels: window.WordEnhance ? window.WordEnhance.levels : {},
     tried: {}, records: [], busy: false,
     ready: false, loadError: false, loadPct: 0
   };
@@ -5222,7 +5296,8 @@ function saveResearch(){
     discovered: state.discoveredList.map(function(i){ return WORDS[i]; }),
     xp: state.xp,
     tried: Object.assign({}, state.tried),
-    records: state.records.slice()
+    records: state.records.slice(),
+    wordLevels: Object.assign({}, state.wordLevels)
   });
 }
 function restoreResearch(){
@@ -5252,6 +5327,17 @@ function restoreResearch(){
       var head = NORMS[idx].charAt(0);
       FIRST_REMAINING.set(head, Math.max(0, (FIRST_REMAINING.get(head) || 1) - 1));
     });
+  }
+  if(saved.wordLevels && typeof saved.wordLevels === "object"){
+    Object.keys(state.wordLevels).forEach(function(w){
+      delete state.wordLevels[w]; });
+    Object.keys(saved.wordLevels).forEach(function(w){
+      var n = Math.floor(saved.wordLevels[w]);
+      if(isFinite(n) && n > 0)
+        state.wordLevels[normWord(w)] =
+          Math.min(window.WordEnhance ? window.WordEnhance.MAX : 5, n);
+    });
+    if(window.WordEnhance) window.WordEnhance.version++;
   }
   if(isFinite(saved.xp)) state.xp = Math.max(0, Math.floor(saved.xp));
   if(saved.tried && typeof saved.tried === "object"){
@@ -5368,6 +5454,7 @@ window.ResearchBridge = {
       /* 文字力・威力・効果は SkillForge（文字数と学年）で決まる */
       e.skill = window.SkillForge.def(e.word, e.grade);
       e.cost = e.skill.c;
+      e.enhance = e.skill.enhance || 0;
       out.push(e);
     });
     return out;
@@ -5400,9 +5487,9 @@ window.ResearchBridge = {
     if (!state.ready) return [];
     return state.discoveredList.map(function(i){
       var e = entryOf(i);
+      var sk = window.SkillForge.def(e.word, e.grade);
       return {word:e.word, read:e.read, mean:e.mean, grade:e.grade,
-              len:e.word.length,
-              skill:window.SkillForge.def(e.word, e.grade)};
+              len:e.word.length, skill:sk, enhance:sk.enhance || 0};
     });
   },
   /* 合体奥義の成分検出用：その語を研究で発見済みか（表記違いも同一視） */
@@ -5411,6 +5498,39 @@ window.ResearchBridge = {
     return discoveredForKey(normWord(String(word)));
   },
   discoveredCount: function(){ return state.discoveredList.length; },
+  /* 文字強化：発見済み熟語の段階・次コスト・構成漢字の所持を返す。
+     強化は構成漢字のどれか1枚（最後の1枚も可）と字片を消費する */
+  enhanceInfo: function(word){
+    if (!state.ready || !word || !discoveredForKey(normWord(word)))
+      return null;
+    var we = window.WordEnhance;
+    var level = we ? we.levelOf(word) : 0;
+    var chars = [], seen = {};
+    normWord(word).split("").forEach(function(ch){
+      if (seen[ch]) return; seen[ch] = true;
+      chars.push({ch:ch, stock:state.stock[ch] || 0});
+    });
+    return {word:word, level:level, max:we ? we.MAX : 5,
+            shardCost: level >= (we ? we.MAX : 5) ? null
+              : (we ? we.shardCost(word) : null),
+            material:state.material, chars:chars};
+  },
+  enhance: function(word, ch){
+    var info = this.enhanceInfo(word);
+    if (!info || info.shardCost === null) return null;
+    var target = info.chars.filter(function(c){ return c.ch === ch; })[0];
+    if (!target || target.stock < 1 || state.material < info.shardCost)
+      return null;
+    state.stock[ch]--;
+    dirtyTiles.add(ch);
+    state.material -= info.shardCost;
+    state.wordLevels[normWord(word)] = info.level + 1;
+    if (window.WordEnhance) window.WordEnhance.version++;
+    renderAll(); /* 字片・所持・保存の同期 */
+    return {word:word, ch:ch, level:info.level + 1,
+            shardCost:info.shardCost, stock:state.stock[ch],
+            material:state.material};
+  },
   /* 戦闘・育成が技の威力を出すための学年参照（単漢字は漢字の学年）。
      未発見の初期装備熟語も引ける。データ未読込時は null */
   wordGrade: function(word){
@@ -5579,7 +5699,8 @@ function renderSlots(glowSide){
   }else if(picked.length === state.len){
     els.detail.innerHTML = picked.map(function(c){
       return "<b>" + c + "</b>（" + gradeShort(K[c].grade) + "・" + esc(fullRead(K[c])) + "）" + esc(K[c].mean);
-    }).join('<span class="sep">＋</span>') + "　―― 言葉になるだろうか。" +
+    }).join('<span class="sep">＋</span>') +
+      "　―― 言葉になるだろうか。漢字は成功しても失敗しても消費する。" +
       (state.discoveredList.length >= 1 && state.discoveredList.length < 10
         ? "発見10語までは、失敗しても字片が半分戻る。" : "");
   }else if(picked.length){
@@ -5600,6 +5721,15 @@ function renderSlots(glowSide){
   }
   renderAction();
 }
+/* 選択した漢字が所持枚数で足りるか（同じ字を重ねる場合は枚数分必要） */
+function selStockEnough(sel){
+  var counts = {};
+  return (sel || curSel()).every(function(c){
+    if(!c) return true;
+    counts[c] = (counts[c] || 0) + 1;
+    return (state.stock[c] || 0) >= counts[c];
+  });
+}
 function renderAction(){
   var cost = researchCost(), key = pairKey(), btn = els.research;
   els.costPlate.classList.remove("short");
@@ -5616,6 +5746,9 @@ function renderAction(){
   }else if(state.tried[key]){
     els.costAfter.innerHTML = "消費なし";
     btn.disabled = true; els.researchLabel.textContent = "試行済み";
+  }else if(!selStockEnough()){
+    els.costAfter.innerHTML = "漢字が足りない（研究で消費する）";
+    btn.disabled = true; els.researchLabel.textContent = "漢字不足";
   }else if(state.material < cost){
     els.costPlate.classList.add("short");
     els.costAfter.innerHTML = "字片が足りない（残り <b>" + state.material + "</b>）";
@@ -5708,12 +5841,18 @@ function onTile(ch){
   }
   var pos = sel.indexOf(null);
   if(pos >= 0){
+    var pickedCount = sel.filter(function(c){ return c === ch; }).length;
+    if(pickedCount >= (state.stock[ch] || 0)){
+      setMessage("「" + ch + "」は×" + state.stock[ch] +
+        "しかない。研究では選んだ漢字を消費するので、枚数分だけ選べる。", true);
+      return;
+    }
     sel[pos] = ch;
     if(selFull()){
       var key = pairKey();
       if(discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
       else if(state.tried[key]) setMessage("「" + key + "」は試行済みで、言葉にならなかった。", true);
-      else setMessage("「" + key + "」で研究する？　素材は成功しても失敗しても戻らない。");
+      else setMessage("「" + key + "」で研究する？　漢字と字片は成功しても失敗しても戻らない。");
     }else{
       var rest = sel.filter(function(c){ return !c; }).length;
       setMessage(POS_LABEL[pos] + "は「" + ch + "」。あと" + rest + "字、つながる字を考えよう。");
@@ -5755,7 +5894,7 @@ function setMode(mode){
     state.selByLen = {2:[null,null], 3:[null,null,null], 4:[null,null,null,null]};
     setMessage("変換モード。珍しい字ほど字片を多く得られる。研究に使う字まで変換しないよう考えよう。");
   }else{
-    setMessage(state.len + "字を選んで、言葉になるか考えよう。失敗しても素材は戻らない。");
+    setMessage(state.len + "字を選んで、言葉になるか考えよう。失敗しても漢字と字片は戻らない。");
   }
   renderAll();
 }
@@ -5859,9 +5998,19 @@ function doResearch(){
   var sel = curSel().slice(), key = pairKey(), cost = researchCost();
   if(!state.ready || !selFull() || state.busy) return;
   if(discoveredForKey(key) || state.tried[key] || state.material < cost) return;
+  if(!selStockEnough(sel)) return;
+  /* 判定と失敗ヒントは消費前の所持で決める（消費で手がかりが変わらないよう） */
+  var indices = MATCH.get(key);
+  var failHintText = indices ? null : failHint(sel);
   state.busy = true;
   state.material -= cost;
-  renderHeader(); renderAction();
+  /* 使用した漢字は全部消費する。発見成功でも失敗でも、最後の1枚も戻らない。
+     図鑑の発見記録は残る（チュートリアルの付与分で研究は成立する） */
+  sel.forEach(function(ch){
+    state.stock[ch] = Math.max(0, (state.stock[ch] || 0) - 1);
+    dirtyTiles.add(ch);
+  });
+  renderAll(); /* 所持・字片の反映と保存（消費を確定させる） */
   floatNum(els.resPlate, "-" + cost, "#ae5042");
   var slotsEl = $("slots");
   slotsEl.classList.remove("charging"); void slotsEl.offsetWidth;
@@ -5871,7 +6020,6 @@ function doResearch(){
   setTimeout(function(){
     slotsEl.classList.remove("charging");
     els.spirit.classList.remove("charging");
-    var indices = MATCH.get(key);
     if(indices){
       var entryIdx = indices.filter(function(i){ return WORDS[i].indexOf("々") >= 0; })[0];
       if(entryIdx === undefined) entryIdx = indices[0];
@@ -5904,7 +6052,7 @@ function doResearch(){
     }else{
       state.busy = false;
       if(window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9}); /* 不成立 */
-      var hint = failHint(sel);
+      var hint = failHintText;
       /* 発見10語までは失敗コスト半額返却。序盤の試行を罰にしない */
       var refund = state.discoveredList.length < 10
         ? Math.floor(cost / 2) : 0;
@@ -5915,8 +6063,9 @@ function doResearch(){
       els.spirit.classList.add("tilt");
       setTimeout(function(){ els.spirit.classList.remove("tilt"); }, 1400);
       setMessage(hint.text + (refund > 0
-        ? "（字片-" + cost + "、半額返却で実質-" + (cost - refund) + "）"
-        : "（字片-" + cost + "）"), true);
+        ? "（「" + key + "」の漢字を消費、字片-" + cost +
+          "・半額返却で実質-" + (cost - refund) + "）"
+        : "（「" + key + "」の漢字と字片-" + cost + "を消費）"), true);
       if(refund > 0) floatNum(els.resPlate, "+" + refund, "#3d5f5b");
       renderAll(hint.glow >= 0 ? hint.glow : undefined);
     }
@@ -6262,8 +6411,8 @@ els.lenTabs.addEventListener("click", function(e){
     var key = pairKey();
     if(selFull() && discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
     else if(selFull() && state.tried[key]) setMessage("「" + key + "」は試行済みで、言葉にならなかった。", true);
-    else if(selFull()) setMessage("「" + key + "」で研究する？　素材は成功しても失敗しても戻らない。");
-    else setMessage(len + "字を選んで、言葉になるか考えよう。失敗しても素材は戻らない。");
+    else if(selFull()) setMessage("「" + key + "」で研究する？　漢字と字片は成功しても失敗しても戻らない。");
+    else setMessage(len + "字を選んで、言葉になるか考えよう。失敗しても漢字と字片は戻らない。");
   }
   renderAll();
 });
@@ -6780,7 +6929,8 @@ function allCombos(){
   }).join("|") + "#" + (window.ResearchBridge &&
     window.ResearchBridge.discoveredCount
     ? window.ResearchBridge.discoveredCount() : 0) +
-    (presetCombo ? "#preset" : "");
+    (presetCombo ? "#preset" : "") + "#enh" +
+    (window.WordEnhance ? window.WordEnhance.version : 0);
   if (comboCache.sig === sig) return comboCache.list;
   var found = {}, list = [];
   function dfs(str, used, parts){
@@ -6790,10 +6940,14 @@ function allCombos(){
       if (!found[key]){
         found[key] = true;
         var n = parts.length;
+        var cdef = skillDef(str, null);
         list.push({word:str, parts:parts.slice(),
           units:parts.map(function(p){ return p.unit; }),
-          n:n, cost:COMBO_COST[n], power:COMBO_POWER[n],
-          def:skillDef(str, null)});
+          n:n, cost:COMBO_COST[n],
+          /* 文字強化した合体語は威力も上がる */
+          power:Math.round(COMBO_POWER[n] *
+            (window.WordEnhance ? window.WordEnhance.mulOf(str) : 1)),
+          def:cdef});
       }
     }
     if (str.length >= 4) return;
@@ -7497,14 +7651,10 @@ function render(){
     var single = document.createElement("button");
     single.type = "button";
     single.className = "ultcard" + (can1 ? " ready" : "");
+    /* 奥義カードは技名のみ。使用可否は色（明るい／灰）で判断する */
     single.innerHTML = '<span class="uiconwrap"><img class="uicon" ' +
       'src="assets/battle/icons2/ultimate_ivory.png" alt=""></span>' +
-      '<span class="uname">単独奥義</span>' +
-      '<span class="usub">' + esc(u.ult ? u.ult + "・威力" + upower
-        : "未装備・威力200") + "</span>" +
-      '<span class="ubar"><i style="width:' + u.gauge + '%"></i></span>' +
-      '<span class="ureason">' + (can1 ? "使用可能"
-        : "ゲージ不足 " + u.gauge + " / 100") + "</span>";
+      '<span class="uname">' + esc(u.ult || "単独奥義") + "</span>";
     single.setAttribute("aria-label", "単独奥義（" +
       (u.ult ? u.ult + "・威力" + upower : "未装備・威力200") + "・" +
       (can1 ? "使用可能" : "ゲージ不足") + "）");
@@ -7519,30 +7669,16 @@ function render(){
     if (!cands.length){
       var none = document.createElement("div");
       none.className = "combonone";
-      none.innerHTML = '<span class="uname">合体奥義</span>' +
-        '<span class="usub">候補なし</span>' +
-        '<span class="ureason">発見した三・四字熟語の成分を<br>別々の字霊に装備しよう</span>';
+      none.innerHTML = '<span class="uname">合体奥義</span>';
       col.appendChild(none);
     }
     cands.forEach(function(c){
       var shortage = comboShortage(c);
       var ready = shortage === 0;
-      var minGauge = Math.min.apply(null, c.units.map(function(x){
-        return x.gauge; }));
       var b = document.createElement("button");
       b.type = "button";
       b.className = "combocard" + (ready ? " ready" : "");
-      b.innerHTML =
-        '<span class="cword">' + esc(c.word) + "</span>" +
-        '<span class="cparts">' + c.parts.map(function(p){
-          return esc(p.word); }).join("＋") + "・威力" + c.power + "</span>" +
-        '<span class="cwho">' + c.units.map(function(x){
-          return esc(x.name); }).join("・") + "</span>" +
-        '<span class="ubar"><i style="width:' +
-          Math.max(0, Math.min(100, minGauge / c.cost * 100)) + '%"></i></span>' +
-        '<span class="ureason">' + (ready
-          ? "使用可能（各ゲージ" + c.cost + "）"
-          : "あとゲージ" + shortage + "（各" + c.cost + "必要）") + "</span>";
+      b.innerHTML = '<span class="cword">' + esc(c.word) + "</span>";
       b.setAttribute("aria-label", "合体奥義 " + c.word + "（" +
         c.parts.map(function(p){ return p.word; }).join("＋") + "・" +
         c.units.map(function(x){ return x.name; }).join("・") +
@@ -10072,7 +10208,7 @@ reset();
   }
 
   /* ---------- 図鑑 ---------- */
-  var cxLen = 2, cxQuery = "";
+  var cxLen = 2, cxQuery = "", cxArm = null; /* 文字強化の確認（2タップ） */
   function kanaNorm(s){
     return String(s).replace(/[ァ-ヶ]/g, function(c){
       return String.fromCharCode(c.charCodeAt(0) - 0x60);
@@ -10137,9 +10273,10 @@ reset();
       return a.read.localeCompare(b.read, "ja") ||
              a.word.localeCompare(b.word, "ja");
     });
-    meta.textContent = q
+    meta.textContent = (q
       ? LEN_LABEL[cxLen] + "熟語で「" + cxQuery.trim() + "」に合うもの " + rows.length + "語"
-      : LEN_LABEL[cxLen] + "熟語を発見 " + inTab.length + "語（読みの順）";
+      : LEN_LABEL[cxLen] + "熟語を発見 " + inTab.length + "語（読みの順）") +
+      "・字片 " + bridge().material();
     if (!rows.length){
       list.innerHTML = '<div class="lb-empty">' + (q
         ? "合う熟語が見つからなかった。<br>検索の言葉を変えてみよう。"
@@ -10151,6 +10288,37 @@ reset();
       return;
     }
     list.innerHTML = rows.map(function(e){
+      var info = bridge().enhanceInfo ? bridge().enhanceInfo(e.word) : null;
+      var enhHtml = "";
+      if (info){
+        if (info.shardCost === null){
+          enhHtml = '<div class="cx-enhance"><span class="cx-enh-lab">文字強化 +' +
+            info.level + "／" + info.max + '</span>' +
+            '<span class="cx-enh-max">最大まで強化した</span></div>';
+        }else{
+          enhHtml = '<div class="cx-enhance"><span class="cx-enh-lab">文字強化 +' +
+            info.level + "／" + info.max + '</span>' +
+            '<span class="cx-enh-note">威力+6%・構成漢字1枚＋字片' +
+              info.shardCost + "</span>" +
+            info.chars.map(function(c){
+              var armKey = e.word + "|" + c.ch;
+              var dis = c.stock < 1 || info.material < info.shardCost;
+              return '<button type="button" class="cx-enh-btn' +
+                (cxArm === armKey ? " armed" : "") +
+                '" data-enhance-word="' + esc(e.word) +
+                '" data-enhance-ch="' + esc(c.ch) + '"' +
+                (dis ? " disabled" : "") +
+                ' aria-label="「' + esc(e.word) + "」を文字強化する。「" +
+                  esc(c.ch) + "」1枚と字片" + info.shardCost + "を消費" +
+                  (c.stock < 1 ? "（「" + esc(c.ch) + "」を持っていない）"
+                    : info.material < info.shardCost ? "（字片が足りない）" : "") +
+                '">' + (cxArm === armKey
+                  ? "本当に強化？「" + esc(c.ch) + "」1枚＋字片" + info.shardCost + "消費"
+                  : "「" + esc(c.ch) + "」で強化（所持×" + c.stock + "）") +
+                "</button>";
+            }).join("") + "</div>";
+        }
+      }
       return '<article class="cx-row">' +
         '<div class="cx-word' + (e.len > 2 ? " len" + e.len : "") + '">' +
           '<span class="w">' + esc(e.word) + '</span>' +
@@ -10159,24 +10327,45 @@ reset();
           (e.skill ? '<span class="cx-skill">' +
             esc(window.SkillForge.label(e.skill)) + "・文字力" + e.skill.c +
             "</span>" : "") +
-          '<p class="cx-mean">' + esc(e.mean) + "</p></div></article>";
+          '<p class="cx-mean">' + esc(e.mean) + "</p>" + enhHtml +
+          "</div></article>";
     }).join("");
   }
+  /* 文字強化：1タップ目で確認、2タップ目で構成漢字1枚＋字片を消費 */
+  $("cxList").addEventListener("click", function(ev){
+    var btn = ev.target.closest("[data-enhance-word]");
+    if (!btn || btn.disabled) return;
+    var word = btn.getAttribute("data-enhance-word");
+    var ch = btn.getAttribute("data-enhance-ch");
+    var armKey = word + "|" + ch;
+    var scroll = $("cxScroll").scrollTop;
+    if (cxArm !== armKey){
+      cxArm = armKey;
+      renderCodex();
+      $("cxScroll").scrollTop = scroll;
+      return;
+    }
+    cxArm = null;
+    var res = bridge().enhance ? bridge().enhance(word, ch) : null;
+    if (res && window.GameAudio) window.GameAudio.se("research_ok", {gain:.7});
+    renderCodex();
+    $("cxScroll").scrollTop = scroll;
+  });
   $("cxTabs").addEventListener("click", function(ev){
     var tab = ev.target.closest(".lb-tab");
     if (!tab) return;
-    cxLen = Number(tab.dataset.len);
+    cxLen = Number(tab.dataset.len); cxArm = null;
     $("cxScroll").scrollTop = 0;
     renderCodex();
   });
   $("cxSearch").addEventListener("input", function(){
-    cxQuery = this.value;
+    cxQuery = this.value; cxArm = null;
     $("cxSearchWrap").classList.toggle("has-q", !!cxQuery);
     $("cxScroll").scrollTop = 0;
     renderCodex();
   });
   $("cxSearchClear").addEventListener("click", function(){
-    cxQuery = "";
+    cxQuery = ""; cxArm = null;
     $("cxSearch").value = "";
     $("cxSearchWrap").classList.remove("has-q");
     renderCodex();
@@ -10696,7 +10885,7 @@ window.Tutorial = (function(){
          }
        },
        text:function(){
-         return "下の漢字から2字選んで研究するよ。成功しても失敗しても字片を使うので、意味のつながりを考えて選ぼう。<br>今回は「<b>" +
+         return "下の漢字から2字選んで研究するよ。成功しても失敗しても字片と漢字を使うので、意味のつながりを考えて選ぼう。<br>今回は「<b>" +
            state.word.charAt(0) + "</b>」と「<b>" + state.word.charAt(1) + "</b>」で試してみよう。" +
            (state.researchGrant
              ? "<br>研究用に<b>字片+" + state.researchGrant + "</b>をもらったよ。"
@@ -10728,7 +10917,7 @@ window.Tutorial = (function(){
            step.onNext = function(){ return "researchBack"; };
          }
        },
-       text:"字片を使って研究しよう。「研究する」をタップ。言葉になるかな？"},
+       text:"字片と漢字を使って研究しよう。「研究する」をタップ。言葉になるかな？"},
       {phase:"研究", title:"研究中…", mode:"wait", dim:false,
        text:"成立すれば、新しい熟語の発見だよ。",
        wait:function(){
@@ -11019,7 +11208,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-13";
+  var VERSION = "2026.12.29-14";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
