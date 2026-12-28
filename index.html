@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-7">
+<meta name="app-version" content="2026.12.29-8">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3066,6 +3066,31 @@ body{position:fixed;inset:0;width:100%}
 #scr-battle .skillcard .kname{font-size:21px}
 #scr-battle .skillcard.len3 .kname{font-size:19.5px}
 #scr-battle .skillcard.len4 .kname{font-size:17.5px}}
+
+/* ===== 序盤導線P0（2026-12-29 ユーザー採用）=====
+   1) ホームに「つぎの目標」を1行（上部バーの下、字霊を隠さないピル）。
+   2) クリアカードに次の一手を1つ添える。
+   3) イベントは1章クリア（1-5）までロック表示＋解放条件。 */
+#scr-home .home-goal{position:absolute;z-index:20;top:calc(var(--safe-t) + 92px);
+  left:var(--inset-x);right:var(--inset-x);margin:0;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:7px 14px;border-radius:999px;text-align:center;
+  background:rgba(38,34,28,.84);color:#f3ead8;
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.75),0 4px 14px rgba(24,20,14,.35);
+  font-size:13.5px;font-weight:900;letter-spacing:.04em;line-height:1.4}
+#scr-home .home-goal .goal-lab{flex:none;padding:2px 8px;border-radius:999px;
+  background:#b03a2a;color:#fff;font-size:11px;letter-spacing:.1em}
+#scr-home .home-goal .goal-text{min-width:0;overflow-wrap:anywhere}
+@media (max-height:720px){#scr-home .home-goal{top:calc(var(--safe-t) + 88px);font-size:12.5px;padding:6px 12px}}
+#advOverlay .adv-next-step{margin:14px auto 0;max-width:100%;padding:9px 14px;
+  border-radius:14px;background:rgba(255,250,240,.85);
+  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.65);
+  text-align:center;font-size:13px;font-weight:700;line-height:1.6;color:#4a4234;
+  overflow-wrap:anywhere}
+#advOverlay .adv-next-step b{color:#b03a2a;font-weight:900}
+#scr-adventure .adv-event-card.is-locked{filter:saturate(.35) brightness(.72)}
+#scr-adventure .adv-event-card.is-locked .adv-event-sub{color:#d99a7a;font-weight:900}
+#scr-adventure .adv-event-card .adv-lock{position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -3170,6 +3195,9 @@ body{position:fixed;inset:0;width:100%}
       <div class="stat-line"><span class="shard-seal" aria-hidden="true">字</span><span class="stat-label">字片</span><span class="stat-num">0</span></div>
     </div>
   </header>
+
+  <!-- つぎの目標：次に何をすればいいかを1行で示す（序盤導線） -->
+  <p class="home-goal" id="homeGoal" role="status"><span class="goal-lab">つぎの目標</span><span class="goal-text" id="homeGoalText">ステージ1-1をクリアしよう</span></p>
 
   <!-- 中央: メイン字霊1体のみ -->
   <div class="char">
@@ -5176,6 +5204,37 @@ function updateModeNote(){
       GRADE_COUNTS[state.grade] + "字を所持。敵を倒すと漢字が落ちる。";
   }
 }
+/* 1字だけ選んだ時の手がかり：所持漢字の中に、未発見の言葉の相手に
+   なる字が何字あるか（答えの字は言わない）。序盤の「何を作れば
+   いいか分からない」時間を縮めるための所持漢字基準ヒント */
+function partnerCount(sel){
+  var pos = -1, ch = null;
+  sel.forEach(function(c, i){ if(c){ pos = i; ch = c; } });
+  if(pos < 0) return 0;
+  var partners = new Set();
+  if(state.len === 2){
+    var set = pos === 0 ? NEXT_CHARS.get(ch) : PREV_CHARS.get(ch);
+    if(set) set.forEach(function(other){
+      if(!(state.stock[other] > 0)) return;
+      var list = MATCH.get(pos === 0 ? ch + other : other + ch);
+      if(list && list.some(function(i){ return !state.discovered[i]; }))
+        partners.add(other);
+    });
+  }else{
+    var list = POS_INDEX.get(pos + ch) || [];
+    list.forEach(function(i){
+      if(state.discovered[i]) return;
+      var nw = NORMS[i];
+      if(nw.length !== state.len) return;
+      for(var q = 0; q < nw.length; q++){
+        if(q === pos) continue;
+        var other = nw.charAt(q);
+        if(state.stock[other] > 0) partners.add(other);
+      }
+    });
+  }
+  return partners.size;
+}
 function renderSlots(glowSide){
   var sel = curSel(), html = "";
   for(var i=0;i<state.len;i++){
@@ -5203,12 +5262,22 @@ function renderSlots(glowSide){
   }else if(picked.length === state.len){
     els.detail.innerHTML = picked.map(function(c){
       return "<b>" + c + "</b>（" + gradeShort(K[c].grade) + "・" + esc(fullRead(K[c])) + "）" + esc(K[c].mean);
-    }).join('<span class="sep">＋</span>') + "　―― 言葉になるだろうか。";
+    }).join('<span class="sep">＋</span>') + "　―― 言葉になるだろうか。" +
+      (state.discoveredList.length >= 1 && state.discoveredList.length < 10
+        ? "発見10語までは、失敗しても字片が半分戻る。" : "");
   }else if(picked.length){
+    var partnerText = "";
+    if(picked.length === 1){
+      var pc = partnerCount(curSel());
+      partnerText = pc > 0
+        ? "所持漢字の中に、相手になる字が" + pc + "字ある。"
+        : "所持漢字の中に、相手になる字はまだない。冒険で漢字を集めよう。";
+    }
     els.detail.innerHTML = picked.map(function(c){
       return "<b>" + c + "</b>（" + gradeShort(K[c].grade) + "・" + esc(fullRead(K[c])) + "）" + esc(K[c].mean);
     }).join('<span class="sep">＋</span>') +
-      "　―― あと" + (state.len - picked.length) + "字、意味のつながる字を考えよう。";
+      "　―― あと" + (state.len - picked.length) + "字、意味のつながる字を考えよう。" +
+      partnerText;
   }else{
     els.detail.textContent = "漢字を" + state.len + "字選ぼう。意味のつながりを考えてから試すのが研究だ。";
   }
@@ -5374,12 +5443,15 @@ function setMode(mode){
   renderAll();
 }
 
+/* 別の相手は所持漢字の中に限る（持っていない字をほのめかしても
+   次の一手にならないため） */
 function partnersOf(ch, pos){
   var set = pos === 0 ? NEXT_CHARS.get(ch) : PREV_CHARS.get(ch);
   if(!set) return false;
   var found = false;
   set.forEach(function(other){
     if(found) return;
+    if(!(state.stock[other] > 0)) return;
     var list = MATCH.get(pos === 0 ? ch + other : other + ch);
     if(list && list.some(function(i){ return !state.discovered[i]; })) found = true;
   });
@@ -5407,6 +5479,9 @@ function failHint(sel){
       if(state.discovered[i] || best >= sel.length - 1) return;
       var match = 0, nw = NORMS[i];
       if(nw.length !== sel.length) return;
+      /* 候補の字を全部所持している言葉だけを数える（所持漢字基準） */
+      for(var q=0;q<nw.length;q++)
+        if(!(state.stock[nw.charAt(q)] > 0)) return;
       for(var p=0;p<sel.length;p++) if(nw.charAt(p) === sel[p]) match++;
       if(match > best) best = match;
     });
@@ -5422,8 +5497,15 @@ function failHint(sel){
   if(MATCH.has(rev) && !discoveredForKey(rev)){
     return {glow:-1, text:"言葉にはならなかった。字霊が後ろを気にしている……順序が逆かもしれない。"};
   }
+  /* 「あいだに一字」は、間の字を所持していて、実際に三字の言葉に
+     なる場合だけ出す（全DB基準だと誤誘導になるため） */
   var bridge = false, next = NEXT_CHARS.get(a);
-  if(next) next.forEach(function(x){ if(MATCH.has(x + b)) bridge = true; });
+  if(next) next.forEach(function(x){
+    if(bridge || !(state.stock[x] > 0)) return;
+    var list = MATCH.get(a + x + b);
+    if(list && list.some(function(i){ return !state.discovered[i]; }))
+      bridge = true;
+  });
   if(bridge){
     return {glow:-1, text:"言葉にはならなかった。けれど二字のあいだに、もう一字が入る気配がする。"};
   }
@@ -5506,12 +5588,19 @@ function doResearch(){
       state.busy = false;
       if(window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9}); /* 不成立 */
       var hint = failHint(sel);
+      /* 発見10語までは失敗コスト半額返却。序盤の試行を罰にしない */
+      var refund = state.discoveredList.length < 10
+        ? Math.floor(cost / 2) : 0;
+      if(refund > 0) state.material += refund;
       state.tried[key] = {ok:false, hint:hint.text};
-      state.records.unshift({pair:key, ok:false, cost:cost, note:hint.text.replace("言葉にはならなかった。","")});
+      state.records.unshift({pair:key, ok:false, cost:cost - refund, note:hint.text.replace("言葉にはならなかった。","")});
       slotsShake();
       els.spirit.classList.add("tilt");
       setTimeout(function(){ els.spirit.classList.remove("tilt"); }, 1400);
-      setMessage(hint.text + "（字片-" + cost + "）", true);
+      setMessage(hint.text + (refund > 0
+        ? "（字片-" + cost + "、半額返却で実質-" + (cost - refund) + "）"
+        : "（字片-" + cost + "）"), true);
+      if(refund > 0) floatNum(els.resPlate, "+" + refund, "#3d5f5b");
       renderAll(hint.glow >= 0 ? hint.glow : undefined);
     }
   }, 420);
@@ -7236,8 +7325,35 @@ reset();
       ("0" + (sec % 60)).slice(-2);
   }
 
+  /* ホームの「つぎの目標」：次にクリアすべきステージを1行で示す。
+     加入ステージでは仲間になる字霊も添える（序盤導線） */
+  var JOIN_GOALS = {"1-3":"はなだま", "1-5":"つのだま",
+                    "2-5":"いしだま", "3-5":"かげだま"};
+  function nextGoalText(){
+    var title = window.GameSave.section("title");
+    if(!(title && title.tutorialDone) && !cleared["1-1"])
+      return "ステージ1-1をクリアしよう";
+    for(var i = 0; i < STAGES.length; i++){
+      var st = STAGES[i];
+      if(cleared[st.id]) continue;
+      if(JOIN_GOALS[st.id])
+        return "ステージ" + st.id + "クリアで" + JOIN_GOALS[st.id] + "が仲間になる";
+      if(st.id.slice(-2) === "-5")
+        return "ステージ" + st.id + "クリアで第" + st.chapter + "章を制覇しよう";
+      return "ステージ" + st.id + "をクリアしよう";
+    }
+    return "全ての章を制覇した。研究で熟語を集めよう";
+  }
+  function renderGoal(){
+    var el = $("homeGoalText");
+    if(!el) return;
+    var text = nextGoalText();
+    if(el.textContent !== text) el.textContent = text;
+  }
+
   /* スタミナ・字片の表示をホーム／冒険でそろえる */
   function renderRes(){
+    renderGoal();
     applyStaminaRegen();
     $("homeStaminaNum").textContent = stamina;
     $("homeStaminaGauge").style.width = Math.round(stamina / staminaMax * 100) + "%";
@@ -7268,9 +7384,14 @@ reset();
 
   /* 解放制：1-1は最初から、以降は前のステージのクリアで順次解放
      （章の境目も同じ仕組みで、前の章の最終ステージクリアで次章が開く） */
+  /* イベントは1章クリア（1-5）後に解放する。序盤は本編の成長曲線を
+     イベント報酬（経験値300・字片75×2）が食ってしまうため */
+  function eventsUnlocked(){ return !!cleared["1-5"]; }
   function isUnlocked(st){
-    if(st.eventKind === "exp") return expEventRemaining() > 0;
-    if(st.event) return eventOpenToday() && eventRemaining() > 0;
+    if(st.eventKind === "exp")
+      return eventsUnlocked() && expEventRemaining() > 0;
+    if(st.event)
+      return eventsUnlocked() && eventOpenToday() && eventRemaining() > 0;
     var i = STAGES.indexOf(st);
     return i <= 0 || !!cleared[STAGES[i - 1].id];
   }
@@ -7295,6 +7416,7 @@ reset();
   function stageLabel(st){ return st.event ? st.name : "ステージ " + st.id; }
 
   function renderEvent(){
+    var unlocked = eventsUnlocked();
     var open = eventOpenToday(), remain = eventRemaining();
     var expRemain = expEventRemaining();
     var next = new Date(); next.setDate(next.getDate() + 1);
@@ -7305,16 +7427,20 @@ reset();
       }
       return out;
     }
-    var shardState = !open
+    var lockState = "ステージ1-5クリアで解放";
+    var shardState = !unlocked ? lockState
+      : !open
       ? "本日は休止・次回 " + (next.getMonth() + 1) + "/" + next.getDate() + " 開催"
       : remain > 0
         ? "本日開催中・あと <b>" + remain + "回</b> 挑戦できる"
         : "本日の挑戦は終了・次回は明後日";
-    var expState = expRemain > 0
+    var expState = !unlocked ? lockState
+      : expRemain > 0
       ? "本日あと <b>1回</b> 挑戦できる"
       : "本日の挑戦は終了・明日また挑戦できる";
     function card(st, id, cls, badge, stateText, disabled, rem, limit){
-      return '<button type="button" class="adv-event-card' + cls + '" id="' + id + '"' +
+      return '<button type="button" class="adv-event-card' + cls +
+        (unlocked ? "" : " is-locked") + '" id="' + id + '"' +
         (disabled ? " disabled" : "") +
         ' aria-label="' + badge + ' ' + st.name + ' 全' + st.floors.length +
         'フロア スタミナ' + st.stamina + ' 報酬 ' +
@@ -7330,20 +7456,24 @@ reset();
           '<span class="adv-event-sub"><span class="adv-event-pips" aria-hidden="true">' +
             pips(rem, limit) + '</span> ' + stateText + '</span>' +
         '</span>' +
-        '<span class="adv-chapter-chev" aria-hidden="true">›</span>' +
+        (unlocked
+          ? '<span class="adv-chapter-chev" aria-hidden="true">›</span>'
+          : '<span class="adv-lock" aria-hidden="true"></span>') +
       '</button>';
     }
     $("advEvent").innerHTML =
       card(EXP_STAGE, "advExpEventBtn", " is-exp", "イベント・1日1回",
-           expState, expRemain <= 0, expRemain, EXP_DAILY_LIMIT) +
+           expState, !unlocked || expRemain <= 0,
+           unlocked ? expRemain : 0, EXP_DAILY_LIMIT) +
       card(EVENT_STAGE, "advEventBtn", "", "期間限定・隔日開催",
-           shardState, !open || remain <= 0, remain, EVENT_DAILY_LIMIT);
+           shardState, !unlocked || !open || remain <= 0,
+           unlocked ? remain : 0, EVENT_DAILY_LIMIT);
     var expBtn = $("advExpEventBtn");
-    if(expBtn && expRemain > 0){
+    if(expBtn && unlocked && expRemain > 0){
       expBtn.addEventListener("click", function(){ showConfirm(EXP_STAGE); });
     }
     var btn = $("advEventBtn");
-    if(btn && open && remain > 0){
+    if(btn && unlocked && open && remain > 0){
       btn.addEventListener("click", function(){ showConfirm(EVENT_STAGE); });
     }
   }
@@ -7743,6 +7873,20 @@ reset();
     /* 冒険者経験値。レベルアップ時はフックでスタミナが全回復する */
     var advResult = st.reward.exp && window.Adventurer
       ? window.Adventurer.gain(st.reward.exp) : null;
+    /* クリアカードの次の一手：次に何をすればいいかを1つだけ添える */
+    var hasNewDrop = !!(dungeon && dungeon.drops.some(function(d){ return d.isNew; }));
+    var nextStepText =
+      (firstClear && st.id === "1-5")
+        ? "イベントが解放された。経験値ダンジョンと字片の洞窟に挑戦できる"
+        : pendingJoin.length
+        ? "新しい仲間が待っている。ホームで編成と育成を確認しよう"
+        : st.event
+        ? "ホームで字霊を育て、つぎのステージへ進もう"
+        : hasNewDrop
+        ? "研究で、手に入れた漢字から新しい熟語を探そう"
+        : next
+        ? "つぎはステージ " + next.id + " に挑戦しよう"
+        : "研究で熟語を集め、字霊の進化を目指そう";
     var rewardsHtml =
       (st.reward.exp
         ? '<span class="adv-reward"><span class="seal seal-exp" aria-hidden="true">験</span>冒険者経験値 ×' +
@@ -7779,6 +7923,7 @@ reset();
             'に上がった！</b><span>スタミナ全回復・字霊のレベル上限が' +
             advResult.lvAfter + 'になった</span></div>'
           : "") +
+        '<p class="adv-next-step"><b>つぎの一手</b>　' + esc(nextStepText) + "</p>" +
         '<div class="adv-btns">' +
           '<button type="button" class="adv-btn adv-btn-plain" id="advToHome">ホームへ</button>' +
           '<button type="button" class="adv-btn adv-btn-primary" id="advToStages">ステージ選択へ</button>' +
@@ -10046,7 +10191,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-7";
+  var VERSION = "2026.12.29-8";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
