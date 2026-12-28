@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-9">
+<meta name="app-version" content="2026.12.29-10">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3091,6 +3091,76 @@ body{position:fixed;inset:0;width:100%}
 #scr-adventure .adv-event-card.is-locked{filter:saturate(.35) brightness(.72)}
 #scr-adventure .adv-event-card.is-locked .adv-event-sub{color:#d99a7a;font-weight:900}
 #scr-adventure .adv-event-card .adv-lock{position:relative;z-index:1}
+
+/* ===== 表示修正＋ふりがな（2026-12-29 ユーザースクショ4枚）=====
+   1) 相性○/◎がコスト区切りに寄って垂れて見えたため、カード上部へ収める。
+   2) 奥義カードは固定高さのコマンド域に中身が入り切らず上下が切れていた。
+      アイコン・文字・余白を詰め、長い文は折り返して必ず収める。
+   3) クリアカードはスクロール可能にし、ボタン列を下部へ貼り付ける。
+      チュートリアル吹き出しも画面内に収め、対象ボタンを隠さない。
+   4) 字霊一覧詳細はスキル説明の最小幅で横へ広がり、上部もスクロールで
+      切れていた。グリッドを minmax(0,1fr) にし、シートを画面内に収める。 */
+/* 1) 熟語技カードの相性印 */
+#scr-battle .skillcard{overflow:hidden}
+#scr-battle .skillcard .affmark{display:block;top:3px;right:49px;
+  width:17px;height:17px;border-width:3.5px;line-height:1}
+#scr-battle .skillcard .affmark.aff2::after{width:6px;height:6px}
+#scr-battle .skillcard .cost{display:flex;align-items:center;justify-content:center;
+  height:24px}
+#scr-battle .skillcard .cost b{line-height:1}
+/* 2) 奥義画面の単独・合体カード */
+#scr-battle .ultgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#scr-battle .ultcard,#scr-battle .combonone{gap:2px;padding:5px 10px;min-width:0}
+#scr-battle .ultcard .uiconwrap{width:24px;height:24px}
+#scr-battle .ultcard .uicon{width:16px;height:16px}
+#scr-battle .ultcard .uname,#scr-battle .combonone .uname{
+  max-width:100%;font-size:18px;line-height:1.1;white-space:normal;
+  overflow-wrap:anywhere;text-align:center}
+#scr-battle .ultcard .usub,#scr-battle .ultcard .ureason,
+#scr-battle .combonone .usub,#scr-battle .combonone .ureason{
+  max-width:100%;font-size:11px;line-height:1.3;white-space:normal;
+  overflow-wrap:anywhere;text-align:center}
+#scr-battle .ultcard .ubar{flex:none;width:86%;height:6px}
+#scr-battle .combocol{min-width:0;padding-right:0}
+#scr-battle .combocard{gap:1px;padding:6px 10px;min-width:0}
+#scr-battle .combocard .cword{max-width:100%;font-size:17px;line-height:1.1;
+  white-space:normal;overflow-wrap:anywhere;text-align:center}
+#scr-battle .combocard .cparts,#scr-battle .combocard .cwho,
+#scr-battle .combocard .ureason{max-width:100%;font-size:11px;line-height:1.3;
+  white-space:normal;overflow-wrap:anywhere;text-align:center}
+#scr-battle .combocard .ubar{flex:none;width:86%;height:6px}
+/* 3) クリアカード＋チュートリアル吹き出し */
+#advOverlay{padding:calc(var(--safe-top) + 12px) 14px calc(var(--safe-bottom) + 12px)}
+#advOverlay .adv-card{width:min(100%,400px);max-height:100%;overflow-y:auto;
+  overscroll-behavior:contain;padding:20px 18px 14px}
+#advOverlay .adv-card-title,#advOverlay .adv-card-sub{overflow-wrap:anywhere}
+#advOverlay .adv-drop{min-width:50px;padding:7px 5px 5px}
+#advOverlay .adv-drop .dch{font-size:24px}
+#advOverlay .adv-btns{position:sticky;bottom:-6px;z-index:3;
+  margin:16px -6px -6px;padding:12px 6px 6px;
+  background:linear-gradient(180deg,rgba(248,241,222,0),#f4ead2 30%)}
+#advOverlay .adv-btn{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+#tutLayer .tut-bubble{max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
+  overflow-y:auto;overscroll-behavior:contain}
+#tutLayer .tut-title,#tutLayer .tut-text{overflow-wrap:anywhere}
+/* 4) 字霊一覧詳細シート */
+#scr-spirits .sp-scrim{padding:calc(var(--safe-top) + 12px) 0 0;box-sizing:border-box}
+#scr-spirits .sp-sheet{width:min(100%,480px);max-width:100vw;max-height:100%;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  padding:16px 16px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#scr-spirits .sp-sheet-head{min-width:0}
+#scr-spirits .sp-name,#scr-spirits .sp-sub,#scr-spirits .sp-origin{
+  white-space:normal;overflow-wrap:anywhere}
+#scr-spirits .sp-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px}
+#scr-spirits .sp-stat{grid-template-columns:40px 32px minmax(0,1fr);min-width:0}
+#scr-spirits .sp-stat .bar{min-width:0}
+#scr-spirits .sp-skills{grid-template-columns:repeat(2,minmax(0,1fr))}
+#scr-spirits .sp-skill{min-width:0;align-items:flex-start}
+#scr-spirits .sp-skill .sk-nm{white-space:normal;overflow:visible;
+  text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
+#scr-spirits .sp-skill .sk-sub{display:block;margin-top:2px;font-size:9.5px;
+  font-weight:900;color:#8a7a5c;letter-spacing:.02em;line-height:1.35;
+  white-space:normal;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -3766,6 +3836,117 @@ window.GameSave = (function(){
   };
 })();
 
+/* ===== ふりがな（チュートリアル・ストーリー） =====
+   小学生向けに、難しい漢字の語へ（ふりがな）を付ける。全部の漢字ではなく
+   難しい語を中心にし、同じ語は1つの文面で最初だけ付けて読みやすくする。
+   HTMLタグの中は触らない。 */
+window.Furigana = (function(){
+  var READINGS = [
+    ["原初の樹","げんしょのき"],["四季の郷","しきのさと"],["万里の境","ばんりのさかい"],
+    ["群国の遺産","ぐんこくのいさん"],["相克の領域","そうこくのりょういき"],
+    ["万象の根源","ばんしょうのこんげん"],["根の大蛇","ねのおおへび"],
+    ["四季の大鬼","しきのおおおに"],["相克の魔神","そうこくのまじん"],
+    ["名のなき空白","なのなきくうはく"],["雲麒麟","くもきりん"],
+    ["通常攻撃","つうじょうこうげき"],["熟語技","じゅくごわざ"],
+    ["冒険者","ぼうけんしゃ"],["文字力","もじりょく"],["一字目","いちじめ"],
+    ["二字目","にじめ"],["組み合わせ","くみあわせ"],["戻ろう","もどろう"],
+    ["原初","げんしょ"],["七色","なないろ"],["森中","もりじゅう"],
+    ["散らばった","ちらばった"],["真っ黒","まっくろ"],["飛び散って","とびちって"],
+    ["枯れはじめた","かれはじめた"],["奪う","うばう"],["者たち","ものたち"],
+    ["集めている","あつめている"],["冒険","ぼうけん"],["熟語","じゅくご"],
+    ["入り口","いりぐち"],["静か","しずか"],["気配","けはい"],["木々","きぎ"],
+    ["季節","きせつ"],["一度","いちど"],["大鬼","おおおに"],["向こう","むこう"],
+    ["越えれば","こえれば"],["越えた","こえた"],["遺跡","いせき"],
+    ["眠っていた","ねむっていた"],["眠れる","ねむれる"],["眠り","ねむり"],
+    ["目を覚ました","めをさました"],["反対","はんたい"],["支配","しはい"],
+    ["魔神","まじん"],["根っこ","ねっこ"],["名前","なまえ"],["空白","くうはく"],
+    ["取り戻し","とりもどし"],["取り戻して","とりもどして"],
+    ["戻って","もどって"],["戻る","もどる"],["遠く","とおく"],["四季","しき"],
+    ["吹きはじめた","ふきはじめた"],["吹き下ろす","ふきおろす"],["実り","みのり"],
+    ["月明かり","つきあかり"],["領域","りょういき"],["相克","そうこく"],
+    ["静まった","しずまった"],["万象","ばんしょう"],["根源","こんげん"],
+    ["帰っていく","かえっていく"],["芽吹いた","めぶいた"],["順番","じゅんばん"],
+    ["思い出した","おもいだした"],["生きていた","いきていた"],
+    ["巨人","きょじん"],["隠れて","かくれて"],["近づく","ちかづく"],
+    ["積み上げた","つみあげた"],["頑丈","がんじょう"],["洞窟","どうくつ"],
+    ["巻きつけた","まきつけた"],["大蛇","おおへび"],["破れた","やぶれた"],
+    ["藍色","あいいろ"],["獅子","しし"],["凍っている","こおっている"],
+    ["操る","あやつる"],["泳ぐ","およぐ"],["錆びた","さびた"],
+    ["守られている","まもられている"],["鋭い","するどい"],["獣","けもの"],
+    ["伝説","でんせつ"],["麒麟","きりん"],["陶器","とうき"],
+    ["浮かんで","うかんで"],["薄い","うすい"],["物知り","ものしり"],
+    ["番人","ばんにん"],["ひび割れた","ひびわれた"],["騎士","きし"],
+    ["治めていた","おさめていた"],["燃える","もえる"],["裂いて","さいて"],
+    ["焼けた","やけた"],["地面","じめん"],["鳴らして","ならして"],
+    ["恐ろしい","おそろしい"],["姿","すがた"],["映る","うつる"],
+    ["重い","おもい"],["向き合っている","むきあっている"],
+    ["失った","うしなった"],["真っ白","まっしろ"],["空王","そらおう"],
+    ["紹介","しょうかい"],["漢字","かんじ"],["発見","はっけん"],
+    ["育成","いくせい"],["研究","けんきゅう"],["強化","きょうか"],
+    ["装備","そうび"],["図鑑","ずかん"],["所持品","しょじひん"],
+    ["設定","せってい"],["字片","じへん"],["大技","おおわざ"],
+    ["防御","ぼうぎょ"],["連鎖","れんさ"],["発動","はつどう"],
+    ["予告","よこく"],["体勢","たいせい"],["突入","とつにゅう"],
+    ["制覇","せいは"],["経験値","けいけんち"],["上限","じょうげん"],
+    ["進化","しんか"],["完了","かんりょう"],["報酬","ほうしゅう"],
+    ["仲間","なかま"],["意味","いみ"],["成立","せいりつ"],["記録","きろく"],
+    ["失敗","しっぱい"],["成功","せいこう"],["回復","かいふく"],
+    ["挑戦","ちょうせん"],["自由","じゆう"],["最終","さいしゅう"],
+    ["行動","こうどう"],["数字","すうじ"],["画面","がめん"],
+    ["最初","さいしょ"],["戦闘","せんとう"],["開始","かいし"],
+    ["自動","じどう"],["疾風","しっぷう"],["学校","がっこう"],
+    ["天気","てんき"],["山川","さんせん"],["花火","はなび"],
+    ["先生","せんせい"],["青空","あおぞら"],["足音","あしおと"],
+    ["上手","じょうず"],["右手","みぎて"],["左手","ひだりて"],
+    ["大小","だいしょう"],["上下","じょうげ"],["目玉","めだま"],
+    ["雨天","うてん"],["入学","にゅうがく"],["学生","がくせい"],
+    ["字霊","もじだま"],["敵","てき"],["傘","かさ"],["壺","つぼ"],
+    ["蓑","みの"],["鎧","よろい"],["殻","から"],["刃","やいば"],
+    ["牙","きば"],["蛾","が"],["蟹","かに"],["針","はり"],
+    ["鏡","かがみ"],["墨","すみ"],["柱","はしら"],["影","かげ"],
+    ["集めて","あつめて"],["育てて","そだてて"],["相棒","あいぼう"],
+    ["初手","しょて"],["場所","ばしょ"],
+    ["鎖","くさり"],["羽","はね"],["雲","くも"],["奥","おく"],
+    ["郷","さと"],["氷","こおり"],["闇","やみ"],["主","ぬし"],["根","ね"]
+  ];
+  function annotate(text, used){
+    if (!text) return text;
+    used = used || {};
+    return String(text).split(/(<[^>]*>)/g).map(function(part){
+      if (!part || part.charAt(0) === "<") return part;
+      var out = "", i = 0;
+      while (i < part.length){
+        var hit = null, already = null;
+        for (var j = 0; j < READINGS.length; j++){
+          var term = READINGS[j][0];
+          if (!used[term] && part.substr(i, term.length) === term){
+            if (part.charAt(i + term.length) === "（") already = term;
+            else hit = READINGS[j];
+            break;
+          }
+        }
+        if (already){
+          /* すでに（ふりがな）付きなら、その語は付け済みとして扱う */
+          out += already;
+          used[already] = true;
+          i += already.length;
+          continue;
+        }
+        if (hit){
+          out += hit[0] + "（" + hit[1] + "）";
+          used[hit[0]] = true;
+          i += hit[0].length;
+        } else {
+          out += part.charAt(i);
+          i++;
+        }
+      }
+      return out;
+    }).join("");
+  }
+  return {annotate: annotate};
+})();
+
 /* ===== ストーリー =====
    世界観：原初の樹が枯れかけ、漢字の力が散らばった。敵は文字を奪った存在。
    章ごとに森を取り戻す。導入（はじめから／チュートリアル前・スキップ可）と
@@ -3904,6 +4085,8 @@ window.Story = (function(){
           return '<span' + (i === idx ? ' class="on"' : "") + '></span>';
         }).join("") + "</div>"
       : "";
+    var used = {};
+    var furi = window.Furigana.annotate;
     el.innerHTML =
       '<img class="story-bg" src="' + page.bg + '" alt="">' +
       '<div class="story-veil" aria-hidden="true"></div>' +
@@ -3911,13 +4094,13 @@ window.Story = (function(){
         ? '<button type="button" class="story-skip" id="storySkip">スキップ</button>'
         : "") +
       '<div class="story-main">' +
-        '<p class="story-kicker">' + esc(page.kicker) + "</p>" +
-        '<h2 class="story-title">' + esc(page.title) + "</h2>" +
+        '<p class="story-kicker">' + furi(esc(page.kicker), used) + "</p>" +
+        '<h2 class="story-title">' + furi(esc(page.title), used) + "</h2>" +
         '<div class="story-card">' +
-          '<p class="story-text">' + esc(page.text) + "</p>" +
+          '<p class="story-text">' + furi(esc(page.text), used) + "</p>" +
           dots +
           '<button type="button" class="story-next" id="storyNext">' +
-            esc(page.nextLabel || (idx >= pages.length - 1 ? "冒険を始める" : "つぎへ")) +
+            furi(esc(page.nextLabel || (idx >= pages.length - 1 ? "冒険を始める" : "つぎへ")), used) +
           "</button>" +
         "</div>" +
       "</div>";
@@ -3958,15 +4141,18 @@ window.Story = (function(){
     /* 章クリア（x-5初クリア）の締め文＋ボスの一言。クリアカードへ差し込む */
     chapterClearHtml: function(chapterNo, stageNo, bossName){
       if (stageNo !== 5 || !CHAPTER_CLOSE[chapterNo]) return "";
+      var used = {}, furi = window.Furigana.annotate;
       return '<div class="adv-story">' +
         (BOSS_LINE[chapterNo]
-          ? '<span class="boss-line">' + esc(bossName) + "「" +
-            esc(BOSS_LINE[chapterNo]) + "」</span>"
+          ? '<span class="boss-line">' + furi(esc(bossName), used) + "「" +
+            furi(esc(BOSS_LINE[chapterNo]), used) + "」</span>"
           : "") +
-        '<span class="close-line">' + esc(CHAPTER_CLOSE[chapterNo]) + "</span>" +
+        '<span class="close-line">' + furi(esc(CHAPTER_CLOSE[chapterNo]), used) + "</span>" +
       "</div>";
     },
-    foeDesc: function(name){ return FOE_DESC[name] || ""; }
+    foeDesc: function(name){
+      return FOE_DESC[name] ? window.Furigana.annotate(FOE_DESC[name]) : "";
+    }
   };
 })();
 /* ===== 基本6体の解放 =====
@@ -8430,7 +8616,7 @@ reset();
     for (var i = 0; i < 4; i++){
       if (skills[i]) {
         skillHtml += '<div class="sp-skill"><span class="sk-nm">' + esc(skills[i]) +
-          '<small style="display:block;font-size:9.5px;font-weight:900;color:#8a7a5c;letter-spacing:.02em">' +
+          '<small class="sk-sub">' +
           esc(grSkillLabel(skills[i], s)) + '</small></span>' +
           '<span class="sk-cost">文字力<b>' + grSkillCost(skills[i], s) + '</b></span></div>';
       } else {
@@ -8439,7 +8625,7 @@ reset();
     }
     if (g.ult) {
       skillHtml += '<div class="sp-skill"><span class="sk-nm">奥義・' + esc(g.ult) +
-        '<small style="display:block;font-size:9.5px;font-weight:900;color:#8a7a5c;letter-spacing:.02em">' +
+        '<small class="sk-sub">' +
           esc(grSkillLabel(g.ult, s)) + '</small></span>' +
         '<span class="sk-cost">文字力<b>' + grSkillCost(g.ult, s) + '</b></span></div>';
     }
@@ -8516,7 +8702,11 @@ reset();
       scrim.classList.remove("open");
       openGrowth(s.key, "spirits");
     });
-    $("spClose").focus();
+    /* フォーカスでシートがスクロールし、名前やバッジが切れないようにする */
+    try { $("spClose").focus({preventScroll: true}); }
+    catch (e) { $("spClose").focus(); }
+    if (!keepScroll)
+      requestAnimationFrame(function(){ sheet.scrollTop = 0; });
   }
   function closeDetail(){
     scrim.classList.remove("open");
@@ -10139,7 +10329,7 @@ window.Tutorial = (function(){
     if (step.mode === "free"){
       hideDims(); ring.hidden = true; bubble.style.display = "none";
       pill.hidden = false;
-      var phtml = step.pill ? step.pill() : "";
+      var phtml = step.pill ? window.Furigana.annotate(step.pill()) : "";
       if (pill.innerHTML !== phtml) pill.innerHTML = phtml;
       return;
     }
@@ -10163,6 +10353,12 @@ window.Tutorial = (function(){
       return;
     }
     var r = el.getBoundingClientRect();
+    /* クリアカード等のスクロール内で対象が切れていたら、見える位置へ寄せる */
+    if (el.closest && el.closest("#advOverlay") &&
+        (r.bottom > vh - safeB - 8 || r.top < safeT + 8)){
+      el.scrollIntoView({block: "nearest", inline: "nearest"});
+      r = el.getBoundingClientRect();
+    }
     var pad = 6;
     var rx = Math.max(2, r.left - pad), ry = Math.max(2, r.top - pad);
     var rw = Math.min(vw - 4, r.width + pad * 2), rh = r.height + pad * 2;
@@ -10181,6 +10377,13 @@ window.Tutorial = (function(){
                 (r.top - 18 - bh < safeT + 10);
     var top = below ? r.bottom + 18 : r.top - 18 - bh;
     top = Math.max(safeT + 10, Math.min(vh - safeB - bh - 10, top));
+    /* 画面端へのクランプで吹き出しが対象ボタンに重なる場合は、
+       対象の上（入らなければ下）へ逃がしてボタンを隠さない */
+    if (top < r.bottom && top + bh > r.top){
+      if (r.top - 18 - bh >= safeT + 10) top = r.top - 18 - bh;
+      else if (r.bottom + 18 + bh <= vh - safeB - 10) top = r.bottom + 18;
+      else top = safeT + 10;
+    }
     /* スキップが吹き出しに重なる位置なら、吹き出しの下へ逃がす */
     skipBtn.style.top = (top < safeT + 116 && top + bh + 46 < vh - safeB)
       ? Math.round(top + bh + 10) + "px" : "";
@@ -10198,11 +10401,13 @@ window.Tutorial = (function(){
     var step = steps[idx];
     if (!step){ finish(true); return; }
     if (step.onEnter && !step.entered){ step.entered = true; step.onEnter(step); }
-    phaseEl.textContent = "チュートリアル ・ " + step.phase;
-    titleEl.textContent = step.title || "";
-    textEl.innerHTML = typeof step.text === "function" ? step.text() : (step.text || "");
+    var used = {}, furi = window.Furigana.annotate;
+    phaseEl.textContent = furi("チュートリアル ・ " + step.phase, used);
+    titleEl.textContent = furi(step.title || "", used);
+    textEl.innerHTML = furi(
+      typeof step.text === "function" ? step.text() : (step.text || ""), used);
     nextBtn.style.display = step.mode === "next" ? "block" : "none";
-    nextBtn.textContent = step.nextLabel || "つぎへ";
+    nextBtn.textContent = furi(step.nextLabel || "つぎへ", used);
     hintEl.textContent = step.mode === "tap" ? "光っているところをタップ" : "";
     layout();
   }
@@ -10332,7 +10537,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-9";
+  var VERSION = "2026.12.29-10";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
