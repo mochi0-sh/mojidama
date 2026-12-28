@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-6">
+<meta name="app-version" content="2026.12.29-7">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1250,6 +1250,37 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-battle .ultcard:disabled .ubar i{background:#9a9a9a}
 #scr-battle .ultcard .ureason{font-size:11.5px;font-weight:700;color:#7a2f22;white-space:nowrap}
 #scr-battle .ultcard.ready .ureason{color:#8a6a1e}
+/* 合体候補リスト（右列・スクロール可）。語・成分・参加者・あとゲージを常時表示 */
+#scr-battle .combocol{min-height:0;display:flex;flex-direction:column;gap:6px;
+    overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+#scr-battle .combocard{flex:none;min-width:0;overflow:hidden;color:var(--ink);
+    background:url(assets/inline/7be64224b7.png) center/100% 100% no-repeat;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    padding:5px 12px;text-align:center}
+#scr-battle .combocard.ready{filter:drop-shadow(0 0 7px rgba(209,168,74,.95))}
+#scr-battle .combocard:active:not(:disabled){filter:brightness(1.06)}
+#scr-battle .combocard:disabled{filter:grayscale(.88) brightness(.94);color:#3f3f3f}
+#scr-battle .combocard .cword{font-family:var(--serif);font-weight:900;font-size:18px;
+    letter-spacing:.08em;line-height:1.15;white-space:nowrap;color:var(--ink)}
+#scr-battle .combocard:disabled .cword{color:#3f3f3f}
+#scr-battle .combocard .cparts{font-size:11px;color:#4f483c;white-space:nowrap}
+#scr-battle .combocard .cwho{font-size:10.5px;color:#6b5f45;white-space:nowrap}
+#scr-battle .combocard .ubar{width:82%;height:6px;border-radius:999px;overflow:hidden;
+    background:rgba(41,46,44,.38);box-shadow:inset 0 0 0 1px rgba(41,46,44,.22)}
+#scr-battle .combocard .ubar i{display:block;height:100%;border-radius:999px;
+    background:linear-gradient(180deg,#ecd28c,#c49a3a)}
+#scr-battle .combocard:disabled .ubar i{background:#9a9a9a}
+#scr-battle .combocard .ureason{font-size:11px;font-weight:700;color:#7a2f22;white-space:nowrap}
+#scr-battle .combocard.ready .ureason{color:#8a6a1e}
+#scr-battle .combonone{flex:1;min-height:0;overflow:hidden;color:#3f3f3f;
+    filter:grayscale(.88) brightness(.94);
+    background:url(assets/inline/7be64224b7.png) center/100% 100% no-repeat;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    padding:6px 14px;text-align:center}
+#scr-battle .combonone .uname{font-family:var(--serif);font-weight:900;font-size:20px;
+    letter-spacing:.08em;line-height:1.15;white-space:nowrap}
+#scr-battle .combonone .usub{font-size:11.5px;color:#4f4f4f;white-space:nowrap}
+#scr-battle .combonone .ureason{font-size:11px;font-weight:700;color:#7a2f22;line-height:1.5}
 #scr-battle .overlay{position:fixed;inset:0;z-index:20;background:rgba(16,18,17,.66);
     display:none;align-items:flex-end;justify-content:center}
 #scr-battle .overlay.open{display:flex}
@@ -3583,7 +3614,7 @@ body{position:fixed;inset:0;width:100%}
         <li><b>画面構成</b>：上部は ROUND（左）と行動順の数字チップ（右）の小ピルだけにし、敵の頭を覆わない。文字力は上部に出さず、熟語技選択段階のヘッダーで現在値／最大値・10分割ピップ・選択技の消費後プレビュー（→残り）を大きく示す。連鎖表示は敵の足元に小さく重ねる。下部は墨色の地を敷き、敵ステータス・味方パネル・コマンドをその上に統合して背景と分離する（敵ステータスの黒帯は作らない）。</li>
         <li><b>戦闘背景・敵</b>：全6章×5ステージ。戦闘背景は正本30枚からステージごとに差し替え（assets/battle/bg/）、敵は採用済み36体を各章6体ずつ配置した。場に立つのは敵1体だけで、味方4体は下部の墨色の地の中。敵の強さは第1章の役割別基本値に章ごとの倍率を掛けて段階的に上げている。</li>
         <li><b>敵ステータス</b>：名前・HP（朱・数値併記）・体勢（金・ゲージのみで数値なし。残り3割以下はブレイク直前として朱橙に光って脈動）・次の行動予告だけを地の上部に置く。複数敵は3列で並べ、対象は金の下線と足元の「▼対象」で示す。HP低下は朱を強調し、ブレイク中は体勢を青緑にする。敵に奥義ゲージは付けない。</li>
-        <li><b>コマンド（2段階）</b>：1段階目は熟語技／通常攻撃／防御／奥義。熟語技を選ぶと技カード4つが開き、連鎖可能な技は青緑枠＋「連鎖」で強調する。1段階目はアイコンと名前だけで小さい説明文字は出さず（説明はチュートリアル・初登場時）、技カードは技名とコスト数字だけで、選択時の詳細バーは出さず小さな「発動」ボタンだけを敵の足元に出す（もう一度技をタップでも発動）。奥義は単独奥義／合体奥義の選択で、使えない時は灰＋理由（ゲージ不足・全員55必要）を表示する。戻るで1段階目に戻る。</li>
+        <li><b>コマンド（2段階）</b>：1段階目は熟語技／通常攻撃／防御／奥義。熟語技を選ぶと技カード4つが開き、連鎖可能な技は青緑枠＋「連鎖」で強調する。1段階目はアイコンと名前だけで小さい説明文字は出さず（説明はチュートリアル・初登場時）、技カードは技名とコスト数字だけで、選択時の詳細バーは出さず小さな「発動」ボタンだけを敵の足元に出す（もう一度技をタップでも発動）。奥義は単独奥義（奥義枠の装備語・威力+80）と合体奥義（装備技をつなげて発見済みの三・四字熟語になる組み合わせを自動検出、参加人数で各ゲージ75/65/55）の選択で、合体候補は語・参加者・あとゲージいくつかを常時表示し、使えない時は灰＋理由を表示する。文字力は開始6・自然回復3/ラウンドで、通常攻撃+1・防御+2で溜め、フロアをまたいで引き継ぐ。戻るで1段階目に戻る。</li>
         <li><b>ダメージ・状態異常の表示</b>：威力や属性の詳細は常時出さず、攻撃が当たった瞬間にダメージ数値を敵の上へ大きく表示して消す（全体技は全員分、延焼の追加ダメージはその下に小さく）。回復は味方パネルの上に緑で、敵の攻撃による被ダメージは朱で、燃焼の継続ダメージは炎アイコン付きで表示する。状態異常が付いた瞬間はアイコン＋名前（燃焼）を対象の上に出し、付いている間は敵名の横と味方パネル左上に小さいアイコンチップで示す（防御中・ブレイク中も同様）。</li>
         <li><b>敵の属性菱形</b>：既存データに敵属性がないため、表示用に暫定割り当て（根の大蛇＝木、岩腕＝地、梟＝風、霊術＝闇）。戦闘計算には未使用。</li>
         <li><b>行動順</b>：現在行動者＋次の3人だけを、上部1行の右端に数字チップで表示（味方は青緑・敵は朱、現在行動者は金枠）。</li>
@@ -5038,6 +5069,12 @@ window.ResearchBridge = {
               skill:window.SkillForge.def(e.word, e.grade)};
     });
   },
+  /* 合体奥義の成分検出用：その語を研究で発見済みか（表記違いも同一視） */
+  isDiscovered: function(word){
+    if (!state.ready || !word) return false;
+    return discoveredForKey(normWord(String(word)));
+  },
+  discoveredCount: function(){ return state.discoveredList.length; },
   /* 戦闘・育成が技の威力を出すための学年参照（単漢字は漢字の学年）。
      未発見の初期装備熟語も引ける。データ未読込時は null */
   wordGrade: function(word){
@@ -5805,7 +5842,7 @@ function partyDefs(forceFull){
   return fallback.length ? fallback : BASE.slice(0, 1);
 }
 function reset(mode, forceFull){
-  dungeonActive = false; endFired = false;
+  dungeonActive = false; endFired = false; presetCombo = false;
   mode = mode || $("mode").value;
   party = partyDefs(forceFull).map(function(b){
     var u = {}; for (var k in b) u[k]=b[k];
@@ -5817,12 +5854,12 @@ function reset(mode, forceFull){
   selSkill=null; fx=null; busy=false; cmdStage="root"; lastActive=null;
   $("floorPill").hidden = true;
   $("log").innerHTML="";
-  log("戦闘開始。文字力6、自然回復4/ラウンド。連鎖は末字→頭字（漢字しりとり）。敵をタップで対象選択。");
+  log("戦闘開始。文字力6、自然回復3/ラウンド。連鎖は末字→頭字（漢字しりとり）。敵をタップで対象選択。");
   nextRound();
 }
 /* ダンジョンの1フロアを開始する。carry があれば味方のHP・奥義ゲージ・文字力を引き継ぐ */
 function startFloor(def, carry){
-  dungeonActive = true; endFired = false;
+  dungeonActive = true; endFired = false; presetCombo = false;
   /* 戦闘背景はステージごとに差し替える（グラデーションはCSSと同じもの） */
   if(def.bg){
     $("battleBg").style.backgroundImage =
@@ -5846,12 +5883,14 @@ function startFloor(def, carry){
     posture:def.posture, pmax:def.posture, weak:def.weak || "炎",
     burn:0, brokenUntil:-1, interrupt:-1, resist:0, alive:true, actCount:0, intent:null}];
   enemies.forEach(decideIntent);
-  mp = carry ? Math.max(6, Math.min(10, carry.mp)) : 6;
+  /* 文字力はダンジョン開始時6、以降はフロアをまたいで引き継ぐだけ
+     （最低6保証は撤去。通常+1・防御+2で溜め直す） */
+  mp = carry ? Math.max(0, Math.min(10, carry.mp)) : 6;
   round=0; chain=null; selTarget=0; over=false; activeUnit=null;
   selSkill=null; fx=null; busy=false; cmdStage="root"; lastActive=null; allyDetail=null;
   clearTimeout(fxTimer);
   $("log").innerHTML="";
-  log(def.name + "が現れた。文字力" + mp + "、自然回復4/ラウンド。連鎖は末字→頭字（漢字しりとり）。");
+  log(def.name + "が現れた。文字力" + mp + "、自然回復3/ラウンド。連鎖は末字→頭字（漢字しりとり）。");
   nextRound();
 }
 function notifyEnd(result){
@@ -5892,7 +5931,7 @@ function teleObj(e){
 }
 function nextRound(){
   if (over) return;
-  round++; if (round > 1) mp = Math.min(10, mp+4);
+  round++; if (round > 1) mp = Math.min(10, mp+3);
   /* 防御はラウンド開始では解けない。自分の次の番が来た時に解ける
      （敵より遅い味方も、予告を見て前ラウンドに防御すれば大技を受け止められる） */
   enemies.forEach(function(e){
@@ -6024,6 +6063,124 @@ function target(){
     ? enemies[selTarget]
     : enemies.filter(function(e){return e.alive;})[0];
 }
+/* ===== 合体奥義（2026-12-29 ユーザー承認） =====
+   編成の装備技（スキル4枠＋奥義枠）を、別々の字霊から1つずつつなげて
+   実在の三字・四字熟語になる組み合わせを自動検出する。
+   疾風＋迅雷＝疾風迅雷、風林＋火山＝風林火山、雪＋月＋花＝雪月花。
+   研究で発見済みの語だけ合体できる（研究の成果が切り札になる）。
+   2体：各ゲージ75・威力340／3体：各65・威力440／4体：各55・威力560。
+   効果は SkillForge の種別を反映する（雪月花＝全体回復、風林火山＝全体支援）。
+   発動者の行動だけを消費し、参加者全員がゲージを払う */
+var COMBO_COST = {2:75, 3:65, 4:55};
+var COMBO_POWER = {2:340, 3:440, 4:560};
+var comboCache = {sig:null, list:[]};
+var presetCombo = false; /* 検収プリセットだけ発見済み扱いにする */
+function comboWordDiscovered(w){
+  if (presetCombo && w === "疾風迅雷") return true;
+  return !!(window.ResearchBridge && window.ResearchBridge.isDiscovered &&
+            window.ResearchBridge.isDiscovered(w));
+}
+function unitWords(u){
+  var seen = {}, out = [];
+  (u.skills || []).concat(u.ult ? [u.ult] : []).forEach(function(w){
+    if (w && !seen[w]){ seen[w] = true; out.push(w); }
+  });
+  /* 長い成分を先に試す（風林＋火山 を 風＋林＋火＋山 より優先） */
+  return out.sort(function(a, b){ return b.length - a.length; });
+}
+function allCombos(){
+  if (!party) return [];
+  var alive = party.filter(function(u){ return u.alive; });
+  var sig = alive.map(function(u){
+    return (u.key || u.name) + ":" + unitWords(u).join(",");
+  }).join("|") + "#" + (window.ResearchBridge &&
+    window.ResearchBridge.discoveredCount
+    ? window.ResearchBridge.discoveredCount() : 0) +
+    (presetCombo ? "#preset" : "");
+  if (comboCache.sig === sig) return comboCache.list;
+  var found = {}, list = [];
+  function dfs(str, used, parts){
+    if (str.length >= 3 && parts.length >= 2 && comboWordDiscovered(str)){
+      var key = str + "|" + parts.map(function(p){ return p.unit.name; })
+        .sort().join(",");
+      if (!found[key]){
+        found[key] = true;
+        var n = parts.length;
+        list.push({word:str, parts:parts.slice(),
+          units:parts.map(function(p){ return p.unit; }),
+          n:n, cost:COMBO_COST[n], power:COMBO_POWER[n],
+          def:skillDef(str, null)});
+      }
+    }
+    if (str.length >= 4) return;
+    alive.forEach(function(u){
+      if (used.indexOf(u) >= 0) return;
+      unitWords(u).forEach(function(w){
+        if (str.length + w.length > 4) return;
+        dfs(str + w, used.concat([u]), parts.concat([{unit:u, word:w}]));
+      });
+    });
+  }
+  dfs("", [], []);
+  comboCache = {sig:sig, list:list};
+  return list;
+}
+/* その字霊が参加する合体候補（発動者を含むものだけ） */
+function combinedCandidates(u){
+  if (!u) return [];
+  return allCombos().filter(function(c){ return c.units.indexOf(u) >= 0; })
+    .sort(function(a, b){
+      var ra = comboShortage(a) === 0 ? 0 : 1;
+      var rb = comboShortage(b) === 0 ? 0 : 1;
+      return ra - rb || b.n - a.n || comboShortage(a) - comboShortage(b);
+    });
+}
+function comboShortage(c){
+  return Math.max.apply(null, c.units.map(function(u){
+    return Math.max(0, c.cost - u.gauge);
+  }));
+}
+/* 奥義のダメージ・回復・支援・妨害の共通処理（単独・合体で共用） */
+function ultDamage(stat, power, def, t, phys){
+  var m = (t.brokenUntil >= round ? 1.6 : 1) *
+    (def && def.e === t.weak ? 1.3 : 1);
+  var d = dmg(stat, power, phys ? t.dfn : t.res, m);
+  t.hp -= d;
+  setFxDmg(t, d, "big");
+  if (def && def.burn && t.hp > 0){
+    if (t.burn <= 0) setFxStatus(t, "燃焼", "burn_ivory");
+    t.burn = 2;
+  }
+  checkEnemy(t);
+  return d;
+}
+function ultBuff(pct){
+  party.filter(function(u){ return u.alive; }).forEach(function(u){
+    u.buffPct = u.buffUntil >= round ? Math.max(u.buffPct || 0, pct) : pct;
+    u.buffUntil = round + 2;
+    setFxAlly(u, "攻・術+" + u.buffPct + "%", "heal", 0);
+  });
+}
+function ultDebuff(t, pct){
+  if (t.hp <= 0) return;
+  t.debuffPct = t.debuffUntil >= round
+    ? Math.max(t.debuffPct || 0, pct) : pct;
+  t.debuffUntil = round + 2;
+  setFxStatus(t, "攻-" + t.debuffPct + "%", "guard_ivory");
+}
+function ultHeal(amount, all){
+  var targets = all
+    ? party.filter(function(u){ return u.alive; })
+    : [party.filter(function(u){ return u.alive; })
+         .sort(function(a, b){ return a.hp / a.maxhp - b.hp / b.maxhp; })[0]];
+  targets.forEach(function(ally){
+    if (!ally) return;
+    var healed = Math.min(ally.maxhp, ally.hp + amount) - ally.hp;
+    ally.hp = Math.min(ally.maxhp, ally.hp + amount);
+    setFxAlly(ally, "+" + healed, "heal", 0);
+  });
+  return targets;
+}
 /* 演出用フロート（表示のみ。戦闘計算には触れない）。
    ダメージは敵の上、回復・被ダメージは味方パネルの上、状態異常付与は対象の上に出す */
 function setFxDmg(e, text, cls, delay){
@@ -6038,7 +6195,7 @@ function setFxAlly(u, text, cls, delay, icon){
   fx = fx || {}; fx.allyFloats = fx.allyFloats || [];
   fx.allyFloats.push({name:u.name, text:text, cls:cls||"", delay:delay||0, icon:icon||""});
 }
-function act(unit, cmd, skillName){
+function act(unit, cmd, skillName, combo){
   if (over || busy || unit !== activeUnit) return;
   fx = null;
   var t = target();
@@ -6048,7 +6205,8 @@ function act(unit, cmd, skillName){
     if(window.GameAudio) window.GameAudio.se("attack");
     var d = dmg(unit.atk * buffMul(unit), 40, t.dfn, t.brokenUntil >= round ? 1.6 : 1);
     t.hp -= d; unit.gauge = Math.min(100, unit.gauge+5);
-    log(unit.name + "の通常攻撃 → " + t.name + "に" + d);
+    mp = Math.min(10, mp+1); /* 通常攻撃は文字力を溜める行動 */
+    log(unit.name + "の通常攻撃 → " + t.name + "に" + d + "（文字力+1）");
     setFxDmg(t, d);
     postureHit(t, 3, unit); checkEnemy(t);
   } else if (cmd === "defend"){
@@ -6056,26 +6214,78 @@ function act(unit, cmd, skillName){
     if(window.GameAudio) window.GameAudio.se("button", {rate:.8, gain:.8});
     unit.defending = true;
     setFxAlly(unit, "防御", "guard", 0, "guard_ivory");
-    mp = Math.min(10, mp+1); unit.gauge = Math.min(100, unit.gauge+5);
-    log(unit.name + "は防御（大技は1/3・通常は半減、文字力+1）");
+    mp = Math.min(10, mp+2); unit.gauge = Math.min(100, unit.gauge+5);
+    log(unit.name + "は防御（大技は1/3・通常は半減、文字力+2）");
   } else if (cmd === "ult1" || cmd === "ult4"){
     recordPlay(unit, "ult");
     if(window.GameAudio) window.GameAudio.se("ult");
     if (cmd === "ult1"){
+      /* 単独奥義は奥義枠の装備語を使う。威力＝その語の威力+80、
+         攻撃／術力の高い方で撃つ。未装備なら威力200の素の奥義 */
       unit.gauge -= 100;
-      var d1 = dmg(unit.mag * buffMul(unit), 200, t.res, t.brokenUntil >= round ? 1.6 : 1);
-      t.hp -= d1;
-      fx = {banner:{big:unit.name + " 奥義", sub:"単独奥義　" + t.name + "に" + d1 + "ダメージ"}};
-      log("<b>" + unit.name + " 単独奥義！ " + t.name + "に" + d1 + "</b>");
-      setFxDmg(t, d1, "big"); checkEnemy(t);
-    } else {
-      party.forEach(function(u){ u.gauge -= 55; });
-      var avg = party.reduce(function(s,u){return s+u.mag*buffMul(u);},0) / party.length;
-      var d4 = dmg(avg, 520, t.res, t.brokenUntil >= round ? 1.6 : 1);
-      t.hp -= d4;
-      fx = {banner:{big:"風林火山", sub:"合体奥義　" + t.name + "に" + d4 + "ダメージ"}};
-      log("<b>合体奥義『風林火山』！ " + t.name + "に" + d4 + "</b>");
-      setFxDmg(t, d4, "big"); checkEnemy(t);
+      var udef = unit.ult ? skillDef(unit.ult, unit) : null;
+      var upower = udef ? udef.p + 80 : 200;
+      var uphys = unit.atk >= unit.mag;
+      var ustat = Math.max(unit.atk, unit.mag) * buffMul(unit);
+      var usummary;
+      if (udef && udef.type === "heal"){
+        var uh = Math.round(unit.mag * buffMul(unit) * upower / 100 *
+          (udef.all ? 0.6 : 1));
+        var utargets = ultHeal(uh, udef.all);
+        usummary = (udef.all ? "味方全体" : utargets[0].name) + "を" + uh + "回復";
+      } else if (udef && udef.type === "support"){
+        var upct = Math.min(35, udef.pct + 5);
+        ultBuff(upct);
+        var ud = ultDamage(ustat, Math.round(upower / 2), udef, t, uphys);
+        usummary = "味方全体 攻・術+" + upct + "%・" + t.name + "に" + ud + "ダメージ";
+      } else if (udef && udef.type === "debuff"){
+        var upct2 = Math.min(35, udef.pct + 5);
+        var ud2 = ultDamage(ustat, Math.round(upower / 2), udef, t, uphys);
+        ultDebuff(t, upct2);
+        usummary = t.name + "に" + ud2 + "ダメージ・攻-" + upct2 + "%";
+      } else {
+        var ud3 = ultDamage(ustat, upower, udef, t, uphys);
+        usummary = t.name + "に" + ud3 + "ダメージ";
+      }
+      fx = {banner:{big:unit.ult || unit.name + " 奥義",
+        sub:"単独奥義　" + usummary}};
+      log("<b>" + unit.name + " 単独奥義" +
+        (unit.ult ? "『" + unit.ult + "』" : "") + "！ " + usummary + "</b>");
+    } else if (combo){
+      /* 合体奥義：参加者全員がゲージを払い、発動者の行動だけを消費する。
+         威力は参加人数で決まり、効果種別は語の SkillForge 定義に従う */
+      combo.units.forEach(function(u){ u.gauge -= combo.cost; });
+      var cdef = combo.def;
+      var cphys = cdef.k === "phys";
+      var cavg = combo.units.reduce(function(s, u){
+        return s + (cphys ? u.atk : u.mag) * buffMul(u);
+      }, 0) / combo.n;
+      var csummary;
+      if (cdef.type === "heal"){
+        var cmag = combo.units.reduce(function(s, u){
+          return s + u.mag * buffMul(u);
+        }, 0) / combo.n;
+        var ch = Math.round(cmag * combo.power / 100 * 0.4);
+        ultHeal(ch, true);
+        csummary = "味方全体を" + ch + "回復";
+      } else if (cdef.type === "support"){
+        var cpct = Math.min(35, cdef.pct + (combo.n - 2) * 5);
+        ultBuff(cpct);
+        var cd = ultDamage(cavg, Math.round(combo.power / 2), cdef, t, cphys);
+        csummary = "味方全体 攻・術+" + cpct + "%・" + t.name + "に" + cd + "ダメージ";
+      } else if (cdef.type === "debuff"){
+        var cpct2 = Math.min(35, cdef.pct + (combo.n - 2) * 5);
+        var cd2 = ultDamage(cavg, Math.round(combo.power / 2), cdef, t, cphys);
+        ultDebuff(t, cpct2);
+        csummary = t.name + "に" + cd2 + "ダメージ・攻-" + cpct2 + "%";
+      } else {
+        var cd3 = ultDamage(cavg, combo.power, cdef, t, cphys);
+        csummary = t.name + "に" + cd3 + "ダメージ";
+      }
+      fx = {banner:{big:combo.word,
+        sub:"合体奥義（" + combo.parts.map(function(p){ return p.word; })
+          .join("＋") + "）　" + csummary}};
+      log("<b>合体奥義『" + combo.word + "』！ " + csummary + "</b>");
     }
   } else {
     var s = skillDef(skillName, unit);
@@ -6505,8 +6715,7 @@ function render(){
     var chainableAny = !!(u && chain && chain.unit !== u &&
       u.skills.some(function(n){ return n[0] === chain.tail; }));
     var ultReady = !!(u && (u.gauge >= 100 ||
-      (party.length >= 4 &&
-       party.every(function(x){ return x.alive && x.gauge >= 55; }))));
+      combinedCandidates(u).some(function(c){ return comboShortage(c) === 0; })));
     function rootBtn(cls, icon, title, sub, badge, fn){
       var b = document.createElement("button");
       b.type = "button";
@@ -6529,15 +6738,15 @@ function render(){
                    : "文字力 " + mp + " / 10",
       chainableAny ? "連鎖 +" + nextFlat : "",
       function(){ allyDetail = null; cmdStage = "skill"; render(); });
-    rootBtn("", "attack", "通常攻撃", "威40・奥+5・連鎖は途切れない", "",
+    rootBtn("", "attack", "通常攻撃", "威40・文字力+1・奥+5・連鎖は途切れない", "",
       function(){ allyDetail = null; act(u, "normal"); });
     var bigOnMe = !!(u && enemies.some(function(e){
       return e.alive && e.intent && e.intent.big && e.intent.target === u.name &&
         e.interrupt !== round;
     }));
     rootBtn(bigOnMe ? "danger" : "", "guard", "防御",
-      bigOnMe ? "大技が来る。防御でダメージ1/3・文字力+1"
-              : "大技は1/3・通常は半減、文字力+1",
+      bigOnMe ? "大技が来る。防御でダメージ1/3・文字力+2"
+              : "大技は1/3・通常は半減、文字力+2",
       bigOnMe ? "大技！" : "",
       function(){ allyDetail = null; act(u, "defend"); });
     rootBtn(ultReady ? "ready" : "", "ultimate", "奥義",
@@ -6594,34 +6803,68 @@ function render(){
     var grid = document.createElement("div");
     grid.className = "ultgrid";
     var can1 = u.gauge >= 100;
-    var alive = party.filter(function(x){ return x.alive; });
-    var minGauge = alive.length
-      ? Math.min.apply(null, alive.map(function(x){ return x.gauge; })) : 0;
-    var can4 = party.length >= 4 &&
-      party.every(function(x){ return x.alive && x.gauge >= 55; });
-    function ultCard(icon, title, sub, barPct, reason, ready, fn){
+    /* 単独奥義は奥義枠の装備語（威力＝その語+80）。未装備は威力200 */
+    var udef = u.ult ? skillDef(u.ult, u) : null;
+    var upower = udef ? udef.p + 80 : 200;
+    var single = document.createElement("button");
+    single.type = "button";
+    single.className = "ultcard" + (can1 ? " ready" : "");
+    single.innerHTML = '<span class="uiconwrap"><img class="uicon" ' +
+      'src="assets/battle/icons2/ultimate_ivory.png" alt=""></span>' +
+      '<span class="uname">単独奥義</span>' +
+      '<span class="usub">' + esc(u.ult ? u.ult + "・威力" + upower
+        : "未装備・威力200") + "</span>" +
+      '<span class="ubar"><i style="width:' + u.gauge + '%"></i></span>' +
+      '<span class="ureason">' + (can1 ? "使用可能"
+        : "ゲージ不足 " + u.gauge + " / 100") + "</span>";
+    single.setAttribute("aria-label", "単独奥義（" +
+      (u.ult ? u.ult + "・威力" + upower : "未装備・威力200") + "・" +
+      (can1 ? "使用可能" : "ゲージ不足") + "）");
+    single.disabled = !can1 || busy;
+    single.onclick = function(){ allyDetail = null; act(u, "ult1"); };
+    grid.appendChild(single);
+    /* 合体候補を常時表示：語・成分・参加者・威力・あとゲージいくつ。
+       候補が多い時は右列だけスクロールする */
+    var col = document.createElement("div");
+    col.className = "combocol";
+    var cands = combinedCandidates(u);
+    if (!cands.length){
+      var none = document.createElement("div");
+      none.className = "combonone";
+      none.innerHTML = '<span class="uname">合体奥義</span>' +
+        '<span class="usub">候補なし</span>' +
+        '<span class="ureason">発見した三・四字熟語の成分を<br>別々の字霊に装備しよう</span>';
+      col.appendChild(none);
+    }
+    cands.forEach(function(c){
+      var shortage = comboShortage(c);
+      var ready = shortage === 0;
+      var minGauge = Math.min.apply(null, c.units.map(function(x){
+        return x.gauge; }));
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "ultcard" + (ready ? " ready" : "");
-      b.innerHTML = '<span class="uiconwrap"><img class="uicon" src="assets/battle/icons2/' +
-        icon + '_ivory.png" alt=""></span>' +
-        '<span class="uname">' + title + "</span>" +
-        '<span class="usub">' + sub + "</span>" +
-        '<span class="ubar"><i style="width:' + Math.max(0, Math.min(100, barPct)) + '%"></i></span>' +
-        '<span class="ureason">' + reason + "</span>";
-      b.setAttribute("aria-label", title + "（" + sub + "・" + reason + "）");
+      b.className = "combocard" + (ready ? " ready" : "");
+      b.innerHTML =
+        '<span class="cword">' + esc(c.word) + "</span>" +
+        '<span class="cparts">' + c.parts.map(function(p){
+          return esc(p.word); }).join("＋") + "・威力" + c.power + "</span>" +
+        '<span class="cwho">' + c.units.map(function(x){
+          return esc(x.name); }).join("・") + "</span>" +
+        '<span class="ubar"><i style="width:' +
+          Math.max(0, Math.min(100, minGauge / c.cost * 100)) + '%"></i></span>' +
+        '<span class="ureason">' + (ready
+          ? "使用可能（各ゲージ" + c.cost + "）"
+          : "あとゲージ" + shortage + "（各" + c.cost + "必要）") + "</span>";
+      b.setAttribute("aria-label", "合体奥義 " + c.word + "（" +
+        c.parts.map(function(p){ return p.word; }).join("＋") + "・" +
+        c.units.map(function(x){ return x.name; }).join("・") +
+        "・威力" + c.power + "・" +
+        (ready ? "使用可能" : "あとゲージ" + shortage) + "）");
       b.disabled = !ready || busy;
-      b.onclick = fn;
-      grid.appendChild(b);
-    }
-    ultCard("ultimate", "単独奥義", "敵1体・威力200", u.gauge,
-      can1 ? "使用可能" : "ゲージ不足 " + u.gauge + " / 100", can1,
-      function(){ allyDetail = null; act(u, "ult1"); });
-    ultCard("combined_ultimate", "合体奥義", "風林火山・威力520",
-      minGauge / 55 * 100,
-      can4 ? "使用可能" : party.length < 4 ? "仲間が4体そろうと使える"
-        : "全員55必要（最低" + minGauge + "）", can4,
-      function(){ allyDetail = null; act(u, "ult4"); });
+      b.onclick = function(){ allyDetail = null; act(u, "ult4", null, c); };
+      col.appendChild(b);
+    });
+    grid.appendChild(col);
     cz.appendChild(grid);
   }
   if (!activeUnit || over){
@@ -6684,8 +6927,11 @@ function preset(name){
   } else if (name === "combined"){
     e.hp = 400;
     party.forEach(function(u){ u.gauge = 80; });
+    /* 疾風（みみだま）＋迅雷（はねだま）＝疾風迅雷。検収用に発見済み扱い */
+    party[0].skills = ["風花", "花火", "火山", "迅雷"];
+    presetCombo = true;
     rebuildQueue(party[1]);
-    log("検収プリセット：合体奥義使用可能時（全員ゲージ80）");
+    log("検収プリセット：合体奥義使用可能時（疾風＋迅雷＝疾風迅雷・各ゲージ75）");
   } else if (name === "break"){
     e.hp = 380; e.resist = 20; e.posture = e.pmax + e.resist;
     e.brokenUntil = round; e.interrupt = round;
@@ -7878,7 +8124,7 @@ reset();
                 res:st[4], spd:st[5], elem:LINEAGE_ELEM[s.lineage] || "無",
                 img:"assets/spirits/full/" + s.key + ".webp",
                 face:"assets/spirits/face/" + s.key + ".webp",
-                skills:skills};
+                skills:skills, ult:g.ult || null};
       });
     }
   };
@@ -9404,7 +9650,7 @@ window.Tutorial = (function(){
       return [waitStep, foeStep,
         {phase:"戦闘", title:"通常攻撃", mode:"tap",
          target:function(){ return rootBtn("通常攻撃"); },
-         text:"みみだまの番。まずは「通常攻撃」をタップ。<b>文字力</b>を使わない基本の攻撃だよ。"},
+         text:"みみだまの番。まずは「通常攻撃」をタップ。<b>文字力</b>が1増える基本の攻撃だよ。"},
         {phase:"戦闘", title:"熟語技", mode:"tap",
          target:function(){ return rootBtn("熟語技"); },
          text:"みみだまの番。今度は「熟語技」をタップしてみよう。装備した熟語が技になるよ。"},
@@ -9415,13 +9661,13 @@ window.Tutorial = (function(){
          text:"「発動」をタップすると技が出る。もう一度技カードをタップしても発動できるよ。"},
         {phase:"戦闘", title:"防御で待つ", mode:"tap",
          target:function(){ return rootBtn("防御"); },
-         text:"今度は「防御」で待とう。防御は受けるダメージを減らし、文字力が1増えるよ。敵の大技の予告が出たら防御が大事だよ。"}
+         text:"今度は「防御」で待とう。防御は受けるダメージを減らし、文字力が2増えるよ。敵の大技の予告が出たら防御が大事だよ。"}
       ];
     }
     return [waitStep, foeStep,
       {phase:"戦闘", title:"通常攻撃", mode:"tap",
        target:function(){ return rootBtn("通常攻撃"); },
-       text:"まずは「通常攻撃」をタップ。<b>文字力</b>を使わず、連鎖も途切れない基本の攻撃だよ。"},
+       text:"まずは「通常攻撃」をタップ。<b>文字力</b>が1増えて、連鎖も途切れない基本の攻撃だよ。"},
       {phase:"戦闘", title:"熟語技", mode:"tap",
        target:function(){ return rootBtn("熟語技"); },
        text:"次の字霊の番。今度は「熟語技」をタップしてみよう。装備した熟語が技になるよ。"},
@@ -9434,7 +9680,7 @@ window.Tutorial = (function(){
        text:"「発動」をタップすると技が出る。もう一度技カードをタップしても発動できるよ。"},
       {phase:"戦闘", title:"防御で待つ", mode:"tap",
        target:function(){ return rootBtn("防御"); },
-       text:"次の番は「防御」で待とう。防御は受けるダメージを減らし、文字力が1増えるよ。連鎖も途切れないよ。"}
+       text:"次の番は「防御」で待とう。防御は受けるダメージを減らし、文字力が2増えるよ。連鎖も途切れないよ。"}
     ];
   }
 
@@ -9800,7 +10046,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-6";
+  var VERSION = "2026.12.29-7";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
