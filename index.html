@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-37">
+<meta name="app-version" content="2026.12.29-38">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -613,6 +613,11 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-research .tile.sel .rd, #scr-research .tile.sel .stock{color:var(--gold)}
 #scr-research .tile.sel .order{position:absolute;left:3px;bottom:2px;font-size:10px;font-weight:900;color:#9fd0c8}
 #scr-research .tile.no-stock{opacity:.38;filter:grayscale(.7)}
+/* 二字・三字の失敗なし研究（2026-12-29 ユーザー承認）：言葉になる相手だけが
+   光り、言葉にならない字は薄くする。選べるのは光っている字だけ */
+#scr-research .tile.cand{border-color:var(--teal-d);box-shadow:0 0 0 2.5px rgba(83,123,118,.75),0 2px 0 rgba(41,45,48,.35)}
+#scr-research .tile.no-cand{opacity:.45;filter:grayscale(.55)}
+#scr-research .tile.cand .kj{color:#2f5a54}
 #scr-research .tile .conv-badge{
   position:absolute;top:-6px;right:-4px;background:var(--aka);color:#fff;font-size:10px;font-weight:900;
   padding:2px 6px;border-radius:999px;border:1.5px solid var(--ivory);box-shadow:0 1px 3px rgba(0,0,0,.35);z-index:2;
@@ -638,7 +643,27 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-research .close-btn{margin-left:auto;width:38px;height:38px;border:1.5px solid var(--ink);border-radius:50%;
   display:flex;align-items:center;justify-content:center;background:#fbf7ec}
 #scr-research .close-btn img{width:18px;height:18px}
-#scr-research .sheet-tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+#scr-research .sheet-tabs{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}
+/* 四字熟語の逆引き事典（2026-12-29 ユーザー承認）：意味から探す。
+   未発見は意味と読みの一部だけ見せ、漢字は伏字にする */
+#scr-research .dict-tools{display:flex;gap:6px;margin-bottom:8px}
+#scr-research .dict-tools input{flex:1;min-width:0;min-height:42px;padding:6px 10px;font-size:16px;font-weight:700;
+  background:#fbf7ec;color:var(--ink);border:1.5px solid rgba(41,45,48,.65);
+  border-radius:4px 10px 4px 10px;box-shadow:0 2px 0 rgba(41,45,48,.35)}
+#scr-research .dict-tools button{flex:none;min-height:42px;padding:6px 10px;font-size:13px;font-weight:900;
+  background:#fbf7ec;color:#5c564c;border:1.5px solid rgba(41,45,48,.65);
+  border-radius:4px 10px 4px 10px;box-shadow:0 2px 0 rgba(41,45,48,.35)}
+#scr-research .dict-tools button.on{background:var(--ink);color:var(--ivory);border-color:var(--gold)}
+#scr-research .dict-note{font-size:11.5px;font-weight:700;color:#6d6350;line-height:1.55;margin:0 0 8px}
+#scr-research .dict-row{display:flex;gap:10px;align-items:flex-start;padding:9px 2px;border-bottom:1px dashed rgba(41,45,48,.3)}
+#scr-research .dict-word{flex:none;min-width:86px;font-family:"Noto Serif JP",serif;font-size:19px;font-weight:900;letter-spacing:.04em;white-space:nowrap}
+#scr-research .dict-word.masked{color:rgba(41,45,48,.45);letter-spacing:.18em}
+#scr-research .dict-body{flex:1;min-width:0;font-size:13px;line-height:1.55;color:#45403a}
+#scr-research .dict-body .rd{color:var(--teal-d);font-weight:900;font-size:12px}
+#scr-research .dict-body .gr{color:#857a63;font-weight:900;font-size:11px;margin-left:6px;white-space:nowrap}
+#scr-research .dict-tag{flex:none;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;letter-spacing:.06em}
+#scr-research .dict-tag.craft{background:var(--teal-d);color:var(--ivory)}
+#scr-research .dict-tag.found{background:rgba(181,167,140,.35);color:#6d6350}
 #scr-research .sheet-tabs button{
   min-height:44px;padding:6px 8px;display:flex;align-items:center;justify-content:center;gap:7px;
   background:#fbf7ec;border:1.5px solid rgba(41,45,48,.65);border-radius:5px 13px 5px 13px;
@@ -4376,7 +4401,7 @@ body{position:fixed;inset:0;width:100%}
 
   <div class="grid-wrap" id="gridWrap">
     <div class="grid" id="grid"><div class="grid-loading"><p id="loadNote">漢字データを読み込んでいます… 0%</p></div></div>
-    <p class="legend"><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#537b76"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span> <span class="nb">珍しい字ほど</span><span class="nb">研究コストも変換量も大きい。</span> <span class="nb">右上は所持数。</span><span class="nb">外すときは上の枠をタップ。</span> <span class="nb">学年で絞っても、</span><span class="nb">研究判定は全学年の</span><span class="nb">全熟語で行う。</span> <span class="nb">「気配」を付けると</span><span class="nb">回復・支援・妨害の言葉に</span><span class="nb">連なる字へ印が付く。</span> <span class="nb">下の読みは</span><span class="nb">ひらがなが訓読み、</span><span class="nb">カタカナが音読み。</span></p>
+    <p class="legend"><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#537b76"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span> <span class="nb">珍しい字ほど</span><span class="nb">研究コストも変換量も大きい。</span> <span class="nb">右上は所持数。</span><span class="nb">外すときは上の枠をタップ。</span> <span class="nb">学年で絞っても、</span><span class="nb">研究判定は全学年の</span><span class="nb">全熟語で行う。</span> <span class="nb">「気配」を付けると</span><span class="nb">回復・支援・妨害の言葉に</span><span class="nb">連なる字へ印が付く。</span> <span class="nb">下の読みは</span><span class="nb">ひらがなが訓読み、</span><span class="nb">カタカナが音読み。</span> <span class="nb">二字・三字は</span><span class="nb">言葉になる字だけが光り、</span><span class="nb">失敗はない。</span> <span class="nb">四字は発見図鑑の</span><span class="nb">「逆引き事典」で</span><span class="nb">意味から探せる。</span></p>
   </div>
 
 </div>
@@ -4391,6 +4416,7 @@ body{position:fixed;inset:0;width:100%}
     <div class="sheet-tabs" role="tablist" aria-label="発見図鑑と試行記録">
       <button type="button" id="sheetTabCodex" class="on" role="tab" aria-selected="true" aria-controls="sheetBody" data-sheet-tab="codex">発見図鑑<small id="sheetTabCodexCount"></small></button>
       <button type="button" id="sheetTabRecord" role="tab" aria-selected="false" aria-controls="sheetBody" data-sheet-tab="record">試行記録<small id="sheetTabRecordCount"></small></button>
+      <button type="button" id="sheetTabDict" role="tab" aria-selected="false" aria-controls="sheetBody" data-sheet-tab="dict">逆引き事典<small>四字</small></button>
     </div>
     <div id="sheetBody" role="tabpanel" aria-labelledby="sheetTabCodex"></div>
   </div>
@@ -4529,7 +4555,7 @@ body{position:fixed;inset:0;width:100%}
     </div>
     <p class="note">戦闘は Ver.0.6 を土台に数値調整済み（道中の敵1〜2ラウンド、最終フロアの敵3〜5ラウンド）。
       予告は敵の次の行動で、最終フロアの敵は初手から大技。大技は対象が防御しないと大ダメージ（防御で1/3、通常は半減。防御は自分の次の番まで持続）。3手目ごとに章の特殊行動（全体小技・文字力吸収・連鎖封じ・溜め大技）が来る。攻撃対象は敵の性格で決まる。体勢を崩すブレイクで次の敵行動を潰せる（溜めも止まる）。
-      ブレイクは追撃＋被ダメージ1.6倍。連鎖は2連鎖+10／3連鎖+20／4連鎖+40の追加ダメージで、通常攻撃・防御・回復では途切れないが、ラウンド終了時に1段階減衰する（3→2→消滅）。
+      ブレイクは追撃＋被ダメージ1.6倍。連鎖は2連鎖+10／3連鎖+20／4連鎖+40の追加ダメージで、通常攻撃・防御・回復では途切れないが、ラウンド終了時に1段階減衰する（3→2→消滅）。初期技（未発見の初期装備二字熟語）の連鎖ボーナスは半分（倍率の超過分と固定追加を半分に）。単漢字技は対象外。
       熟語技はタップで選択、もう一度タップ（または「発動」）で実行。
       文字力コストは技で固定し、相性（○+10%・◎+15%）は威力だけを上げる。
       初期装備の二字熟語は研究で発見するまで初期技として威力70%。
@@ -6611,6 +6637,51 @@ function partnerHint(sel){
           typeCounts:typeCounts};
 }
 function partnerCount(sel){ return partnerHint(sel).count; }
+/* ===== 二字・三字は失敗なし（2026-12-29 ユーザー承認） =====
+   漢字の海から外れを引く怖さで研究のやる気が削がれる層がいるため、
+   二字・三字は「1字選んだら、相手として言葉になる字だけが光り、
+   言葉にならない組み合わせは選べない」形にする。難しさは
+   「外れる恐怖」から「どの言葉を作るか・どの漢字を残すか」へ移る。
+   完成した組み合わせは必ず実在の語で、研究は発見（成功）か
+   「発見済み」の表示だけになり、消費は発見の時だけ起きる。
+   四字は従来どおり自由選択・失敗あり（逆引き事典がヒントになる）。
+   候補の条件：選択中の字と合致し、全ての構成漢字を必要枚数ぶん
+   所持している語が1つでもある字。発見済みの語も候補に含める
+   （完成させると「発見済み」と分かる表示になるため）。
+   所持・発見・選択が変わるたびに数え直す（キャッシュキーで判定） */
+var candCache = {key:"", set:null, words:0, discWords:0};
+function validNextChars(){
+  if(!state.ready || state.mode !== "research" || state.len > 3) return null;
+  var sel = curSel();
+  var emptyPos = sel.indexOf(null);
+  if(emptyPos < 0) return null;
+  var h = state.len * 1000003 + state.discoveredList.length;
+  for(var i = 0; i < KANJI.length; i++)
+    h = (h * 31 + (state.stock[KANJI[i].ch] || 0)) >>> 0;
+  var key = state.len + "|" + sel.join(",") + "|" + state.discoveredList.length + "|" + h;
+  if(candCache.key === key) return candCache.set;
+  var set = new Set(), words = 0, discWords = 0;
+  for(var w = 0; w < WORDS.length; w++){
+    var nw = NORMS[w];
+    if(nw.length !== state.len) continue;
+    var match = true;
+    for(var p = 0; p < nw.length; p++){
+      if(sel[p] && nw.charAt(p) !== sel[p]){ match = false; break; }
+    }
+    if(!match) continue;
+    var counts = {}, ok = true;
+    for(var q = 0; q < nw.length; q++){
+      var c = nw.charAt(q);
+      counts[c] = (counts[c] || 0) + 1;
+      if((state.stock[c] || 0) < counts[c]){ ok = false; break; }
+    }
+    if(!ok) continue;
+    if(state.discovered[w]) discWords++; else words++;
+    set.add(nw.charAt(emptyPos));
+  }
+  candCache = {key:key, set:set, words:words, discWords:discWords};
+  return set;
+}
 function renderSlots(glowSide){
   var sel = curSel(), html = "";
   for(var i=0;i<state.len;i++){
@@ -6642,21 +6713,36 @@ function renderSlots(glowSide){
     els.detail.innerHTML = picked.map(function(c){
       return "<b>" + c + "</b>（" + gradeShort(K[c].grade) + "・" + esc(fullRead(K[c])) + "）" + esc(K[c].mean);
     }).join('<span class="sep">＋</span>') +
-      "　漢字は成功・失敗とも消費。" +
-      (state.discoveredList.length >= 1 && state.discoveredList.length < 10
-        ? "失敗で字片半分返却（発見10語まで）。" : "");
+      (state.len <= 3
+        ? (discoveredForKey(pairKey())
+            ? "　この組み合わせは発見済み。消費なし。"
+            : "　言葉になる組み合わせ。漢字は発見で消費。")
+        : "　漢字は成功・失敗とも消費。" +
+          (state.discoveredList.length >= 1 && state.discoveredList.length < 10
+            ? "失敗で字片半分返却（発見10語まで）。" : ""));
   }else if(picked.length){
     var partnerText = "";
     if(picked.length < state.len){
-      var hint = partnerHint(curSel());
-      partnerText = hint.count > 0
-        ? "所持漢字の中に、相手になる字が" + hint.count + "字ある。"
-        : "所持漢字の中に、相手になる字はまだない。冒険で漢字を集めよう。";
-      if(hint.types.length && window.SkillForge){
-        partnerText += hint.types.map(function(t){
-          return window.SkillForge.TYPE_LABEL[t] + "系の相手が" +
-            hint.typeCounts[t] + "字";
-        }).join("、") + "いる。";
+      if(state.len <= 3){
+        /* 失敗なし設計：光っている字の数と、作れる未発見語の数を出す */
+        var candNow = validNextChars();
+        partnerText = candNow && candNow.size
+          ? "光っている" + candNow.size + "字が言葉になる相手。" +
+            (candCache.words > 0
+              ? "このまま進めて作れる未発見の言葉は" + candCache.words + "語。"
+              : "この先は発見済みの言葉だけが残っている。")
+          : "今の選択で作れる言葉はない。字を外して選び直そう。";
+      }else{
+        var hint = partnerHint(curSel());
+        partnerText = hint.count > 0
+          ? "所持漢字の中に、相手になる字が" + hint.count + "字ある。"
+          : "所持漢字の中に、相手になる字はまだない。冒険で漢字を集めよう。";
+        if(hint.types.length && window.SkillForge){
+          partnerText += hint.types.map(function(t){
+            return window.SkillForge.TYPE_LABEL[t] + "系の相手が" +
+              hint.typeCounts[t] + "字";
+          }).join("、") + "いる。";
+        }
       }
     }
     els.detail.innerHTML = picked.map(function(c){
@@ -6704,6 +6790,10 @@ function renderAction(){
   }else if(state.tried[key]){
     els.costAfter.innerHTML = "消費なし";
     btn.disabled = true; els.researchLabel.textContent = "試行済み";
+  }else if(state.len <= 3 && !MATCH.has(key)){
+    /* 入れ替えで言葉にならない並びになった二字・三字は研究できない */
+    els.costAfter.innerHTML = "消費なし";
+    btn.disabled = true; els.researchLabel.textContent = "言葉にならない";
   }else if(state.material < cost){
     els.costPlate.classList.add("short");
     els.costAfter.innerHTML = ""; /* 不足分は示さない。ボタン「字片不足」だけ */
@@ -6717,6 +6807,14 @@ function renderAction(){
    選択や所持数の変化では関係するタイルだけを更新する */
 function tileAria(k){
   var label = k.ch + " " + fullRead(k) + " 所持" + state.stock[k.ch];
+  if(state.mode === "research" && state.len <= 3 &&
+     state.stock[k.ch] > 0 && curSel().indexOf(k.ch) < 0){
+    var candSet = validNextChars();
+    if(candSet)
+      label += candSet.has(k.ch)
+        ? " 言葉になる組み合わせがある"
+        : " 今の選択では言葉にならない";
+  }
   if(state.aura && state.mode === "research"){
     var types = auraChars().get(k.ch);
     if(types && types.size)
@@ -6754,6 +6852,12 @@ function tileClass(k){
   if(curSel().indexOf(k.ch) >= 0) cls += " sel";
   if(state.stock[k.ch] <= 0) cls += " no-stock";
   if(state.mode === "convert" && state.stock[k.ch] >= 2) cls += " conv-ok";
+  /* 二字・三字：言葉になる字だけ光らせ、ならない字は薄くする */
+  if(state.mode === "research" && state.len <= 3 &&
+     state.stock[k.ch] > 0 && curSel().indexOf(k.ch) < 0){
+    var cand = validNextChars();
+    if(cand) cls += cand.has(k.ch) ? " cand" : " no-cand";
+  }
   return cls;
 }
 function updateTile(ch){
@@ -6835,7 +6939,10 @@ function renderGrid(force){
   }
   var key = [state.grade, state.mode, state.query, state.sort,
              state.ownedOnly ? 1 : 0,
-             state.aura && state.mode === "research" ? "a" + state.len : ""]
+             state.aura && state.mode === "research" ? "a" + state.len : "",
+             /* 二字・三字の候補の光は選択で変わるので、選択もキーに入れる */
+             state.mode === "research" && state.len <= 3
+               ? "c" + state.len + ":" + curSel().join(",") : ""]
              .join("|");
   /* 所持数が変わると並び・絞り込みが変わるので、その時は組み直す。
      ただし変換モードでは並びを固定する：連打中にタイルが移動すると
@@ -6925,12 +7032,24 @@ function onTile(ch){
         "しかない。研究では選んだ漢字を消費するので、枚数分だけ選べる。", true);
       return;
     }
+    /* 二字・三字は言葉になる字だけ選べる（失敗なし）。光っていない字は
+       今の選択と所持漢字では言葉にならないので、選ばせず理由を伝える */
+    if(state.len <= 3){
+      var cand = validNextChars();
+      if(cand && !cand.has(ch)){
+        setMessage(sel.some(function(c){ return !!c; })
+          ? "「" + ch + "」では言葉にならない。光っている字が、言葉になる相手だ。"
+          : "「" + ch + "」から始まる言葉は、今の所持漢字では作れない。光っている字から選ぼう。", true);
+        return;
+      }
+    }
     sel[pos] = ch;
     if(selFull()){
       var key = pairKey();
       if(!selStockEnough()) setMessage("漢字が足りない。研究で消費した字は戻らない。", true);
       else if(discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
       else if(state.tried[key]) setMessage("「" + key + "」は試行済みで、言葉にならなかった。", true);
+      else if(state.len <= 3) setMessage("「" + key + "」は言葉になる組み合わせだ。研究すると漢字と字片を消費して発見できる。");
       else setMessage("「" + key + "」で研究する？　漢字と字片は成功しても失敗しても戻らない。");
     }else{
       var rest = sel.filter(function(c){ return !c; }).length;
@@ -6973,7 +7092,9 @@ function setMode(mode){
     state.selByLen = {2:[null,null], 3:[null,null,null], 4:[null,null,null,null]};
     setMessage("変換モード。珍しい字ほど字片を多く得られる。研究に使う字まで変換しないよう考えよう。");
   }else{
-    setMessage(state.len + "字を選んで、言葉になるか考えよう。失敗しても漢字と字片は戻らない。");
+    setMessage(state.len <= 3
+      ? "研究モード。二字・三字は光っている字だけが言葉になる相手だ。"
+      : state.len + "字を選んで、言葉になるか考えよう。失敗しても漢字と字片は戻らない。");
   }
   renderAll();
 }
@@ -7097,6 +7218,8 @@ function doResearch(){
   if(!state.ready || !selFull() || state.busy) return;
   if(discoveredForKey(key) || state.tried[key] || state.material < cost) return;
   if(!selStockEnough(sel)) return;
+  /* 二字・三字は言葉にならない組み合わせでは絶対に研究しない（消費しない） */
+  if(state.len <= 3 && !MATCH.has(key)) return;
   /* 判定と失敗ヒントは消費前の所持で決める（消費で手がかりが変わらないよう） */
   var indices = MATCH.get(key);
   var failHintText = indices ? null : failHint(sel);
@@ -7414,20 +7537,129 @@ $("discClose").addEventListener("click", function(){
   renderAll();
 });
 
+/* ===== 四字熟語の逆引き事典（2026-12-29 ユーザー承認） =====
+   四字は従来どおり自由選択・失敗ありの設計を維持し、その代わりに
+   意味から逆引きできる事典を付ける。未発見の語は意味と読みの一部
+   だけを見せ、漢字そのものは伏字にする。意味から漢字を想像して
+   選ぶことが学習になる。発見済みは語・読みをそのまま出す */
+var dictQuery = "", dictCraftOnly = false;
+function dictReadHint(read){
+  var r = String(read || "");
+  var n = Math.max(2, Math.ceil(r.length / 2));
+  return r.slice(0, n) + "…";
+}
+function dictCraftable(i){
+  var counts = {}, nw = NORMS[i];
+  for(var q = 0; q < nw.length; q++){
+    var c = nw.charAt(q);
+    counts[c] = (counts[c] || 0) + 1;
+    if((state.stock[c] || 0) < counts[c]) return false;
+  }
+  return true;
+}
+function dictEntries(){
+  var q = normSearch(dictQuery), raw = dictQuery.trim();
+  var list = [];
+  for(var w = 0; w < WORDS.length; w++){
+    if(NORMS[w].length !== 4) continue;
+    var craft = dictCraftable(w);
+    if(dictCraftOnly && !craft) continue;
+    if(q){
+      var hit = normSearch(MEANS[w]).indexOf(q) >= 0 ||
+        normSearch(READS[w]).indexOf(q) >= 0 ||
+        (state.discovered[w] && raw && WORDS[w].indexOf(raw) >= 0);
+      if(!hit) continue;
+    }
+    list.push({i:w, craft:craft});
+  }
+  list.sort(function(a, b){
+    return (b.craft - a.craft) || (GRADES[a.i] - GRADES[b.i]) ||
+      (READS[a.i] < READS[b.i] ? -1 : READS[a.i] > READS[b.i] ? 1 : 0);
+  });
+  return list;
+}
+function renderDictList(){
+  var el = $("dictList");
+  if(!el) return;
+  var list = dictEntries();
+  $("sheetCount").textContent = "四字 " + list.length + "語";
+  var LIMIT = 80;
+  if(!list.length){
+    el.innerHTML = '<p class="empty-note">' +
+      (dictCraftOnly
+        ? "今の所持漢字で作れる四字熟語が見つからない。冒険で漢字を集めよう。"
+        : "その意味・読みの四字熟語は見つからない。ことばを変えて探してみよう。") +
+      "</p>";
+    return;
+  }
+  el.innerHTML = list.slice(0, LIMIT).map(function(e){
+    var i = e.i, found = !!state.discovered[i];
+    return '<div class="dict-row">' +
+      (found
+        ? '<div class="dict-word">' + WORDS[i] + "</div>"
+        : '<div class="dict-word masked" aria-label="未発見の四字熟語">？？？？</div>') +
+      '<div class="dict-body"><span class="rd">' +
+        (found ? esc(READS[i]) : esc(dictReadHint(READS[i]))) + "</span>" +
+        '<span class="gr">' + gradeShort(GRADES[i]) + "</span><br>" +
+        esc(MEANS[i]) + "</div>" +
+      (found
+        ? '<span class="dict-tag found">発見済み</span>'
+        : e.craft ? '<span class="dict-tag craft">作れる</span>' : "") +
+      "</div>";
+  }).join("") +
+    (list.length > LIMIT
+      ? '<p class="dict-note">多いので先頭' + LIMIT + "語だけ表示している（全" +
+        list.length + "語）。意味や読みで絞り込むと探しやすい。</p>"
+      : "");
+}
+function renderDictSheet(body){
+  $("sheetIcon").src = "assets/inline/ea638cff7c.png";
+  $("sheetTitle").textContent = "逆引き事典";
+  body.innerHTML =
+    '<div class="dict-tools">' +
+      '<input type="search" id="dictSearch" placeholder="意味・読みで探す" ' +
+        'aria-label="四字熟語を意味や読みで探す" autocomplete="off">' +
+      '<button type="button" id="dictCraftBtn" aria-pressed="' +
+        (dictCraftOnly ? "true" : "false") + '"' +
+        (dictCraftOnly ? ' class="on"' : "") + ">作れる語だけ</button>" +
+    "</div>" +
+    '<p class="dict-note">意味から四字熟語を探す事典。未発見の語は漢字を' +
+      "伏せてあり、読みは最初の部分だけがヒント。意味から漢字を想像して、" +
+      "研究の四字で選んで試そう。「作れる」は今の所持漢字で作れる語。</p>" +
+    '<div id="dictList"></div>';
+  var input = $("dictSearch");
+  input.value = dictQuery;
+  input.addEventListener("input", function(){
+    dictQuery = this.value;
+    renderDictList();
+  });
+  $("dictCraftBtn").addEventListener("click", function(){
+    dictCraftOnly = !dictCraftOnly;
+    this.classList.toggle("on", dictCraftOnly);
+    this.setAttribute("aria-pressed", dictCraftOnly ? "true" : "false");
+    renderDictList();
+  });
+  renderDictList();
+}
 function renderSheet(kind){
   var body = $("sheetBody");
   var foundTotal = state.discoveredList.length;
   $("sheetTabCodexCount").textContent = foundTotal + "語";
   $("sheetTabRecordCount").textContent = state.records.length + "回";
-  ["codex","record"].forEach(function(k){
-    var tab = $(k === "codex" ? "sheetTabCodex" : "sheetTabRecord");
+  ["codex","record","dict"].forEach(function(k){
+    var tab = $({codex:"sheetTabCodex", record:"sheetTabRecord",
+                 dict:"sheetTabDict"}[k]);
     var on = k === kind;
     tab.classList.toggle("on", on);
     tab.setAttribute("aria-selected", on ? "true" : "false");
   });
-  body.setAttribute("aria-labelledby", kind === "record" ? "sheetTabRecord" : "sheetTabCodex");
+  body.setAttribute("aria-labelledby",
+    kind === "record" ? "sheetTabRecord"
+    : kind === "dict" ? "sheetTabDict" : "sheetTabCodex");
   body.scrollTop = 0;
-  if(kind === "record"){
+  if(kind === "dict"){
+    renderDictSheet(body);
+  }else if(kind === "record"){
     $("sheetIcon").src = "assets/inline/3ad80580f6.png";
     $("sheetTitle").textContent = "試行記録";
     $("sheetCount").textContent = state.records.length + "回";
@@ -7635,6 +7867,7 @@ els.slots.addEventListener("click", function(e){
     if(!selStockEnough()) setMessage("漢字が足りない。研究で消費した字は戻らない。", true);
     else if(discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
     else if(state.tried[key]) setMessage("「" + key + "」は試行済みで、言葉にならなかった。", true);
+    else if(state.len <= 3 && !MATCH.has(key)) setMessage("順序を入れ替えた。「" + key + "」は言葉にならないので研究できない。", true);
     else setMessage("順序を入れ替えた。「" + key + "」で研究する？");
     renderAll();
     return;
@@ -7667,8 +7900,13 @@ els.lenTabs.addEventListener("click", function(e){
     if(selFull() && !selStockEnough()) setMessage("漢字が足りない。研究で消費した字は戻らない。", true);
     else if(selFull() && discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
     else if(selFull() && state.tried[key]) setMessage("「" + key + "」は試行済みで、言葉にならなかった。", true);
-    else if(selFull()) setMessage("「" + key + "」で研究する？　漢字と字片は成功しても失敗しても戻らない。");
-    else setMessage(len + "字を選んで、言葉になるか考えよう。失敗しても漢字と字片は戻らない。");
+    else if(selFull() && len <= 3 && !MATCH.has(key)) setMessage("「" + key + "」は言葉にならないので研究できない。字を選び直そう。", true);
+    else if(selFull()) setMessage(len <= 3
+      ? "「" + key + "」は言葉になる組み合わせだ。研究すると漢字と字片を消費して発見できる。"
+      : "「" + key + "」で研究する？　漢字と字片は成功しても失敗しても戻らない。");
+    else setMessage(len <= 3
+      ? len + "字を選ぼう。光っている字が言葉になる相手だ。"
+      : len + "字を選んで、言葉になるか考えよう。失敗しても漢字と字片は戻らない。");
   }
   renderAll();
 });
@@ -8258,7 +8496,26 @@ function postureHit(e, amt, unit){
    4連鎖の体勢・文字力・ゲージ報酬は維持し、価値の中心を
    火力からブレイクと資源へ移す（2026-12-29 調整） */
 var CHAIN_BONUS = {2:{mul:1.2, flat:10}, 3:{mul:1.45, flat:20}, 4:{mul:1.8, flat:40}};
+/* 初期技（研究で未発見の初期装備二字熟語）の連鎖ボーナスは半分にする。
+   倍率は超過分を半分に（×1.2→×1.1／×1.45→×1.225／×1.8→×1.4）、
+   固定追加は半分（10→5／20→10／40→20）。連鎖そのものは成立し、
+   ゲージ・文字力・体勢などの連鎖報酬は半分にしない（楽しさは残す）。
+   研究で発見した技は本来の伸びになるので、発見の価値が上がる
+   （2026-12-29 ユーザー承認）。
+   単漢字技（爪・角）は対象外：初期技の定義（未発見の初期装備二字熟語）に
+   含まれず、威力60・文字力1の基礎技で研究では発見して伸ばす対象でもない。
+   ここを半分にすると序盤の小学生がさらに苦しくなるだけなので外した */
+function chainBonusFor(count, initial){
+  var cb = CHAIN_BONUS[count] || {mul:1, flat:0};
+  if (!initial) return {mul:cb.mul, flat:cb.flat};
+  return {mul:1 + (cb.mul - 1) / 2, flat:Math.floor(cb.flat / 2)};
+}
 function chainUpdate(unit, skillName){
+  var skillInitial = false;
+  try {
+    var sdef = skillDef(skillName, unit);
+    skillInitial = !!(sdef && sdef.initial);
+  } catch (e) { skillInitial = false; }
   var head = skillName[0], tail = skillName[skillName.length-1];
   if (round <= chainSealUntil){
     /* 連鎖封じ中は熟語技で連鎖が進まず、組み直しになる。
@@ -8274,7 +8531,9 @@ function chainUpdate(unit, skillName){
     if(window.GameAudio) window.GameAudio.se("chain", {delay:.12, rate:.9 + chain.count * .08});
     if (chain.kinds.indexOf(head) < 0) chain.kinds.push(head);
     fx = fx || {}; fx.chainFlash = true;
-    var cb = CHAIN_BONUS[chain.count] || {mul:1, flat:0};
+    var cb = chainBonusFor(chain.count, skillInitial);
+    if (skillInitial)
+      log("初期技の連鎖ボーナスは半分（研究で発見すると本来の伸びになる）");
     var bonus = 0;
     if (chain.count === 2){
       unit.gauge = Math.min(100, unit.gauge+10);
@@ -9094,8 +9353,9 @@ function render(){
          読み上げ用ラベルには詳細を残す */
       var sub = window.SkillForge.label(s) +
         (s.affinity === 2 ? " ◎相性" : s.affinity === 1 ? " ○相性" : "");
-      var flat = chainable && CHAIN_BONUS[chain.count + 1]
-        ? CHAIN_BONUS[chain.count + 1].flat : 0;
+      /* 初期技は連鎖ボーナス半分なので、バッジの数字も技ごとに半分で出す */
+      var flat = chainable
+        ? chainBonusFor(chain.count + 1, !!s.initial).flat : 0;
       /* 回復は連鎖が進まないのでバッジなし。支援は進むが追加ダメージはない */
       var chainBadge = !chainable || s.type === "heal" ? ""
         : s.type === "support" ? "連鎖" : "連鎖 +" + flat;
@@ -9367,7 +9627,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-37";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-38";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -13350,7 +13610,7 @@ window.Tutorial = (function(){
          }
        },
        text:function(){
-         return "下の漢字から2字選んで研究するよ。成功しても失敗しても字片と漢字を使うので、意味のつながりを考えて選ぼう。<br>今回は「<b>" +
+         return "下の漢字から2字選んで研究するよ。二字・三字は言葉になる組み合わせだけ選べるから失敗はないよ。発見すると字片と漢字を使うので、意味のつながりを考えて選ぼう。<br>今回は「<b>" +
            state.word.charAt(0) + "</b>」と「<b>" + state.word.charAt(1) + "</b>」で試してみよう。" +
            (state.researchGrant
              ? "<br>研究用に<b>字片+" + state.researchGrant + "</b>をもらったよ。"
@@ -13673,7 +13933,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-37";
+  var VERSION = "2026.12.29-38";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
