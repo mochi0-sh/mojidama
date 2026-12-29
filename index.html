@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-35">
+<meta name="app-version" content="2026.12.29-36">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1230,13 +1230,13 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-battle .cmdgrid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #scr-battle .rootbtn{position:relative;min-width:0;display:flex;align-items:center;gap:11px;
     padding:0 14px;text-align:left;color:var(--ink);
-    background:url(assets/inline/efd4faeb52.png) center/100% 100% no-repeat}
-#scr-battle .rootbtn.primary{background-image:url(assets/inline/e72a90baaf.png)}
-#scr-battle .rootbtn.primary.chainable{background-image:url(assets/inline/a2b96129d4.png)}
+    background:url(assets/inline/efd4faeb52-noline.png) center/100% 100% no-repeat}
+#scr-battle .rootbtn.primary{background-image:url(assets/inline/e72a90baaf-noline.png)}
+#scr-battle .rootbtn.primary.chainable{background-image:url(assets/inline/a2b96129d4-noline.png)}
 #scr-battle .rootbtn.ready{filter:drop-shadow(0 0 7px rgba(209,168,74,.95))}
 #scr-battle .rootbtn.danger{filter:drop-shadow(0 0 8px rgba(216,79,56,.95))}
-#scr-battle .rootbtn:active:not(:disabled){background-image:url(assets/inline/6bed4181b3.png)}
-#scr-battle .rootbtn:disabled{background-image:url(assets/inline/1ca3833f26.png);color:#5c5c5c}
+#scr-battle .rootbtn:active:not(:disabled){background-image:url(assets/inline/6bed4181b3-noline.png)}
+#scr-battle .rootbtn:disabled{background-image:url(assets/inline/1ca3833f26-noline.png);color:#5c5c5c}
 #scr-battle .rootbtn .riconwrap{flex:none;width:41px;height:41px;border-radius:50%;
     background:rgba(35,38,36,.90);box-shadow:inset 0 0 0 1.5px rgba(209,168,74,.55);
     display:flex;align-items:center;justify-content:center}
@@ -1249,14 +1249,14 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     border-radius:999px;padding:2px 8px;letter-spacing:.08em;white-space:nowrap;
     box-shadow:0 2px 6px rgba(0,0,0,.35)}
 #scr-battle .skillcard{position:relative;min-width:0;color:var(--ink);
-    background:url(assets/inline/efd4faeb52.png) center/100% 100% no-repeat;
+    background:url(assets/inline/efd4faeb52-noline.png) center/100% 100% no-repeat;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
     padding:4px 40px 4px 14px}
-#scr-battle .skillcard.chainable{background-image:url(assets/inline/a2b96129d4.png)}
-#scr-battle .skillcard.selected{background-image:url(assets/inline/e72a90baaf.png)}
-#scr-battle .skillcard.chainable.selected{background-image:url(assets/inline/456ee2dfea.png)}
-#scr-battle .skillcard:disabled{background-image:url(assets/inline/1ca3833f26.png)}
-#scr-battle .skillcard:active:not(:disabled){background-image:url(assets/inline/6bed4181b3.png)}
+#scr-battle .skillcard.chainable{background-image:url(assets/inline/a2b96129d4-noline.png)}
+#scr-battle .skillcard.selected{background-image:url(assets/inline/e72a90baaf-noline.png)}
+#scr-battle .skillcard.chainable.selected{background-image:url(assets/inline/456ee2dfea-noline.png)}
+#scr-battle .skillcard:disabled{background-image:url(assets/inline/1ca3833f26-noline.png)}
+#scr-battle .skillcard:active:not(:disabled){background-image:url(assets/inline/6bed4181b3-noline.png)}
 #scr-battle .skillcard .kname{font-family:var(--serif);font-weight:900;font-size:25px;
     letter-spacing:.12em;line-height:1.1;white-space:nowrap}
 #scr-battle .skillcard .kname .hit{color:#b5432e;text-decoration:underline;text-underline-offset:3px}
@@ -1342,8 +1342,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-battle .sheet h3{font-size:12px;color:#6b6455;letter-spacing:.15em;margin-bottom:6px}
 #scr-battle .preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 #scr-battle .preset-grid button{height:44px;color:var(--ink);font-size:12.5px;font-weight:700;
-    background:url(assets/inline/efd4faeb52.png) center/100% 100% no-repeat;padding:0 2px}
-#scr-battle .preset-grid button:active{background-image:url(assets/inline/6bed4181b3.png)}
+    background:url(assets/inline/efd4faeb52-noline.png) center/100% 100% no-repeat;padding:0 2px}
+#scr-battle .preset-grid button:active{background-image:url(assets/inline/6bed4181b3-noline.png)}
 #scr-battle .verify{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #scr-battle .verify label{font-size:12px;color:#6b6455;display:flex;flex-direction:column;gap:4px}
 #scr-battle .verify select, #scr-battle .verify button{min-height:44px;border-radius:8px;border:1.5px solid #8a8271;
@@ -3068,52 +3068,52 @@ body{position:fixed;inset:0;width:100%}
    フレーム画像（assets/inline/skill/）を使い、生成りの地と筆致は元のまま。
    選択中は従来の朱フレーム、無効は従来の灰フレームを優先する。 */
 #scr-battle .skillcard{box-shadow:none}
-#scr-battle .skillcard.el-炎{--ec:#a83a26;background-image:url(assets/inline/skill/fire.webp)}
-#scr-battle .skillcard.el-炎.chainable{background-image:url(assets/inline/skill/fire-chain.webp)}
-#scr-battle .skillcard.el-炎:active:not(:disabled){background-image:url(assets/inline/skill/fire-active.webp)}
-#scr-battle .skillcard.el-雷{--ec:#b07d08;background-image:url(assets/inline/skill/thunder.webp)}
-#scr-battle .skillcard.el-雷.chainable{background-image:url(assets/inline/skill/thunder-chain.webp)}
-#scr-battle .skillcard.el-雷:active:not(:disabled){background-image:url(assets/inline/skill/thunder-active.webp)}
-#scr-battle .skillcard.el-氷{--ec:#3f7196;background-image:url(assets/inline/skill/ice.webp)}
-#scr-battle .skillcard.el-氷.chainable{background-image:url(assets/inline/skill/ice-chain.webp)}
-#scr-battle .skillcard.el-氷:active:not(:disabled){background-image:url(assets/inline/skill/ice-active.webp)}
-#scr-battle .skillcard.el-風{--ec:#22776c;background-image:url(assets/inline/skill/wind.webp)}
-#scr-battle .skillcard.el-風.chainable{background-image:url(assets/inline/skill/wind-chain.webp)}
-#scr-battle .skillcard.el-風:active:not(:disabled){background-image:url(assets/inline/skill/wind-active.webp)}
-#scr-battle .skillcard.el-木{--ec:#3f7031;background-image:url(assets/inline/skill/wood.webp)}
-#scr-battle .skillcard.el-木.chainable{background-image:url(assets/inline/skill/wood-chain.webp)}
-#scr-battle .skillcard.el-木:active:not(:disabled){background-image:url(assets/inline/skill/wood-active.webp)}
-#scr-battle .skillcard.el-草{--ec:#55803c;background-image:url(assets/inline/skill/grass.webp)}
-#scr-battle .skillcard.el-草.chainable{background-image:url(assets/inline/skill/grass-chain.webp)}
-#scr-battle .skillcard.el-草:active:not(:disabled){background-image:url(assets/inline/skill/grass-active.webp)}
-#scr-battle .skillcard.el-水{--ec:#245f8f;background-image:url(assets/inline/skill/water.webp)}
-#scr-battle .skillcard.el-水.chainable{background-image:url(assets/inline/skill/water-chain.webp)}
-#scr-battle .skillcard.el-水:active:not(:disabled){background-image:url(assets/inline/skill/water-active.webp)}
-#scr-battle .skillcard.el-地{--ec:#7c5226;background-image:url(assets/inline/skill/earth.webp)}
-#scr-battle .skillcard.el-地.chainable{background-image:url(assets/inline/skill/earth-chain.webp)}
-#scr-battle .skillcard.el-地:active:not(:disabled){background-image:url(assets/inline/skill/earth-active.webp)}
-#scr-battle .skillcard.el-金{--ec:#8f6f22;background-image:url(assets/inline/skill/gold.webp)}
-#scr-battle .skillcard.el-金.chainable{background-image:url(assets/inline/skill/gold-chain.webp)}
-#scr-battle .skillcard.el-金:active:not(:disabled){background-image:url(assets/inline/skill/gold-active.webp)}
-#scr-battle .skillcard.el-光{--ec:#a37f2c;background-image:url(assets/inline/skill/light.webp)}
-#scr-battle .skillcard.el-光.chainable{background-image:url(assets/inline/skill/light-chain.webp)}
-#scr-battle .skillcard.el-光:active:not(:disabled){background-image:url(assets/inline/skill/light-active.webp)}
-#scr-battle .skillcard.el-闇{--ec:#4e3f6e;background-image:url(assets/inline/skill/dark.webp)}
-#scr-battle .skillcard.el-闇.chainable{background-image:url(assets/inline/skill/dark-chain.webp)}
-#scr-battle .skillcard.el-闇:active:not(:disabled){background-image:url(assets/inline/skill/dark-active.webp)}
-#scr-battle .skillcard.el-毒{--ec:#6e3262;background-image:url(assets/inline/skill/poison.webp)}
-#scr-battle .skillcard.el-毒.chainable{background-image:url(assets/inline/skill/poison-chain.webp)}
-#scr-battle .skillcard.el-毒:active:not(:disabled){background-image:url(assets/inline/skill/poison-active.webp)}
-#scr-battle .skillcard.el-無{--ec:#3a3a38;background-image:url(assets/inline/skill/none.webp)}
-#scr-battle .skillcard.el-無.chainable{background-image:url(assets/inline/skill/none-chain.webp)}
-#scr-battle .skillcard.el-無:active:not(:disabled){background-image:url(assets/inline/skill/none-active.webp)}
+#scr-battle .skillcard.el-炎{--ec:#a83a26;background-image:url(assets/inline/skill/fire-noline.webp)}
+#scr-battle .skillcard.el-炎.chainable{background-image:url(assets/inline/skill/fire-chain-noline.webp)}
+#scr-battle .skillcard.el-炎:active:not(:disabled){background-image:url(assets/inline/skill/fire-active-noline.webp)}
+#scr-battle .skillcard.el-雷{--ec:#b07d08;background-image:url(assets/inline/skill/thunder-noline.webp)}
+#scr-battle .skillcard.el-雷.chainable{background-image:url(assets/inline/skill/thunder-chain-noline.webp)}
+#scr-battle .skillcard.el-雷:active:not(:disabled){background-image:url(assets/inline/skill/thunder-active-noline.webp)}
+#scr-battle .skillcard.el-氷{--ec:#3f7196;background-image:url(assets/inline/skill/ice-noline.webp)}
+#scr-battle .skillcard.el-氷.chainable{background-image:url(assets/inline/skill/ice-chain-noline.webp)}
+#scr-battle .skillcard.el-氷:active:not(:disabled){background-image:url(assets/inline/skill/ice-active-noline.webp)}
+#scr-battle .skillcard.el-風{--ec:#22776c;background-image:url(assets/inline/skill/wind-noline.webp)}
+#scr-battle .skillcard.el-風.chainable{background-image:url(assets/inline/skill/wind-chain-noline.webp)}
+#scr-battle .skillcard.el-風:active:not(:disabled){background-image:url(assets/inline/skill/wind-active-noline.webp)}
+#scr-battle .skillcard.el-木{--ec:#3f7031;background-image:url(assets/inline/skill/wood-noline.webp)}
+#scr-battle .skillcard.el-木.chainable{background-image:url(assets/inline/skill/wood-chain-noline.webp)}
+#scr-battle .skillcard.el-木:active:not(:disabled){background-image:url(assets/inline/skill/wood-active-noline.webp)}
+#scr-battle .skillcard.el-草{--ec:#55803c;background-image:url(assets/inline/skill/grass-noline.webp)}
+#scr-battle .skillcard.el-草.chainable{background-image:url(assets/inline/skill/grass-chain-noline.webp)}
+#scr-battle .skillcard.el-草:active:not(:disabled){background-image:url(assets/inline/skill/grass-active-noline.webp)}
+#scr-battle .skillcard.el-水{--ec:#245f8f;background-image:url(assets/inline/skill/water-noline.webp)}
+#scr-battle .skillcard.el-水.chainable{background-image:url(assets/inline/skill/water-chain-noline.webp)}
+#scr-battle .skillcard.el-水:active:not(:disabled){background-image:url(assets/inline/skill/water-active-noline.webp)}
+#scr-battle .skillcard.el-地{--ec:#7c5226;background-image:url(assets/inline/skill/earth-noline.webp)}
+#scr-battle .skillcard.el-地.chainable{background-image:url(assets/inline/skill/earth-chain-noline.webp)}
+#scr-battle .skillcard.el-地:active:not(:disabled){background-image:url(assets/inline/skill/earth-active-noline.webp)}
+#scr-battle .skillcard.el-金{--ec:#8f6f22;background-image:url(assets/inline/skill/gold-noline.webp)}
+#scr-battle .skillcard.el-金.chainable{background-image:url(assets/inline/skill/gold-chain-noline.webp)}
+#scr-battle .skillcard.el-金:active:not(:disabled){background-image:url(assets/inline/skill/gold-active-noline.webp)}
+#scr-battle .skillcard.el-光{--ec:#a37f2c;background-image:url(assets/inline/skill/light-noline.webp)}
+#scr-battle .skillcard.el-光.chainable{background-image:url(assets/inline/skill/light-chain-noline.webp)}
+#scr-battle .skillcard.el-光:active:not(:disabled){background-image:url(assets/inline/skill/light-active-noline.webp)}
+#scr-battle .skillcard.el-闇{--ec:#4e3f6e;background-image:url(assets/inline/skill/dark-noline.webp)}
+#scr-battle .skillcard.el-闇.chainable{background-image:url(assets/inline/skill/dark-chain-noline.webp)}
+#scr-battle .skillcard.el-闇:active:not(:disabled){background-image:url(assets/inline/skill/dark-active-noline.webp)}
+#scr-battle .skillcard.el-毒{--ec:#6e3262;background-image:url(assets/inline/skill/poison-noline.webp)}
+#scr-battle .skillcard.el-毒.chainable{background-image:url(assets/inline/skill/poison-chain-noline.webp)}
+#scr-battle .skillcard.el-毒:active:not(:disabled){background-image:url(assets/inline/skill/poison-active-noline.webp)}
+#scr-battle .skillcard.el-無{--ec:#3a3a38;background-image:url(assets/inline/skill/none-noline.webp)}
+#scr-battle .skillcard.el-無.chainable{background-image:url(assets/inline/skill/none-chain-noline.webp)}
+#scr-battle .skillcard.el-無:active:not(:disabled){background-image:url(assets/inline/skill/none-active-noline.webp)}
 #scr-battle .skillcard .cost b{color:var(--ec,#1d5a74)}
 /* 選択中（朱）・無効（灰）は属性フレームより優先 */
-#scr-battle .skillcard.selected{background-image:url(assets/inline/e72a90baaf.png)}
-#scr-battle .skillcard.chainable.selected{background-image:url(assets/inline/456ee2dfea.png)}
+#scr-battle .skillcard.selected{background-image:url(assets/inline/e72a90baaf-noline.png)}
+#scr-battle .skillcard.chainable.selected{background-image:url(assets/inline/456ee2dfea-noline.png)}
 #scr-battle .skillcard.selected .cost b{color:#b5432e}
 #scr-battle .skillcard:disabled,
-#scr-battle .skillcard.chainable:disabled{background-image:url(assets/inline/1ca3833f26.png)}
+#scr-battle .skillcard.chainable:disabled{background-image:url(assets/inline/1ca3833f26-noline.png)}
 #scr-battle .skillcard:disabled .cost b{color:#9a9a9a}
 /* 相性印は技名の右上に小さく（絶対配置で枠線に重ねない） */
 #scr-battle .skillcard .affmark{font-size:13px;font-weight:900;color:#a64a3a;
@@ -3410,7 +3410,19 @@ body{position:fixed;inset:0;width:100%}
 #scr-battle .skillcard .typemark.support{background:#8a6a1e}
 #scr-battle .skillcard .typemark.debuff{background:#5e4a8a}
 #scr-battle .skillcard:disabled .typemark{filter:grayscale(.9);opacity:.55}
-/* 4) 研究の絞り込み群とソート選択シート */
+/* 4) 戦闘カードの縦線・連鎖バッジ（2026-12-29 ユーザースクショ）
+   筆枠画像に焼き込まれていた中央右の縦線は、線なし版素材
+   （*-noline）へ差し替えて消した。コスト区切りのCSS縦線も撤去し、
+   相性印はコスト数字と重ならない位置へ寄せる。
+   連鎖バッジは技名の頭字に被っていたため、カード上辺にまたがる
+   タグとして逃がし、バッジのあるカードだけ技名を少し下げる。 */
+#scr-battle .skillcard .cost{border-left:0}
+#scr-battle .skillcard .affmark{right:40px}
+#scr-battle .skillcard:has(.chainbadge){overflow:visible}
+#scr-battle .skillcard .chainbadge{top:0;left:12px;z-index:3;
+  transform:translateY(-50%);line-height:1.35}
+#scr-battle .skillcard:has(.chainbadge) .krow{transform:translateY(3px)}
+/* 5) 研究の絞り込み群とソート選択シート */
 #scr-research .kanji-filters{margin-top:8px;padding-top:8px;
   border-top:1px dashed rgba(169,143,87,.7)}
 #scr-research .filter-head{display:flex;align-items:baseline;
@@ -7735,9 +7747,9 @@ function preloadBattleAssets(){
   });
   ["fire", "thunder", "ice", "wind", "wood", "grass", "water", "earth",
    "gold", "light", "dark", "poison", "none"].forEach(function(n){
-    preloadBattleImage("assets/inline/skill/" + n + ".webp");
-    preloadBattleImage("assets/inline/skill/" + n + "-chain.webp");
-    preloadBattleImage("assets/inline/skill/" + n + "-active.webp");
+    preloadBattleImage("assets/inline/skill/" + n + "-noline.webp");
+    preloadBattleImage("assets/inline/skill/" + n + "-chain-noline.webp");
+    preloadBattleImage("assets/inline/skill/" + n + "-active-noline.webp");
   });
   ["fdbec38395", "3a07b0deea", "5cf25ceece", "fcee588953"].forEach(function(n){
     preloadBattleImage("assets/inline/" + n + ".png");
@@ -9288,7 +9300,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-35";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-36";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -13594,7 +13606,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-35";
+  var VERSION = "2026.12.29-36";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
