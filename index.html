@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-18">
+<meta name="app-version" content="2026.12.29-19">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3323,6 +3323,77 @@ body{position:fixed;inset:0;width:100%}
 #scr-growth .gr-enh-btn:disabled{opacity:.45;filter:grayscale(.8)}
 #scr-growth .gr-enh-btn.armed{background:linear-gradient(180deg,#b8432f,#9c3222);
   color:#f7efe0;border-color:#d1a84a}
+
+/* ===== 冒険タブ・敵情報の重なり・技種別印・研究の絞り込み（2026-12-29 ユーザー指摘）=====
+   1) 冒険は通常／イベントをタブで切り替える（イベントカードが章の上に
+      常時並んで長くなるのをやめる）。
+   2) 敵情報行は状態ピル（燃焼・ブレイク等）と予告・危険度が同じ行で
+      ぶつかっていた。両列とも折り返せるようにし、重ならず次の行へ回す。
+   3) 回復・支援・妨害の熟語技には一字の印（癒・援・妨）を技名の右に付ける。
+   4) 研究のソートはiOS標準ドロップダウンをやめ、ゲーム内の選択シートに。
+      学年はタブではなく、検索・ソート・所持のみと並ぶ絞り込み群に置く。 */
+/* 1) 冒険タブ */
+#scr-adventure .adv-tabs{display:flex;gap:4px;margin:0 0 12px;padding:4px;
+  border-radius:999px;background:rgba(24,28,26,.82);
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.65),0 3px 10px rgba(0,0,0,.35)}
+#scr-adventure .adv-tab{flex:1;min-width:0;display:flex;flex-direction:column;
+  align-items:center;gap:1px;padding:8px 6px 7px;border-radius:999px;
+  color:#e8ddc2;font-family:var(--serif);font-weight:900;font-size:15px;
+  letter-spacing:.06em;line-height:1.2;white-space:nowrap}
+#scr-adventure .adv-tab small{font-family:var(--sans);font-size:10px;font-weight:700;
+  letter-spacing:.08em;color:#cbbd97}
+#scr-adventure .adv-tab.on{background:linear-gradient(180deg,#f8f1de,#efe0bd);
+  color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.8),0 2px 6px rgba(0,0,0,.3)}
+#scr-adventure .adv-tab.on small{color:#8a6a1e}
+#scr-adventure .adv-tab:active{transform:translateY(1px)}
+#scr-adventure .adv-tab-panel[hidden]{display:none!important}
+/* 2) 敵情報行：折り返して重ねない */
+#scr-battle .estatus:not(.mini){grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+#scr-battle .estatus .enameplate{flex-wrap:wrap;row-gap:3px;min-width:0}
+#scr-battle .estatus .enm{flex:0 1 auto}
+#scr-battle .estatus .epreview{flex-wrap:wrap;row-gap:3px;min-width:0}
+#scr-battle .estatus .epreview .paction{flex:0 1 auto;min-width:0}
+/* 3) 熟語技の種別印（回復=癒・支援=援・妨害=妨） */
+#scr-battle .skillcard .krow{display:flex;align-items:center;justify-content:center;
+  gap:6px;min-width:0;max-width:100%}
+#scr-battle .skillcard .typemark{flex:none;width:21px;height:21px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--serif);font-weight:900;font-size:12px;line-height:1;color:#f7efe0;
+  box-shadow:inset 0 0 0 1.5px rgba(255,244,214,.65),0 1px 3px rgba(60,40,20,.35)}
+#scr-battle .skillcard .typemark.heal{background:#2e7d5b}
+#scr-battle .skillcard .typemark.support{background:#8a6a1e}
+#scr-battle .skillcard .typemark.debuff{background:#5e4a8a}
+#scr-battle .skillcard:disabled .typemark{filter:grayscale(.9);opacity:.55}
+/* 4) 研究の絞り込み群とソート選択シート */
+#scr-research .kanji-filters{margin-top:8px;padding-top:8px;
+  border-top:1px dashed rgba(169,143,87,.7)}
+#scr-research .filter-head{display:flex;align-items:baseline;
+  justify-content:space-between;gap:8px;margin:0 2px 6px}
+#scr-research .filter-label{margin:0;font-size:11px;font-weight:900;
+  letter-spacing:.18em;color:#8a6a1e}
+#scr-research .filter-head .kanji-count{margin:0;text-align:right}
+#scr-research .kanji-tools{margin-top:0}
+#scr-research .sort-wrap{position:relative;flex:none}
+#scr-research .sort-btn{display:flex;align-items:center;gap:4px;white-space:nowrap}
+#scr-research .sort-btn .sort-caret{font-size:10px;color:#8a6a1e}
+#scr-research .sort-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:40;
+  width:168px;padding:6px;border-radius:14px 6px 14px 6px;
+  background:linear-gradient(180deg,#fffaf0,#f4ead2);
+  border:2px solid var(--ink);box-shadow:0 12px 28px rgba(24,20,14,.4)}
+#scr-research .sort-panel[hidden]{display:none!important}
+#scr-research .sort-panel button{display:flex;align-items:center;gap:7px;width:100%;
+  min-height:42px;padding:6px 10px;border:0;border-radius:9px;background:none;
+  font-size:14px;font-weight:900;color:#5c564c;text-align:left;box-shadow:none}
+#scr-research .sort-panel button .sort-check{flex:none;width:16px;text-align:center;
+  color:#b03a2a;font-size:13px}
+#scr-research .sort-panel button.on{background:rgba(38,34,28,.92);color:var(--ivory)}
+#scr-research .sort-panel button:active{transform:translateY(1px)}
+#scr-research .grade-row{display:flex;align-items:center;gap:7px;margin-top:8px}
+#scr-research .grade-label{flex:none;font-size:11px;font-weight:900;
+  letter-spacing:.1em;color:#8a6a1e}
+#scr-research .grade-filter{flex:1;min-width:0;margin-top:0}
+#scr-research .grade-filter button{border-radius:999px;min-height:34px}
+#scr-research .grade-filter.is-bypassed{opacity:.5}
 </style>
 </head>
 <body>
@@ -3647,9 +3718,19 @@ body{position:fixed;inset:0;width:100%}
   <div class="adv-scroll">
     <!-- 第1階層: 章選択（全6章。未解放の章はシルエット＋？？？） -->
     <div class="adv-view" id="advChapterView">
-      <p class="adv-crumb">冒険<span class="sep">›</span>章を選ぶ</p>
-      <div id="advEvent"></div>
-      <div class="adv-chapters" id="advChapters"></div>
+      <p class="adv-crumb" id="advChapterCrumb">冒険<span class="sep">›</span>章を選ぶ</p>
+      <div class="adv-tabs" role="tablist" aria-label="ダンジョンの種類">
+        <button type="button" class="adv-tab on" id="advTabNormal" role="tab"
+          aria-selected="true" aria-controls="advNormalPanel">通常ダンジョン<small>章を選ぶ</small></button>
+        <button type="button" class="adv-tab" id="advTabEvent" role="tab"
+          aria-selected="false" aria-controls="advEventPanel">イベントダンジョン<small>経験値・字片</small></button>
+      </div>
+      <div class="adv-tab-panel" id="advNormalPanel" role="tabpanel" aria-label="通常ダンジョン 章選択">
+        <div class="adv-chapters" id="advChapters"></div>
+      </div>
+      <div class="adv-tab-panel" id="advEventPanel" role="tabpanel" aria-label="イベントダンジョン" hidden>
+        <div id="advEvent"></div>
+      </div>
     </div>
 
     <!-- 第2階層: ステージ選択 -->
@@ -3718,29 +3799,42 @@ body{position:fixed;inset:0;width:100%}
       </div>
       <p class="mode-note" id="modeNote">小1の80字から2字選ぶ。同じ字も重ねられる。</p>
     </div>
-    <div class="grade-filter" id="gradeFilter" role="group" aria-label="漢字の学年フィルタ">
-      <button type="button" data-grade="1" class="on" aria-pressed="true" aria-label="小1の漢字80字">小1</button>
-      <button type="button" data-grade="2" aria-pressed="false" aria-label="小2の漢字160字">小2</button>
-      <button type="button" data-grade="3" aria-pressed="false" aria-label="小3の漢字200字">小3</button>
-      <button type="button" data-grade="4" aria-pressed="false" aria-label="小4の漢字202字">小4</button>
-      <button type="button" data-grade="5" aria-pressed="false" aria-label="小5の漢字193字">小5</button>
-      <button type="button" data-grade="6" aria-pressed="false" aria-label="小6の漢字191字">小6</button>
-      <button type="button" data-grade="7" aria-pressed="false" aria-label="中学生の漢字597字">中学</button>
-      <button type="button" data-grade="8" aria-pressed="false" aria-label="高校生の漢字513字">高校</button>
-      <button type="button" data-grade="0" aria-pressed="false" aria-label="全学年の漢字2136字">全て</button>
+    <div class="kanji-filters" aria-label="漢字の絞り込み">
+      <div class="filter-head">
+        <p class="filter-label">絞り込み</p>
+        <p class="kanji-count" id="kanjiCount" aria-live="polite"></p>
+      </div>
+      <div class="kanji-tools">
+        <input type="search" id="kanjiSearch" placeholder="漢字・読みで探す"
+          aria-label="漢字を漢字・読みで探す。検索中は全学年から探す" autocomplete="off">
+        <div class="sort-wrap">
+          <button type="button" class="sort-btn" id="kanjiSortBtn" aria-haspopup="listbox"
+            aria-expanded="false" aria-controls="kanjiSortPanel"
+            aria-label="漢字の並び順：所持を上。タップで変える"><span id="kanjiSortLabel">所持を上</span><span class="sort-caret" aria-hidden="true">▾</span></button>
+          <div class="sort-panel" id="kanjiSortPanel" role="listbox" aria-label="漢字の並び順" hidden>
+            <button type="button" role="option" data-sort="owned" aria-selected="true" class="on"><span class="sort-check" aria-hidden="true">✓</span>所持を上</button>
+            <button type="button" role="option" data-sort="grade" aria-selected="false"><span class="sort-check" aria-hidden="true"></span>学年順</button>
+            <button type="button" role="option" data-sort="stock" aria-selected="false"><span class="sort-check" aria-hidden="true"></span>所持数順</button>
+            <button type="button" role="option" data-sort="read" aria-selected="false"><span class="sort-check" aria-hidden="true"></span>読み順</button>
+          </div>
+        </div>
+        <button type="button" id="ownedOnlyBtn" aria-pressed="false">所持のみ</button>
+      </div>
+      <div class="grade-row">
+        <span class="grade-label" aria-hidden="true">学年</span>
+        <div class="grade-filter" id="gradeFilter" role="group" aria-label="学年で絞り込む">
+          <button type="button" data-grade="1" class="on" aria-pressed="true" aria-label="小1の漢字80字">小1</button>
+          <button type="button" data-grade="2" aria-pressed="false" aria-label="小2の漢字160字">小2</button>
+          <button type="button" data-grade="3" aria-pressed="false" aria-label="小3の漢字200字">小3</button>
+          <button type="button" data-grade="4" aria-pressed="false" aria-label="小4の漢字202字">小4</button>
+          <button type="button" data-grade="5" aria-pressed="false" aria-label="小5の漢字193字">小5</button>
+          <button type="button" data-grade="6" aria-pressed="false" aria-label="小6の漢字191字">小6</button>
+          <button type="button" data-grade="7" aria-pressed="false" aria-label="中学生の漢字597字">中学</button>
+          <button type="button" data-grade="8" aria-pressed="false" aria-label="高校生の漢字513字">高校</button>
+          <button type="button" data-grade="0" aria-pressed="false" aria-label="全学年の漢字2136字">全て</button>
+        </div>
+      </div>
     </div>
-    <div class="kanji-tools">
-      <input type="search" id="kanjiSearch" placeholder="漢字・読みで探す（全学年）"
-        aria-label="漢字を漢字・読みで探す。検索中は全学年から探す" autocomplete="off">
-      <select id="kanjiSort" aria-label="漢字の並び順">
-        <option value="owned" selected>所持を上</option>
-        <option value="grade">学年順</option>
-        <option value="stock">所持数順</option>
-        <option value="read">読み順</option>
-      </select>
-      <button type="button" id="ownedOnlyBtn" aria-pressed="false">所持のみ</button>
-    </div>
-    <p class="kanji-count" id="kanjiCount" aria-live="polite"></p>
   </div>
 
   <div class="grid-wrap" id="gridWrap">
@@ -5252,7 +5346,8 @@ var els = {
   costPlate: $("costPlate"), costLab: $("costLab"), costVal: $("costVal"), costAfter: $("costAfter"),
   research: $("researchBtn"), researchLabel: $("researchLabel"),
   grid: $("grid"), gridWrap: $("gridWrap"), gradeFilter: $("gradeFilter"),
-  kanjiSearch: $("kanjiSearch"), kanjiSort: $("kanjiSort"),
+  kanjiSearch: $("kanjiSearch"), kanjiSortBtn: $("kanjiSortBtn"),
+  kanjiSortLabel: $("kanjiSortLabel"), kanjiSortPanel: $("kanjiSortPanel"),
   ownedOnlyBtn: $("ownedOnlyBtn"), kanjiCount: $("kanjiCount"),
   modeResearch: $("modeResearch"), modeConvert: $("modeConvert"), modeNote: $("modeNote"),
   desk: $("desk")
@@ -5961,8 +6056,7 @@ function renderGrid(force){
       : '<div class="grid-loading"><p>見つからない。検索のことばや「所持のみ」を変えてみよう。</p></div>';
     if(els.kanjiCount){
       els.kanjiCount.textContent = (normSearch(state.query) ? "全学年から " : "") +
-        list.length + "字を表示（うち所持 " + ownedShown + "字）" +
-        (state.sort === "owned" && !state.ownedOnly ? "。所持漢字を上に集めている" : "");
+        list.length + "字（所持 " + ownedShown + "字）";
     }
     tileEls = new Map();
     els.grid.querySelectorAll(".tile").forEach(function(el){
@@ -6544,14 +6638,52 @@ els.gradeFilter.addEventListener("click", function(e){
 });
 els.kanjiSearch.addEventListener("input", function(){
   state.query = this.value;
+  /* 検索中は学年の絞り込みを外して全学年から探すので、学年行は薄くする */
+  els.gradeFilter.classList.toggle("is-bypassed", !!normSearch(state.query));
   els.gridWrap.scrollTop = 0;
   renderGrid(false);
 });
-els.kanjiSort.addEventListener("change", function(){
-  state.sort = this.value;
+/* ソートはゲーム内の選択シート（iOS標準ドロップダウンは世界観から浮く） */
+var SORT_LABEL = {owned:"所持を上", grade:"学年順", stock:"所持数順", read:"読み順"};
+function renderSortBtn(){
+  els.kanjiSortLabel.textContent = SORT_LABEL[state.sort] || SORT_LABEL.owned;
+  els.kanjiSortBtn.setAttribute("aria-label",
+    "漢字の並び順：" + els.kanjiSortLabel.textContent + "。タップで変える");
+  els.kanjiSortPanel.querySelectorAll("button[data-sort]").forEach(function(btn){
+    var on = btn.getAttribute("data-sort") === state.sort;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+    btn.querySelector(".sort-check").textContent = on ? "✓" : "";
+  });
+}
+function setSortPanel(open){
+  els.kanjiSortPanel.hidden = !open;
+  els.kanjiSortBtn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+els.kanjiSortBtn.addEventListener("click", function(e){
+  e.stopPropagation();
+  setSortPanel(els.kanjiSortPanel.hidden);
+});
+els.kanjiSortPanel.addEventListener("click", function(e){
+  var btn = e.target.closest("button[data-sort]");
+  if(!btn) return;
+  state.sort = btn.getAttribute("data-sort");
+  setSortPanel(false);
+  renderSortBtn();
   els.gridWrap.scrollTop = 0;
   renderGrid(false);
 });
+document.addEventListener("click", function(e){
+  if(!els.kanjiSortPanel.hidden && !e.target.closest(".sort-wrap"))
+    setSortPanel(false);
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && !els.kanjiSortPanel.hidden){
+    setSortPanel(false);
+    els.kanjiSortBtn.focus();
+  }
+});
+renderSortBtn();
 els.ownedOnlyBtn.addEventListener("click", function(){
   state.ownedOnly = !state.ownedOnly;
   this.classList.toggle("on", state.ownedOnly);
@@ -7808,15 +7940,23 @@ function render(){
         (s.affinity === 2 ? " ◎相性" : s.affinity === 1 ? " ○相性" : "");
       var flat = chainable && CHAIN_BONUS[chain.count + 1]
         ? CHAIN_BONUS[chain.count + 1].flat : 0;
+      /* 回復は連鎖が進まないのでバッジなし。支援は進むが追加ダメージはない */
+      var chainBadge = !chainable || s.type === "heal" ? ""
+        : s.type === "support" ? "連鎖" : "連鎖 +" + flat;
+      /* 回復・支援・妨害は一字の印で見分ける（攻撃・属性攻撃は印なし） */
+      var typeMark = {heal:"癒", support:"援", debuff:"妨"}[s.type] || "";
       b.innerHTML =
-        (chainable ? '<span class="chainbadge">連鎖 +' + flat + "</span>" : "") +
+        (chainBadge ? '<span class="chainbadge">' + chainBadge + "</span>" : "") +
         (s.affinity ? '<span class="affmark aff' + s.affinity +
           '" aria-hidden="true"></span>' : "") +
-        '<span class="kname">' + kname + "</span>" +
+        '<span class="krow"><span class="kname">' + kname + "</span>" +
+        (typeMark ? '<span class="typemark ' + s.type + '" aria-hidden="true">' +
+          typeMark + "</span>" : "") + "</span>" +
         '<span class="cost"><b>' + s.c + "</b></span>";
       b.disabled = dis || busy;
       b.setAttribute("aria-label", n +
-        (chainable ? "（連鎖でダメージ+" + flat + "）" : "") + " " +
+        (chainBadge === "連鎖" ? "（連鎖が進む）"
+          : chainBadge ? "（連鎖でダメージ+" + flat + "）" : "") + " " +
         sub + " 文字力" + s.c + "消費" + (dis ? "（文字力不足）" : ""));
       b.onclick = function(){
         allyDetail = null;
@@ -8057,7 +8197,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-18";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-19";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -8874,8 +9014,11 @@ reset();
     var wasEvent = !!(st && st.event);
     if(st && !st.event) currentChapter = st.chapter;
     dungeon = null;
-    /* イベントからは章選択へ、通常ステージからはその章のステージ選択へ戻る */
-    if(to === "adventure") setAdvLevel(wasEvent ? "chapters" : "stages");
+    /* イベントからはイベントタブへ、通常ステージからはその章のステージ選択へ戻る */
+    if(to === "adventure"){
+      setAdvTab(wasEvent ? "event" : "normal");
+      setAdvLevel(wasEvent ? "chapters" : "stages");
+    }
     window.BattleDungeon.onEnd = null;
     overlay.onclick = null;
     hideOverlay();
@@ -9045,6 +9188,23 @@ reset();
   });
 
   /* ---------- 階層: 章選択 → ステージ選択 ---------- */
+  /* 通常／イベントはタブで切り替える。イベントカードを章の上に常時並べない */
+  var advTab = "normal";
+  function setAdvTab(tab){
+    advTab = tab === "event" ? "event" : "normal";
+    var isEvent = advTab === "event";
+    $("advNormalPanel").hidden = isEvent;
+    $("advEventPanel").hidden = !isEvent;
+    $("advTabNormal").classList.toggle("on", !isEvent);
+    $("advTabEvent").classList.toggle("on", isEvent);
+    $("advTabNormal").setAttribute("aria-selected", isEvent ? "false" : "true");
+    $("advTabEvent").setAttribute("aria-selected", isEvent ? "true" : "false");
+    $("advChapterCrumb").innerHTML = isEvent
+      ? '冒険<span class="sep">›</span>イベントを選ぶ'
+      : '冒険<span class="sep">›</span>章を選ぶ';
+  }
+  $("advTabNormal").addEventListener("click", function(){ setAdvTab("normal"); });
+  $("advTabEvent").addEventListener("click", function(){ setAdvTab("event"); });
   var advLevel = "chapters";
   function setAdvLevel(level, chapterNo){
     if(chapterNo) currentChapter = chapterNo;
@@ -9066,7 +9226,10 @@ reset();
   /* ホームから入るたび最上位（章選択）から始める。
      ダンジョン退出は __goScreen 直呼びなのでステージ選択に留まる */
   document.querySelectorAll('[data-go="adventure"]').forEach(function(btn){
-    btn.addEventListener("click", function(){ setAdvLevel("chapters"); });
+    btn.addEventListener("click", function(){
+      setAdvTab("normal");
+      setAdvLevel("chapters");
+    });
   });
 
   renderRes();
@@ -11592,7 +11755,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-18";
+  var VERSION = "2026.12.29-19";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
