@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-19">
+<meta name="app-version" content="2026.12.29-20">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -5530,6 +5530,10 @@ function restoreResearch(){
     Object.keys(saved.tried).forEach(function(key){
       var t = saved.tried[key];
       if(t && typeof t === "object" && typeof t.ok === "boolean"){
+        /* 例外に戻した数字熟語（七五三など）は、除外されていた頃の
+           失敗記録が残ると永久に研究できない。今の判定で言葉になる
+           組み合わせの失敗記録は移行時に消す（2026-12-29監査） */
+        if(!t.ok && MATCH.has(key)) return;
         state.tried[key] = t.ok ? {ok:true}
           : {ok:false, hint: typeof t.hint === "string" ? t.hint : ""};
       }
@@ -6026,6 +6030,11 @@ function kanjiList(){
   });
   return list;
 }
+function updateKanjiCount(total, owned){
+  if(!els.kanjiCount) return;
+  els.kanjiCount.textContent = (normSearch(state.query) ? "全学年から " : "") +
+    total + "字（所持 " + owned + "字）";
+}
 function renderGrid(force){
   if(!state.ready){
     tileEls = new Map(); gridGrade = -1; gridKey = "";
@@ -6039,8 +6048,12 @@ function renderGrid(force){
   }
   var key = [state.grade, state.mode, state.query, state.sort,
              state.ownedOnly ? 1 : 0].join("|");
-  /* 所持数が変わると並び・絞り込みが変わるので、その時は組み直す */
-  var stockDirty = dirtyTiles.size > 0 &&
+  /* 所持数が変わると並び・絞り込みが変わるので、その時は組み直す。
+     ただし変換モードでは並びを固定する：連打中にタイルが移動すると
+     指の下に来た別の漢字を変換してしまう（取り消し不可）。
+     変換は最後の1枚を残すので「所持のみ」の顔ぶれも変わらない。
+     並び直しはモード・ソート・検索を変えた時に行う（2026-12-29監査） */
+  var stockDirty = dirtyTiles.size > 0 && state.mode !== "convert" &&
     (state.ownedOnly || state.sort === "owned" || state.sort === "stock");
   if(force || gridKey !== key || stockDirty){
     var scrollTop = els.gridWrap ? els.gridWrap.scrollTop : 0;
@@ -6054,10 +6067,7 @@ function renderGrid(force){
         tileInner(k) + '</button>';
     }).join("")
       : '<div class="grid-loading"><p>見つからない。検索のことばや「所持のみ」を変えてみよう。</p></div>';
-    if(els.kanjiCount){
-      els.kanjiCount.textContent = (normSearch(state.query) ? "全学年から " : "") +
-        list.length + "字（所持 " + ownedShown + "字）";
-    }
+    updateKanjiCount(list.length, ownedShown);
     tileEls = new Map();
     els.grid.querySelectorAll(".tile").forEach(function(el){
       tileEls.set(el.getAttribute("data-ch"), el);
@@ -6076,6 +6086,12 @@ function renderGrid(force){
   }
   changed.forEach(updateTile);
   prevSel = sel.slice(); dirtyTiles.clear();
+  /* 部分更新でも件数表示は今の所持で数え直す。学年順・読み順では
+     組み直しが起きないため、ここで直さないと表示だけ古くなる
+     （2026-12-29監査） */
+  var ownedNow = 0;
+  tileEls.forEach(function(el, ch){ if(state.stock[ch] > 0) ownedNow++; });
+  updateKanjiCount(tileEls.size, ownedNow);
 }
 function renderAll(glowSide){
   renderHeader(); renderTabs(); renderGradeFilter(); updateModeNote();
@@ -8197,7 +8213,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-19";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-20";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -11755,8 +11771,11 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-19";
+  var VERSION = "2026.12.29-20";
   var CACHE = "mojidama-" + VERSION;
+  /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
+     掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
+  var ASSET_CACHE = "mojidama-assets-v1";
   var CORE = [
     "./", "index.html",
     "manifest.webmanifest",
@@ -11854,10 +11873,11 @@ window.Tutorial = (function(){
         CORE.forEach(function(path){
           cache.add(path).catch(function(){});
         });
-        /* 古い版のキャッシュを掃除 */
+        /* 古い版のキャッシュを掃除（素材キャッシュは残す） */
         caches.keys().then(function(keys){
           keys.forEach(function(k){
-            if (k.indexOf("mojidama-") === 0 && k !== CACHE) caches.delete(k);
+            if (k.indexOf("mojidama-") === 0 && k !== CACHE &&
+                k !== ASSET_CACHE) caches.delete(k);
           });
         }).catch(function(){});
       }).catch(function(){});

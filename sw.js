@@ -11,12 +11,34 @@
    階層（ルート）に置き、登録パスを "sw.js" に変えるだけでよい。 */
 "use strict";
 
-var VERSION = "2026.12.29-19";
+var VERSION = "2026.12.29-20";
 var CACHE = "mojidama-" + VERSION;
 /* 素材キャッシュは版数をまたいで残す（2026-12-29）。
    版数更新のたびに全消しすると、初見の章の敵画像などが再取得待ちで
    空白に見える。assets は stale-while-revalidate で裏で差し替わる */
 var ASSET_CACHE = "mojidama-assets-v1";
+/* 素材キャッシュの上限（件数）。現行素材は約390件なので、旧版の
+   ハッシュ付き素材が溜まっても古い順に整理して膨らみ続けないようにする
+   （2026-12-29監査）。整理は有効化時と、保存のたびではなく時々行う */
+var MAX_ASSET_ENTRIES = 450;
+var putsSincePrune = 0;
+function pruneAssetCache(cache) {
+  return cache.keys().then(function (keys) {
+    /* 旧版が ?v= 付きで保存した重複は先に消す（今はクエリなしで保存） */
+    var queryKeys = keys.filter(function (req) {
+      return req.url.indexOf("?") >= 0;
+    });
+    var rest = keys.filter(function (req) {
+      return req.url.indexOf("?") < 0;
+    });
+    var excess = rest.length - MAX_ASSET_ENTRIES;
+    var drop = queryKeys.concat(excess > 0 ? rest.slice(0, excess) : []);
+    if (!drop.length) return;
+    return Promise.all(drop.map(function (req) {
+      return cache.delete(req);
+    }));
+  }).catch(function () {});
+}
 
 /* scope ルート基準のコアファイル（起動に必要な最小限） */
 var CORE = [
@@ -56,6 +78,8 @@ self.addEventListener("activate", function (event) {
         keys.filter(function (k) { return k !== CACHE && k !== ASSET_CACHE; })
             .map(function (k) { return caches.delete(k); })
       );
+    }).then(function () {
+      return caches.open(ASSET_CACHE).then(pruneAssetCache);
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -84,12 +108,29 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  /* assets 等: stale-while-revalidate（素材キャッシュに残す） */
+  /* 素材だけを素材キャッシュに入れる。本体や更新チェックの取得まで
+     入れると古い版を返したり、際限なく溜まったりする（2026-12-29監査）。
+     素材以外はブラウザに任せる */
+  var isAsset = url.pathname.indexOf("/assets/") >= 0 ||
+    /\/(icon-[^/]+|apple-touch-icon|manifest\.webmanifest)$/.test(url.pathname);
+  if (!isAsset) return;
+
+  /* assets: stale-while-revalidate（素材キャッシュに残す）。
+     保存キーはクエリを外したURLにそろえる（?v=付きの取り直しで
+     同じ素材が何件も溜まらないように） */
+  var cleanUrl = url.origin + url.pathname;
   event.respondWith(
     caches.open(ASSET_CACHE).then(function (cache) {
-      return cache.match(req, { ignoreSearch: true }).then(function (hit) {
+      return cache.match(cleanUrl).then(function (hit) {
         var network = fetch(req).then(function (res) {
-          if (res && res.status === 200) cache.put(req, res.clone());
+          if (res && res.status === 200) {
+            cache.put(cleanUrl, res.clone()).then(function () {
+              if (++putsSincePrune >= 25) {
+                putsSincePrune = 0;
+                pruneAssetCache(cache);
+              }
+            }).catch(function () {});
+          }
           return res;
         }).catch(function () { return hit; });
         return hit || network;
