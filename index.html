@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-36">
+<meta name="app-version" content="2026.12.29-37">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3846,6 +3846,32 @@ body{position:fixed;inset:0;width:100%}
 #scr-home .stat-num small{font-size:11px}
 #scr-home .stat-num .max{font-size:11px}
 #scr-home .shard-seal{width:19px;height:19px;font-size:12px}}
+
+/* ===== 敵の接地感・体勢の数値併記（2026-12-29 ユーザースクショ）=====
+   影は .art 内の絶対配置に変え、イラストの透過下余白ぶんだけ持ち上げて
+   足元に密着させる（--shb は敵ごとの実測値、--shw は体の幅比）。
+   旧影（カラム最下部・一様な楕円）は水面のような明るい背景で消えていた
+   ため、中心を濃くした放射グラデーションで濃さも上げる。
+   飛行系（.fly）は薄く・小さく・少し下に離して浮遊感を残す。
+   体勢バーは数値併記に合わせ、HPバーより少し太くして読みやすくする。 */
+#scr-battle .foe img.chara{position:relative;z-index:1}
+#scr-battle .foe .shadow{position:absolute;z-index:0;left:50%;
+  bottom:calc(var(--shb,8%) - 4px);
+  width:var(--shw,70%);max-width:none;height:4.6%;
+  transform:translateX(-50%);
+  border-radius:50%;filter:blur(2px);pointer-events:none;
+  background:radial-gradient(ellipse at center,
+    rgba(14,20,32,.58) 0%,rgba(14,20,32,.42) 52%,rgba(14,20,32,0) 76%)}
+#scr-battle .foes.multi .foe:first-child .shadow{transform:translateX(calc(-50% + 9px))}
+#scr-battle .foes.multi .foe:last-child .shadow{transform:translateX(calc(-50% - 9px))}
+#scr-battle .foe .shadow.fly{bottom:calc(var(--shb,8%) - 18px);
+  width:calc(var(--shw,70%) * .68);height:3.4%;filter:blur(3.5px);
+  background:radial-gradient(ellipse at center,
+    rgba(14,20,32,.30) 0%,rgba(14,20,32,.20) 52%,rgba(14,20,32,0) 76%)}
+#scr-battle .foes.multi .foe{justify-content:flex-end}
+#scr-battle .foes.multi .foe .art{flex:none;height:calc(min(150px,40vw) + 6px)}
+#scr-battle .egauge.posture{height:10px}
+#scr-battle .estatus.nearbreak .egauge.posture{height:12px}
 </style>
 </head>
 <body>
@@ -4493,7 +4519,7 @@ body{position:fixed;inset:0;width:100%}
       <ul class="shortage">
         <li><b>画面構成</b>：上部は ROUND（左）と行動順の数字チップ（右）の小ピルだけにし、敵の頭を覆わない。文字力は上部に出さず、熟語技選択段階のヘッダーで現在値／最大値・10分割ピップ・選択技の消費後プレビュー（→残り）を大きく示す。連鎖表示は敵の足元に小さく重ねる。下部は墨色の地を敷き、敵ステータス・味方パネル・コマンドをその上に統合して背景と分離する（敵ステータスの黒帯は作らない）。</li>
         <li><b>戦闘背景・敵</b>：全6章×5ステージ。戦闘背景は正本30枚からステージごとに差し替え（assets/battle/bg/）、敵は採用済み36体を各章6体ずつ配置した。場に立つのは敵1体だけで、味方4体は下部の墨色の地の中。敵の強さは第1章の役割別基本値に章ごとの倍率を掛けて段階的に上げている。</li>
-        <li><b>敵ステータス</b>：名前・HP（朱・数値併記）・体勢（金・ゲージのみで数値なし。残り3割以下はブレイク直前として朱橙に光って脈動）・次の行動予告だけを地の上部に置く。複数敵は3列で並べ、対象は金の下線と足元の「▼対象」で示す。HP低下は朱を強調し、ブレイク中は体勢を青緑にする。敵に奥義ゲージは付けない。</li>
+        <li><b>敵ステータス</b>：名前・HP（朱・数値併記）・体勢（金・ゲージ＋現在/最大の数値併記、バーは少し太め。残り3割以下はブレイク直前として朱橙に光って脈動）・次の行動予告だけを地の上部に置く。複数敵は3列で並べ、対象は金の下線と足元の「▼対象」で示す。HP低下は朱を強調し、ブレイク中は体勢を青緑にする。敵に奥義ゲージは付けない。</li>
         <li><b>コマンド（2段階）</b>：1段階目は熟語技／通常攻撃／防御／奥義。熟語技を選ぶと技カード4つが開き、連鎖可能な技は青緑枠＋「連鎖」で強調する。1段階目はアイコンと名前だけで小さい説明文字は出さず（説明はチュートリアル・初登場時）、技カードは技名とコスト数字だけで、選択時の詳細バーは出さず小さな「発動」ボタンだけを敵の足元に出す（もう一度技をタップでも発動）。奥義は単独奥義（奥義枠の装備語・威力+80）と合体奥義（装備技をつなげて発見済みの三・四字熟語になる組み合わせを自動検出、参加人数で各ゲージ75/65/55）の選択で、奥義カードは技名だけを表示し、使用可能は明るく、使えない時は灰で示す。文字力は開始6・自然回復2/ラウンドで、通常攻撃+1・防御+2で溜め、フロアをまたいで引き継ぐ。戻るで1段階目に戻る。</li>
         <li><b>ダメージ・状態異常の表示</b>：威力や属性の詳細は常時出さず、攻撃が当たった瞬間にダメージ数値を敵の上へ大きく表示して消す（全体技は全員分、延焼の追加ダメージはその下に小さく）。回復は味方パネルの上に緑で、敵の攻撃による被ダメージは朱で、燃焼の継続ダメージは炎アイコン付きで表示する。状態異常が付いた瞬間はアイコン＋名前（燃焼）を対象の上に出し、付いている間は敵名の横と味方パネル左上に小さいアイコンチップで示す（防御中・ブレイク中も同様）。</li>
         <li><b>敵の属性菱形</b>：既存データに敵属性がないため、表示用に暫定割り当て（根の大蛇＝木、岩腕＝地、梟＝風、霊術＝闇）。戦闘計算には未使用。</li>
@@ -8613,19 +8639,20 @@ function teleParts(e){
           danger:t.danger, cls:t.high ? "high" : "", icon:"attack_ivory",
           est:t.est || 0, high:!!t.high};
 }
-/* 敵ゲージ1本：細いバー＋数値だけ（HP=朱、体勢=金、ブレイク中の体勢=青緑、
-   HP低下=朱強調は .estatus の状態クラスで切り替える） */
+/* 敵ゲージ1本：バー＋数値併記（HP=朱、体勢=金、ブレイク中の体勢=青緑、
+   HP低下=朱強調は .estatus の状態クラスで切り替える）。
+   体勢も現在/最大を出す（2026-12-29 ユーザー承認：複数体では色の変化だけでは
+   残りが読めず、「あと何発で崩せるか」を数字で読めるようにする） */
 function egauge(kind, e, mini){
   var isHp = kind === "hp";
   var v = isHp ? e.hp : e.posture;
   var max = isHp ? e.maxhp : e.pmax + e.resist;
-  /* 体勢はゲージだけ（数値は出さない）。HPは数値併記 */
   return '<div class="egauge-row ' + kind + '">' +
     '<span class="eglabel">' + (isHp ? "HP" : "体勢") + "</span>" +
     '<span class="egauge ' + kind + '">' +
     '<i class="efill" style="width:' + pct(v, max) + '%"></i></span>' +
-    (isHp ? '<span class="egnum">' + Math.max(0, Math.round(v)) +
-      "<small>/" + max + "</small></span>" : "") + "</div>";
+    '<span class="egnum">' + Math.max(0, Math.round(v)) +
+      "<small>/" + max + "</small></span>" + "</div>";
 }
 /* size: large（ボス級・強敵）/ small（通常単体）/ mini（複数・足元） */
 function enemyStatus(e, size){
@@ -8667,6 +8694,45 @@ function enemyStatus(e, size){
       esc(dangerText) + "</span>" : "") +
     "</div></div>";
 }
+/* 敵の足元の落ち影（2026-12-29 ユーザー指摘：接地感がない）。
+   旧影は敵カラム最下部に固定で、イラストの足元（透過余白ぶん上）から
+   離れ、明るい水面背景ではほぼ見えなかった。敵画像36体＋プリセット4点の
+   透過範囲を実測し [体の幅の割合, 下余白の割合] を持たせ、影をイラストの
+   足元そのものに楕円で敷く。中心は全画像とも横50%だったため left:50% 固定。
+   飛行・浮遊系は影を薄く小さくし、足元より少し下（地面側）に離す。 */
+var FOE_SHADOW = {
+  "enemy_ch1_a.webp":[0.574,0.080],"enemy_ch1_b.webp":[0.610,0.080],
+  "enemy_ch1_boss.webp":[0.816,0.081],"enemy_ch1_c.webp":[0.446,0.081],
+  "enemy_ch1_mid.webp":[0.839,0.154],"enemy_ch1_strong.webp":[0.839,0.094],
+  "enemy_ch2_a.webp":[0.651,0.080],"enemy_ch2_b.webp":[0.840,0.116],
+  "enemy_ch2_boss.webp":[0.764,0.080],"enemy_ch2_c.webp":[0.760,0.080],
+  "enemy_ch2_mid.webp":[0.839,0.103],"enemy_ch2_strong.webp":[0.826,0.081],
+  "enemy_ch3_a.webp":[0.841,0.136],"enemy_ch3_b.webp":[0.464,0.080],
+  "enemy_ch3_boss.webp":[0.826,0.080],"enemy_ch3_c.webp":[0.840,0.089],
+  "enemy_ch3_mid.webp":[0.839,0.113],"enemy_ch3_strong.webp":[0.840,0.119],
+  "enemy_ch4_a.webp":[0.840,0.113],"enemy_ch4_b.webp":[0.700,0.080],
+  "enemy_ch4_boss.webp":[0.813,0.081],"enemy_ch4_c.webp":[0.840,0.123],
+  "enemy_ch4_mid.webp":[0.837,0.127],"enemy_ch4_strong.webp":[0.839,0.097],
+  "enemy_ch5_a.webp":[0.840,0.084],"enemy_ch5_b.webp":[0.663,0.080],
+  "enemy_ch5_boss.webp":[0.840,0.083],"enemy_ch5_c.webp":[0.840,0.110],
+  "enemy_ch5_mid.webp":[0.803,0.080],"enemy_ch5_strong.webp":[0.801,0.080],
+  "enemy_ch6_a.webp":[0.707,0.080],"enemy_ch6_b.webp":[0.800,0.080],
+  "enemy_ch6_boss.webp":[0.839,0.087],"enemy_ch6_c.webp":[0.840,0.081],
+  "enemy_ch6_mid.webp":[0.803,0.080],"enemy_ch6_strong.webp":[0.819,0.080],
+  "c474224ba3.webp":[0.976,0.012],"dac43ee30a.png":[0.974,0.014],
+  "31fc0e2614.png":[0.991,0.005],"334d90f773.png":[0.992,0.009]
+};
+var FOE_FLYING = {"折り蛾":1,"刃蝙蝠":1,"山颪":1,"空蓑":1,"雲麒麟":1,
+  "空王":1,"破れ番傘":1,"風鱏":1,"鏡魚":1,"梟の字霊":1};
+function foeShadowStyle(e, multi){
+  var file = String(e.img || "").split("/").pop();
+  var d = FOE_SHADOW[file] || [0.84, 0.08];
+  /* 影の幅は .art 幅比に直す（単体はイラスト幅≒.artの約9割、
+     複数体は約7.5割）。体の幅の92%を影の目安にする */
+  var w = d[0] * (multi ? 75 : 90) * 0.92;
+  return "--shw:" + w.toFixed(1) + "%;--shb:" + (d[1] * 100).toFixed(1) + "%";
+}
+
 /* 奥義ゲージの10分割リング（表示のみ。1区画=10、端数は区画内の弧の長さ。
    上から時計回り。満タンは .full で金に光り中心が「奥」になる） */
 function ultRing(gauge){
@@ -8749,11 +8815,12 @@ function render(){
       (e.alive ? "" : " dead") + '" data-i="' + i + '" role="button" tabindex="0" ' +
       'aria-label="対象：' + esc(e.name) + '">' +
       '<div class="art"><img class="chara' + (hit ? " battle-shake" : "") +
-      '" src="' + e.img + '" alt="' + esc(e.name) + '">' + floatHtml + "</div>" +
+      '" src="' + e.img + '" alt="' + esc(e.name) + '">' +
+      '<div class="shadow' + (FOE_FLYING[e.name] ? " fly" : "") +
+      '" style="' + foeShadowStyle(e, multi) + '"></div>' + floatHtml + "</div>" +
       (multi ? '<div class="target-slot">' +
         (i === selTarget && e.alive ? '<span class="target-tag">▼ 対象</span>' : "") +
-        "</div>" : "") +
-      '<div class="shadow"></div></div>';
+        "</div>" : "") + "</div>";
   }).join(""));
   Array.prototype.forEach.call(foes.children, function(el){
     function pick(){ selTarget = +el.getAttribute("data-i"); render(); }
@@ -9300,7 +9367,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-36";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-37";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -13606,7 +13673,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-36";
+  var VERSION = "2026.12.29-37";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
