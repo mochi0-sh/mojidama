@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.30-3">
+<meta name="app-version" content="2026.12.30-4">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1106,13 +1106,13 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     background:linear-gradient(180deg,rgba(30,34,32,.97) 0%,#1b1f1e 16%,#141716 100%);
     border-top:1px solid rgba(209,168,74,.55);
     box-shadow:0 -14px 28px rgba(0,0,0,.38)}
-#scr-battle #foeinfo{margin-bottom:9px}
-#scr-battle .estatus{width:100%;padding-bottom:8px;border-bottom:1px solid rgba(242,234,214,.10);
+#scr-battle #foeinfo{margin-bottom:7px}
+#scr-battle .estatus{width:100%;padding-bottom:6px;border-bottom:1px solid rgba(242,234,214,.10);
     display:grid;grid-template-columns:1fr 1fr;
-    column-gap:14px;row-gap:3px;align-items:center}
+    column-gap:14px;row-gap:2px;align-items:center}
 #scr-battle .foeinfo-multi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #scr-battle .ministat{cursor:pointer;min-width:0}
-#scr-battle .estatus.mini{display:flex;flex-direction:column;gap:2px;padding-bottom:7px}
+#scr-battle .estatus.mini{display:flex;flex-direction:column;gap:1px;padding-bottom:5px}
 #scr-battle .ministat.sel .estatus.mini{border-bottom:2px solid var(--e-gold)}
 #scr-battle .enameplate{display:flex;align-items:center;gap:5px;min-width:0}
 #scr-battle .ediamond{flex:none;width:20px;height:20px;transform:rotate(45deg);border-radius:4px;
@@ -1123,18 +1123,20 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     font-family:var(--serif);font-weight:900;font-size:12px;line-height:1}
 #scr-battle .estatus.mini .ediamond{width:17px;height:17px}
 #scr-battle .estatus.mini .ediamond span{font-size:10px}
-#scr-battle .enm{font-family:var(--serif);font-weight:900;font-size:16.5px;letter-spacing:.02em;line-height:1.55;
+#scr-battle .enm{font-family:var(--serif);font-weight:900;font-size:16.5px;letter-spacing:.02em;line-height:1.44;
     color:var(--ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* 敵名ルビ（2026-12-30試作）：小学生編の敵名はその学年より上の漢字・表外字が
    大半で、ルビなしでは読めない名前が多い。現行の（ふりがな）方式は文章用に残し、
    短い敵名だけ <ruby> で上に振る。rt は本文16.5pxに対し9px（約0.55倍）。
-   行間は .enm の line-height:1.55 で確保し、プレートの高さ増は約6pxに抑える */
+   行間は .enm の line-height で確保する。初版1.55は実機で上下に余白が
+   増えたため、ユーザー評価（いい感じ）を受けたうえで1.44へ詰めた
+   （2026-12-30微調整。rt の大きさは変えず可読性は維持） */
 #scr-battle .enm ruby{ruby-align:center}
 #scr-battle .enm rt{font-family:var(--sans);font-size:9px;font-weight:700;
     letter-spacing:.03em;color:rgba(242,234,214,.82)}
 #scr-battle .estatus.mini .enm rt{font-size:7.5px;letter-spacing:0}
 #scr-battle .estatus.mini .enameplate{justify-content:center}
-#scr-battle .estatus.mini .enm{font-size:13px;letter-spacing:.02em}
+#scr-battle .estatus.mini .enm{font-size:13px;letter-spacing:.02em;line-height:1.42}
 #scr-battle .ministat.sel .estatus.mini .enm{color:#e8c87a}
 #scr-battle .estatus .enameplate{grid-area:1/1}
 #scr-battle .estatus .egauge-row.hp{grid-area:2/1}
@@ -9869,7 +9871,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.30-3";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.30-4";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -14214,7 +14216,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.30-3";
+  var VERSION = "2026.12.30-4";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
