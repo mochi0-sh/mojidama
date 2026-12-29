@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-29">
+<meta name="app-version" content="2026.12.29-30">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2042,10 +2042,12 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-growth .gr-sel .pdot{position:absolute;top:0;right:calc(50% - 21px);width:15px;height:15px;border-radius:50%;
   background:var(--vermilion);color:#fff;font-family:var(--serif);font-weight:900;font-size:9px;
   line-height:15px;text-align:center;box-shadow:0 0 0 1.5px rgba(201,164,78,.9);pointer-events:none}
-/* 名前は隅の小札に */
+/* 名前はキャラの下（足元〜下部デッキの上）の小札に。
+   絶対配置だと顔・頭に被るため、ステージとデッキの間の行として置き、
+   その分ステージが縮んで被り自体が起きない形にする（2026-12-29 ユーザー指摘） */
 #scr-growth .gr-namechip{
-  position:absolute;z-index:3;left:2px;top:6px;
-  display:inline-flex;align-items:center;gap:7px;max-width:calc(100% - 4px);
+  position:relative;z-index:3;flex:none;align-self:center;margin:0 auto 5px;
+  display:inline-flex;align-items:center;gap:7px;max-width:100%;
   padding:5px 12px 5px 10px;border-radius:999px;white-space:nowrap;
   background:rgba(30,32,28,.82);color:var(--ivory);
   box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.65),0 3px 10px rgba(0,0,0,.35);
@@ -2058,7 +2060,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 }
 #scr-growth .gr-name{margin:0;font-family:var(--serif);font-weight:900;font-size:17px;letter-spacing:.08em;line-height:1.25;white-space:nowrap}
 #scr-growth .gr-lv{flex:none;font-weight:900;font-size:13.5px;letter-spacing:.03em;color:#e8c87a;white-space:nowrap;font-variant-numeric:tabular-nums}
-#scr-growth .gr-name-sub{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#d8cba6;white-space:nowrap}
+#scr-growth .gr-name-sub{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#d8cba6;white-space:nowrap}
 /* レベルアップ演出 */
 #scr-growth .gr-fx{position:absolute;inset:0;z-index:5;pointer-events:none;display:flex;align-items:center;justify-content:center}
 #scr-growth .gr-fx-rays{
@@ -2426,7 +2428,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 @media (max-height:640px){
   #scr-growth .gr-sel img{width:27px;height:27px}
   #scr-growth .gr-sel .nm{display:none}
-  #scr-growth .gr-namechip{top:4px;padding:4px 10px 4px 8px}
+  #scr-growth .gr-namechip{margin-bottom:4px;padding:4px 10px 4px 8px}
   #scr-growth .gr-name{font-size:15.5px}
   #scr-growth .gr-deck{--gr-panel-h:166px}
   #scr-growth .gr-strengthen{min-height:44px;width:142px}
@@ -8748,7 +8750,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-29";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-30";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -10887,7 +10889,7 @@ reset();
         : equipped + "/5";
 
     $("grBody").innerHTML =
-      /* 主役ステージ: 字霊を中央に大きく全身表示、名前は隅の小札 */
+      /* 主役ステージ: 字霊を中央に大きく全身表示、名前はキャラの下の小札 */
       '<section class="gr-hero" aria-label="育成対象" style="--c:' + COLORS[s.lineage] + '">' +
         '<div class="gr-stage" id="grFull">' +
           '<span class="gr-halo" aria-hidden="true"></span>' +
@@ -10896,19 +10898,19 @@ reset();
             (fx.evolvedFrom ? "gr-evo-out" : fx.hop ? "gr-hop" : "gr-bob") +
             '" src="assets/spirits/full/' + (fx.evolvedFrom || s.key) + '.webp" alt="' +
             esc(s.name) + '（' + esc(s.lineage) + '系・' + esc(s.stage) + '）の全身"></div>' +
-          '<div class="gr-namechip">' +
-            (s.party ? '<span class="gr-party-seal" aria-label="編成中">編</span>' : "") +
-            '<h2 class="gr-name" id="grNameText">' +
-              esc(fx.evolvedFrom ? byKey[fx.evolvedFrom].name : s.name) + '</h2>' +
-            '<span class="gr-lv">Lv.' + g.lv + '／上限' + cap + '</span>' +
-            '<span class="gr-name-sub" id="grNameSub">' + esc(s.lineage) + '系・' +
-              esc(fx.evolvedFrom ? byKey[fx.evolvedFrom].stage : s.stage) +
-              (!fx.evolvedFrom && s.type ? '・' + esc(s.type) : '') + '</span>' +
-          '</div>' +
           (fx.leveled ? grFxHtml("LEVEL UP", "Lv." + g.lv + "！")
             : fx.evolved ? grFxHtml("進化", s.name, !!fx.evolvedFrom)
             : fx.gain ? '<span class="gr-float" aria-hidden="true">経験値 +' + fx.gain + '</span>'
             : "") +
+        '</div>' +
+        '<div class="gr-namechip">' +
+          (s.party ? '<span class="gr-party-seal" aria-label="編成中">編</span>' : "") +
+          '<h2 class="gr-name" id="grNameText">' +
+            esc(fx.evolvedFrom ? byKey[fx.evolvedFrom].name : s.name) + '</h2>' +
+          '<span class="gr-lv">Lv.' + g.lv + '／上限' + cap + '</span>' +
+          '<span class="gr-name-sub" id="grNameSub">' + esc(s.lineage) + '系・' +
+            esc(fx.evolvedFrom ? byKey[fx.evolvedFrom].stage : s.stage) +
+            (!fx.evolvedFrom && s.type ? '・' + esc(s.type) : '') + '</span>' +
         '</div>' +
       '</section>' +
       /* 下部デッキ: 経験値・強化を1行に、残りはタブ切替で1画面に収める */
@@ -12813,7 +12815,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-29";
+  var VERSION = "2026.12.29-30";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
