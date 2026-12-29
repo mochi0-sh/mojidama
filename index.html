@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.30-2">
+<meta name="app-version" content="2026.12.30-3">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1123,8 +1123,16 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     font-family:var(--serif);font-weight:900;font-size:12px;line-height:1}
 #scr-battle .estatus.mini .ediamond{width:17px;height:17px}
 #scr-battle .estatus.mini .ediamond span{font-size:10px}
-#scr-battle .enm{font-family:var(--serif);font-weight:900;font-size:16.5px;letter-spacing:.02em;line-height:1.2;
+#scr-battle .enm{font-family:var(--serif);font-weight:900;font-size:16.5px;letter-spacing:.02em;line-height:1.55;
     color:var(--ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* 敵名ルビ（2026-12-30試作）：小学生編の敵名はその学年より上の漢字・表外字が
+   大半で、ルビなしでは読めない名前が多い。現行の（ふりがな）方式は文章用に残し、
+   短い敵名だけ <ruby> で上に振る。rt は本文16.5pxに対し9px（約0.55倍）。
+   行間は .enm の line-height:1.55 で確保し、プレートの高さ増は約6pxに抑える */
+#scr-battle .enm ruby{ruby-align:center}
+#scr-battle .enm rt{font-family:var(--sans);font-size:9px;font-weight:700;
+    letter-spacing:.03em;color:rgba(242,234,214,.82)}
+#scr-battle .estatus.mini .enm rt{font-size:7.5px;letter-spacing:0}
 #scr-battle .estatus.mini .enameplate{justify-content:center}
 #scr-battle .estatus.mini .enm{font-size:13px;letter-spacing:.02em}
 #scr-battle .ministat.sel .estatus.mini .enm{color:#e8c87a}
@@ -9122,6 +9130,31 @@ function egauge(kind, e, mini){
     '<span class="egnum">' + Math.max(0, Math.round(v)) +
       "<small>/" + max + "</small></span>" + "</div>";
 }
+/* 敵名の読み（ルビ用、2026-12-30）。小学生編36体を全点検した結果、
+   その章の学年でルビなしに読める名前は少数で、大半が上学年・表外字や
+   熟字訓（蝦蟇・颪・蝙蝠・麒麟など）を含むため、戦闘の敵名には常時ルビを振る。
+   読みは一般的な読みで付けたが、洞蝦蟇・釉虫・晶殻・刃蝙蝠・氷牙・空王は
+   造語名のため制作側の意図と違う可能性があり「要確認」として残す */
+var FOE_READINGS = {
+  "土塊":"つちくれ","葉隠れ":"はがくれ","石積み":"いしづみ",
+  "洞蝦蟇":"ほらがま","山颪":"やまおろし","根の大蛇":"ねのおおへび",
+  "破れ番傘":"やぶればんがさ","蛸壺":"たこつぼ","空蓑":"そらみの",
+  "藍獅子":"あいじし","雪鎧":"ゆきよろい","四季の大鬼":"しきのおおおに",
+  "風鱏":"かぜえい","錆鎖":"さびぐさり","晶殻":"しょうかく",
+  "刃蝙蝠":"はこうもり","氷牙":"こおりきば","雲麒麟":"くもきりん",
+  "釉虫":"うわぐすりむし","沈み傘":"しずみがさ","折り蛾":"おりが",
+  "書庫番":"しょこばん","割れ騎士":"われきし","空王":"くうおう",
+  "熾蟹":"おきがに","裂き鼬":"さきいたち","氷針":"こおりばり",
+  "半焼けの大鹿":"はんやけのおおじか","地鳴り蠍":"じなりさそり",
+  "相克の魔神":"そうこくのまじん",
+  "鏡魚":"かがみうお","墨犬":"すみいぬ","輪番":"りんばん",
+  "柱獅子":"はしらじし","影向かい":"かげむかい","名のなき空白":"なのなきくうはく"
+};
+function foeNameHtml(name){
+  var r = FOE_READINGS[name];
+  if (!r) return esc(name);
+  return "<ruby>" + esc(name) + "<rt>" + esc(r) + "</rt></ruby>";
+}
 /* size: large（ボス級・強敵）/ small（通常単体）/ mini（複数・足元） */
 function enemyStatus(e, size){
   var mini = size === "mini";
@@ -9144,7 +9177,7 @@ function enemyStatus(e, size){
     '" role="group" aria-label="' + esc(aria) + '">' +
     '<div class="enameplate">' +
     '<span class="ediamond" aria-hidden="true"><span>' + esc(e.elem) + "</span></span>" +
-    '<span class="enm">' + esc(e.name) + "</span>" +
+    '<span class="enm">' + foeNameHtml(e.name) + "</span>" +
     (e.burn > 0 && e.alive
       ? '<span class="statchip burn"><img src="assets/inline/fdbec38395.png" alt="">燃焼' + e.burn + "</span>"
       : "") +
@@ -9836,7 +9869,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.30-2";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.30-3";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -14181,7 +14214,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.30-2";
+  var VERSION = "2026.12.30-3";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
