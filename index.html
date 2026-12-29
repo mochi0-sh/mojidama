@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-38">
+<meta name="app-version" content="2026.12.29-39">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -664,6 +664,43 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-research .dict-tag{flex:none;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;letter-spacing:.06em}
 #scr-research .dict-tag.craft{background:var(--teal-d);color:var(--ivory)}
 #scr-research .dict-tag.found{background:rgba(181,167,140,.35);color:#6d6350}
+/* 図鑑ページ（全画面）の逆引き事典（2026-12-29 ユーザースクショ）：
+   逆引き事典は研究画面の発見図鑑シートにだけあり、ホームから開く
+   全画面の図鑑ページには無かった。同じ見た目で図鑑ページにも出す */
+#scr-codex .dict-tools{display:flex;gap:6px;margin-bottom:8px}
+#scr-codex .dict-tools input{flex:1;min-width:0;height:46px;padding:0 16px;border-radius:999px;
+  border:1.5px solid rgba(201,164,78,.65);background:rgba(246,239,221,.96);color:var(--ink);
+  font-family:inherit;font-size:16px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#scr-codex .dict-tools input::placeholder{color:#9a9078;font-weight:700}
+#scr-codex .dict-tools button{flex:none;min-height:46px;padding:6px 12px;border-radius:999px;
+  font-size:13px;font-weight:900;background:rgba(30,32,28,.72);color:#e8ddc2;
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.45)}
+#scr-codex .dict-tools button.on{background:linear-gradient(180deg,#f8f1de,#efe3c8);color:var(--ink);
+  box-shadow:inset 0 0 0 2px var(--gold-bright),0 2px 8px rgba(0,0,0,.3)}
+#scr-codex .dict-tools button:active{transform:translateY(1px)}
+#scr-codex .dict-note{margin:0 2px 10px;font-size:11.5px;font-weight:700;color:#e8ddc2;
+  text-shadow:0 1px 4px rgba(0,0,0,.65);line-height:1.55}
+#scr-codex .dict-list .dict-note{margin:2px 2px 0}
+#scr-codex .dict-row{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;margin-bottom:8px;
+  border-radius:14px;background:linear-gradient(180deg,#f8f1de,#efe3c8);
+  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.7),0 3px 8px rgba(0,0,0,.28)}
+#scr-codex .dict-word{flex:none;min-width:86px;font-family:var(--serif);font-size:19px;font-weight:900;
+  letter-spacing:.04em;white-space:nowrap;color:var(--ink)}
+#scr-codex .dict-word.masked{color:rgba(38,34,28,.45);letter-spacing:.18em}
+#scr-codex .dict-body{flex:1;min-width:0;font-size:13px;line-height:1.55;color:#45403a}
+#scr-codex .dict-body .rd{color:var(--teal-d);font-weight:900;font-size:12px}
+#scr-codex .dict-body .gr{color:#857a63;font-weight:900;font-size:11px;margin-left:6px;white-space:nowrap}
+#scr-codex .dict-tag{flex:none;font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;letter-spacing:.06em}
+#scr-codex .dict-tag.craft{background:#3d5f5b;color:#f3ead8}
+#scr-codex .dict-tag.found{background:rgba(181,167,140,.35);color:#6d6350}
+#scr-codex .empty-note{margin:26px 6px 0;padding:22px 18px;border-radius:16px;text-align:center;
+  background:rgba(30,32,28,.66);color:#e8ddc2;
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.45);
+  font-size:13.5px;font-weight:700;line-height:1.8}
+@media (max-width:360px){
+  #scr-codex .lb-tab b{font-size:13px}
+  #scr-codex .dict-word{min-width:76px;font-size:17px}
+}
 #scr-research .sheet-tabs button{
   min-height:44px;padding:6px 8px;display:flex;align-items:center;justify-content:center;gap:7px;
   background:#fbf7ec;border:1.5px solid rgba(41,45,48,.65);border-radius:5px 13px 5px 13px;
@@ -2528,15 +2565,15 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   box-shadow:inset 0 0 0 1px rgba(247,239,224,.35);
 }
 #scr-codex .lb-controls,#scr-inventory .lb-controls{flex:none;padding:2px 14px 10px}
-#scr-codex .lb-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#scr-codex .lb-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #scr-codex .lb-tab{
   min-height:46px;padding:5px 4px;border-radius:12px;
   background:rgba(30,32,28,.72);color:#e8ddc2;
   box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.45);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
 }
-#scr-codex .lb-tab b{font-family:var(--serif);font-size:16px;font-weight:900;letter-spacing:.18em;text-indent:.18em;line-height:1.15}
-#scr-codex .lb-tab small{font-size:10px;font-weight:700;color:#cbbd97}
+#scr-codex .lb-tab b{font-family:var(--serif);font-size:15px;font-weight:900;letter-spacing:.08em;text-indent:.08em;line-height:1.15;white-space:nowrap}
+#scr-codex .lb-tab small{font-size:9.5px;font-weight:700;color:#cbbd97;white-space:nowrap}
 #scr-codex .lb-tab.on{background:linear-gradient(180deg,#f8f1de,#efe3c8);color:var(--ink);box-shadow:inset 0 0 0 2px var(--gold-bright),0 2px 8px rgba(0,0,0,.3)}
 #scr-codex .lb-tab.on small{color:var(--ink-soft)}
 #scr-codex .lb-tab:active{transform:translateY(1px)}
@@ -4218,6 +4255,7 @@ body{position:fixed;inset:0;width:100%}
       <button type="button" class="lb-tab on" role="tab" aria-selected="true" data-len="2"><b>二字</b><small id="cxCnt2">0語</small></button>
       <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="3"><b>三字</b><small id="cxCnt3">0語</small></button>
       <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="4"><b>四字</b><small id="cxCnt4">0語</small></button>
+      <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="dict" aria-label="逆引き事典（四字熟語を意味から探す）"><b>逆引き</b><small>事典・四字</small></button>
     </div>
     <div class="lb-search" id="cxSearchWrap">
       <input type="search" id="cxSearch" placeholder="熟語・読み・意味で検索" aria-label="発見した熟語を検索" autocomplete="off" enterkeyhint="search">
@@ -7578,21 +7616,18 @@ function dictEntries(){
   });
   return list;
 }
-function renderDictList(){
-  var el = $("dictList");
-  if(!el) return;
+/* 逆引き事典の一覧HTML（シート版と図鑑ページ版で共用） */
+function dictListHtml(){
   var list = dictEntries();
-  $("sheetCount").textContent = "四字 " + list.length + "語";
   var LIMIT = 80;
   if(!list.length){
-    el.innerHTML = '<p class="empty-note">' +
+    return {total:0, html:'<p class="empty-note">' +
       (dictCraftOnly
         ? "今の所持漢字で作れる四字熟語が見つからない。冒険で漢字を集めよう。"
         : "その意味・読みの四字熟語は見つからない。ことばを変えて探してみよう。") +
-      "</p>";
-    return;
+      "</p>"};
   }
-  el.innerHTML = list.slice(0, LIMIT).map(function(e){
+  var html = list.slice(0, LIMIT).map(function(e){
     var i = e.i, found = !!state.discovered[i];
     return '<div class="dict-row">' +
       (found
@@ -7611,7 +7646,53 @@ function renderDictList(){
       ? '<p class="dict-note">多いので先頭' + LIMIT + "語だけ表示している（全" +
         list.length + "語）。意味や読みで絞り込むと探しやすい。</p>"
       : "");
+  return {total:list.length, html:html};
 }
+function renderDictList(){
+  var el = $("dictList");
+  if(!el) return;
+  var r = dictListHtml();
+  $("sheetCount").textContent = "四字 " + r.total + "語";
+  el.innerHTML = r.html;
+}
+/* 図鑑ページ（全画面）版の逆引き事典。シート版と検索状態
+   （dictQuery / dictCraftOnly）を共有する。要素は container 内の
+   クラスで引き、シート版の id とは衝突させない */
+window.renderDictPage = function(container, onTotal){
+  if(!container) return;
+  container.innerHTML =
+    '<div class="dict-tools">' +
+      '<input type="search" class="dict-search" placeholder="意味・読みで探す" ' +
+        'aria-label="四字熟語を意味や読みで探す" autocomplete="off">' +
+      '<button type="button" class="dict-craft" aria-pressed="' +
+        (dictCraftOnly ? "true" : "false") + '"' +
+        (dictCraftOnly ? ' class="on"' : "") + ">作れる語だけ</button>" +
+    "</div>" +
+    '<p class="dict-note">意味から四字熟語を探す事典。未発見の語は漢字を' +
+      "伏せてあり、読みは最初の部分だけがヒント。意味から漢字を想像して、" +
+      "研究の四字で選んで試そう。「作れる」は今の所持漢字で作れる語。</p>" +
+    '<div class="dict-list"></div>';
+  var input = container.querySelector(".dict-search");
+  var craftBtn = container.querySelector(".dict-craft");
+  var listEl = container.querySelector(".dict-list");
+  input.value = dictQuery;
+  function paint(){
+    var r = dictListHtml();
+    listEl.innerHTML = r.html;
+    if(onTotal) onTotal(r.total);
+  }
+  input.addEventListener("input", function(){
+    dictQuery = this.value;
+    paint();
+  });
+  craftBtn.addEventListener("click", function(){
+    dictCraftOnly = !dictCraftOnly;
+    this.classList.toggle("on", dictCraftOnly);
+    this.setAttribute("aria-pressed", dictCraftOnly ? "true" : "false");
+    paint();
+  });
+  paint();
+};
 function renderDictSheet(body){
   $("sheetIcon").src = "assets/inline/ea638cff7c.png";
   $("sheetTitle").textContent = "逆引き事典";
@@ -9627,7 +9708,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-38";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-39";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -12977,10 +13058,29 @@ reset();
         all.filter(function(e){ return e.len === len; }).length + "語";
     });
     document.querySelectorAll("#cxTabs .lb-tab").forEach(function(tab){
-      var on = Number(tab.dataset.len) === cxLen;
+      var on = tab.dataset.len === "dict"
+        ? cxLen === "dict" : Number(tab.dataset.len) === cxLen;
       tab.classList.toggle("on", on);
       tab.setAttribute("aria-selected", on ? "true" : "false");
     });
+    if (cxLen === "dict"){
+      /* 逆引き事典（四字）：発見一覧の検索欄と目標語は出さず、
+         意味から探す事典を図鑑ページ内に描く */
+      $("cxSearchWrap").style.display = "none";
+      var goals = $("cxGoals");
+      goals.hidden = true; goals.innerHTML = "";
+      meta.textContent = "逆引き事典（四字）：意味から探す";
+      if (window.renderDictPage){
+        window.renderDictPage(list, function(total){
+          meta.textContent = "逆引き事典（四字） " + total +
+            "語（作れる語→学年→読みの順）";
+        });
+      }else{
+        list.innerHTML = '<div class="lb-empty">逆引き事典を読み込めなかった。</div>';
+      }
+      return;
+    }
+    $("cxSearchWrap").style.display = "";
     var inTab = all.filter(function(e){ return e.len === cxLen; });
     var q = kanaNorm(cxQuery);
     var rows = q ? inTab.filter(function(e){
@@ -13080,7 +13180,8 @@ reset();
   $("cxTabs").addEventListener("click", function(ev){
     var tab = ev.target.closest(".lb-tab");
     if (!tab) return;
-    cxLen = Number(tab.dataset.len); cxArm = null;
+    cxLen = tab.dataset.len === "dict" ? "dict" : Number(tab.dataset.len);
+    cxArm = null;
     $("cxScroll").scrollTop = 0;
     renderCodex();
   });
@@ -13933,7 +14034,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-38";
+  var VERSION = "2026.12.29-39";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
