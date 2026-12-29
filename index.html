@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-27">
+<meta name="app-version" content="2026.12.29-28">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2229,7 +2229,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 /* スキル装備: CSSの札。名前と文字力は区切り線で分けた別枠に置く */
 #scr-growth .gr-skills{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px}
 #scr-growth .gr-skill{
-  position:relative;min-height:0;padding:5px 0 5px 12px;text-align:left;color:var(--ink);
+  position:relative;min-height:0;overflow:hidden;padding:5px 0 5px 12px;text-align:left;color:var(--ink);
   display:flex;align-items:stretch;border-radius:13px;
   background:linear-gradient(180deg,#f8f1de,#eee1c2);
   border:1.5px solid rgba(169,143,87,.85);
@@ -2239,8 +2239,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-growth .gr-skill:active{transform:translateY(1px);filter:brightness(.97)}
 #scr-growth .gr-skill .sk-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding-right:7px}
 #scr-growth .gr-skill .slot-lab{font-size:9.5px;font-weight:900;letter-spacing:.1em;color:#8a7a5c;line-height:1.35;white-space:nowrap}
-#scr-growth .gr-skill .sk-nm{font-family:var(--serif);font-weight:900;font-size:20px;letter-spacing:.08em;line-height:1.25;white-space:nowrap}
-#scr-growth .gr-skill .sk-nm.single{font-size:25px;letter-spacing:0;line-height:1.15}
+#scr-growth .gr-skill .sk-nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-family:var(--serif);font-weight:900;font-size:22px;letter-spacing:.08em;line-height:1.25;white-space:nowrap}
+#scr-growth .gr-skill .sk-nm.single{font-size:27px;letter-spacing:0;line-height:1.15}
 #scr-growth .gr-skill .sk-sub{font-size:9.5px;font-weight:900;letter-spacing:.02em;
     color:#8a7a5c;line-height:1.3;white-space:nowrap}
 #scr-growth .gr-skill .sk-cost{
@@ -2264,6 +2264,9 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-growth .gr-skill.locked .sk-nm{font-size:15px;color:#e8ddc2}
 #scr-growth .gr-skill.locked .slot-lab{color:#e8c87a}
 #scr-growth .gr-skill.locked .sk-sub{color:#a99c7c;white-space:normal;text-align:center}
+#scr-growth .gr-skill.locked .sk-main{padding-right:7px}
+#scr-growth .gr-skill.locked .sk-cost{color:#a99c7c;border-left-color:rgba(201,164,78,.4)}
+#scr-growth .gr-skill.locked .sk-cost b{color:#cbbd97}
 #scr-growth .gr-skill.pop{animation:grPop .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes grPop{0%{transform:scale(.92)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#scr-growth .gr-skill.pop{animation:none}}
@@ -2304,6 +2307,29 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   box-shadow:inset 0 0 0 1.5px rgba(232,200,122,.7);
 }
 #scr-growth .gr-current .unequip:active{transform:translateY(1px)}
+/* 枠タップ先の詳細＋コマンド（枠自体は技名と文字力だけ） */
+#scr-growth .gr-detail{
+  margin-top:10px;padding:12px 14px;border-radius:12px;
+  background:#33302a;color:var(--ivory);box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.7);
+}
+#scr-growth .gr-detail .w{font-family:var(--serif);font-size:26px;font-weight:900;letter-spacing:.1em;line-height:1.25}
+#scr-growth .gr-detail .rd{margin-left:9px;font-size:12.5px;font-weight:700;color:#cbbd97}
+#scr-growth .gr-detail .spec{margin-top:5px;font-size:13px;font-weight:900;color:#e8c87a;line-height:1.55;overflow-wrap:anywhere}
+#scr-growth .gr-detail .mean{margin-top:4px;font-size:12.5px;font-weight:700;color:#e8ddc2;line-height:1.6;overflow-wrap:anywhere}
+#scr-growth .gr-cmds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#scr-growth .gr-cmds button{
+  min-height:50px;padding:6px 8px;border-radius:12px;white-space:nowrap;
+  font-family:var(--serif);font-size:16px;font-weight:900;letter-spacing:.1em;
+}
+#scr-growth .gr-cmds .swap{
+  background:linear-gradient(180deg,#f8f1de,#eee1c2);color:var(--ink);
+  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.85),0 3px 8px rgba(0,0,0,.25);
+}
+#scr-growth .gr-cmds .off{
+  background:rgba(176,58,42,.92);color:#fff;
+  box-shadow:inset 0 0 0 1.5px rgba(232,200,122,.7);
+}
+#scr-growth .gr-cmds button:active{transform:translateY(1px)}
 #scr-growth .gr-pick-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
 #scr-growth .gr-pick-tabs button{
   min-height:46px;padding:6px 8px;display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
@@ -8709,7 +8735,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-27";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-28";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -10484,6 +10510,7 @@ reset();
   var grOrigin = "home";
   var grTab = "status";           /* status / evo / skill（1画面タブ） */
   var grPickerSlot = null;        /* 0..3 / "ult" */
+  var grSheetMode = "pick";       /* menu（詳細・コマンド） / pick（入れ替え候補） */
   var grPickTab = "kanji";        /* kanji（単漢字） / word（二字熟語） */
   var grPickGrade = 1;
   var grPickQuery = "";
@@ -10662,30 +10689,34 @@ reset();
         '</div></div>';
     }).join("") : "";
 
+    /* 枠は技名と文字力だけ。威力・属性・初期技・相性などの詳細は
+       タップ先シートに出す（説明文が枠からはみ出すため。2026-12-29） */
     function skillSlotHtml(slot, name, label, isUlt){
       var pop = fx.popSlot !== undefined && String(fx.popSlot) === String(slot);
       var locked = !isUlt && !slotUnlocked(g.lv, slot);
       if (locked) {
         return '<button type="button" class="gr-skill locked" data-gr-slot="' + slot +
             '" aria-label="' + label + ' Lv.' + SLOT_UNLOCK_LV[slot] + 'で解放' +
-            (name ? " " + esc(name) + " 装備中だが解放まで使用不可" : "") + '">' +
+            (name ? " " + esc(name) + " " + esc(grSkillLabel(name)) +
+              " 文字力" + grSkillCost(name) + " 装備中だが解放まで使用不可" : "") + '">' +
           '<span class="sk-main">' +
             '<span class="slot-lab">' + label + '・Lv.' + SLOT_UNLOCK_LV[slot] + 'で解放</span>' +
-            '<span class="sk-nm">' + (name ? esc(name) : "ロック中") + '</span>' +
-            '<span class="sk-sub">' +
-              (name ? "装備中・解放まで使用不可" : "字霊Lv." + SLOT_UNLOCK_LV[slot] + "で解放") +
-            '</span>' +
+            '<span class="sk-nm' + (name && name.length === 1 ? " single" : "") + '">' +
+              (name ? esc(name) : "ロック中") + '</span>' +
           '</span>' +
+          (name ? '<span class="sk-cost">文字力<b>' + grSkillCost(name) + '</b></span>' : "") +
         '</button>';
       }
       return '<button type="button" class="gr-skill' + (isUlt ? " gr-ult" : "") +
           (name ? "" : " empty") + (pop ? " pop" : "") + '" data-gr-slot="' + slot +
-          '" aria-label="' + label + (name ? " " + esc(name) + " 装備を変更する" : " 空き枠 装備する") + '">' +
+          '" aria-label="' + label + (name
+            ? " " + esc(name) + " " + esc(grSkillLabel(name)) +
+              " 文字力" + grSkillCost(name) + " 詳細と入れ替え"
+            : " 空き枠 装備する") + '">' +
         '<span class="sk-main">' +
           '<span class="slot-lab">' + label + (name ? "" : "・空き枠") + '</span>' +
           '<span class="sk-nm' + (name && name.length === 1 ? " single" : "") + '">' +
             (name ? esc(name) : "タップで装備") + '</span>' +
-          (name ? '<span class="sk-sub">' + esc(grSkillLabel(name)) + '</span>' : "") +
         '</span>' +
         (name ? '<span class="sk-cost">文字力<b>' + grSkillCost(name) + '</b></span>' : "") +
       '</button>';
@@ -10811,7 +10842,7 @@ reset();
     });
     Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-slot]"), function(btn){
       btn.addEventListener("click", function(){
-        openPicker(btn.getAttribute("data-gr-slot"));
+        openSlotMenu(btn.getAttribute("data-gr-slot"));
       });
     });
     Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-evo]"), function(btn){
@@ -11082,14 +11113,60 @@ reset();
           if (!res){ grRenderEnhance(word); return; }
           if (window.GameAudio) window.GameAudio.se("research_ok", {gain:.7});
           renderGrowth();
-          openPicker(grPickerSlot);
+          if (grSheetMode === "menu") openSlotMenu(grPickerSlot);
+          else openPicker(grPickerSlot);
           grToast("「" + word + "」文字強化+" + res.level + "・" +
             grSkillLabel(word) + "・文字力" + grSkillCost(word));
         });
       });
   }
+  /* 枠タップ先：装備中なら詳細＋コマンド（入れ替え／外す／文字強化）に
+     分岐し、空き枠とロック枠はそのまま装備・解放シートへ */
+  function openSlotMenu(slot){
+    grEnhArm = null;
+    grPickerSlot = slot === "ult" ? "ult" : Number(slot);
+    var s = byKey[grTarget];
+    var current = grPickerCurrent();
+    if (!current ||
+        (grPickerSlot !== "ult" && !slotUnlocked(grState(s).lv, grPickerSlot))) {
+      openPicker(grPickerSlot);
+      return;
+    }
+    grSheetMode = "menu";
+    var isUlt = grPickerSlot === "ult";
+    var label = isUlt ? "奥義枠" : "スキル枠" + (grPickerSlot + 1);
+    var found = grDiscovered().filter(function(e){ return e.word === current; })[0];
+    $("grSheet").innerHTML =
+      '<div class="gr-sheet-head"><div class="titles"><h2 id="grSheetTitle">' +
+      label + '</h2>' +
+      '<p><span class="nb">' + esc(s.name) + 'の' + label + 'に</span>' +
+      '<span class="nb">装備中。</span></p></div>' +
+      '<button type="button" class="gr-close" id="grSheetClose" aria-label="閉じる">✕</button></div>' +
+      '<div class="gr-detail">' +
+        '<span class="w">' + esc(current) + '</span>' +
+        (found && found.read ? '<span class="rd">' + esc(found.read) + '</span>' : "") +
+        '<div class="spec">' + esc(grSkillLabel(current)) +
+          '・文字力' + grSkillCost(current) + '</div>' +
+        (found && found.mean
+          ? '<div class="mean">' + esc(found.mean) + '</div>' : "") +
+      '</div>' +
+      '<div id="grEnhance"></div>' +
+      '<div class="gr-cmds">' +
+        '<button type="button" class="swap" id="grSwap">入れ替える</button>' +
+        '<button type="button" class="off" id="grUnequip">外す</button>' +
+      '</div>';
+    $("grScrim").classList.add("open");
+    $("grSheet").scrollTop = 0;
+    $("grSheetClose").addEventListener("click", closePicker);
+    $("grSwap").addEventListener("click", function(){
+      openPicker(grPickerSlot);
+    });
+    $("grUnequip").addEventListener("click", function(){ equip(null); });
+    grRenderEnhance(current);
+  }
   function openPicker(slot){
     grEnhArm = null;
+    grSheetMode = "pick";
     grPickerSlot = slot === "ult" ? "ult" : Number(slot);
     var s = byKey[grTarget];
     /* 解放前の枠：装備はできない。既に装備されている技は消えずに残り、
@@ -11106,7 +11183,8 @@ reset();
         '</p></div>' +
         '<button type="button" class="gr-close" id="grSheetClose" aria-label="閉じる">✕</button></div>' +
         (cur ? '<div class="gr-current"><span>装備中</span><span class="w">' +
-          esc(cur) + '</span><span class="cost">解放まで使用不可</span>' +
+          esc(cur) + '</span><span class="cost">' + esc(grSkillLabel(cur)) +
+          '・文字力' + grSkillCost(cur) + '・解放まで使用不可</span>' +
           '<button type="button" class="unequip" id="grUnequip">外す</button></div>' +
           '<div id="grEnhance"></div>' : "");
       $("grScrim").classList.add("open");
@@ -12560,7 +12638,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-27";
+  var VERSION = "2026.12.29-28";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
