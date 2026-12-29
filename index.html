@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-14">
+<meta name="app-version" content="2026.12.29-15">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3260,6 +3260,21 @@ body{position:fixed;inset:0;width:100%}
 #scr-codex .cx-enh-btn.armed{background:linear-gradient(180deg,#b8432f,#9c3222);
   color:#f7efe0;border-color:#d1a84a}
 #scr-codex .cx-enh-max{font-size:11px;font-weight:900;color:#8a6a1e}
+
+/* ===== 発見カード黒帯のはみ出し（2026-12-29 ユーザースクショ）=====
+   .disc-skill は nowrap＋最大幅なしで、長い熟語技ラベルが
+   カード右へはみ出していた。折り返して必ずカード内に収める。
+   同じ形のピル（準備中・所持品トースト）も画面幅で止める。 */
+#scr-research .disc-skill{white-space:normal;max-width:100%;box-sizing:border-box;
+  justify-content:center;text-align:center;line-height:1.45;
+  border-radius:20px;padding:8px 14px}
+#scr-research .disc-skill img{flex:none}
+#scr-research .disc-skill span{min-width:0;overflow-wrap:break-word}
+#scr-research .disc-xp,#scr-research .disc-chain{max-width:100%;overflow-wrap:break-word}
+#soonToast{max-width:calc(100vw - 32px);box-sizing:border-box;
+  white-space:normal;text-align:center;line-height:1.45;border-radius:20px}
+#scr-inventory .inv-toast{max-width:calc(100vw - 32px);box-sizing:border-box;
+  white-space:normal;text-align:center;line-height:1.45;border-radius:20px}
 </style>
 </head>
 <body>
@@ -6138,7 +6153,8 @@ function showDiscovery(w){
   $("discRead").textContent = w.read;
   $("discMean").textContent = w.mean;
   var sk = window.SkillForge.def(w.word, w.grade);
-  $("discSkill").textContent = "熟語技「" + w.word + "」・" +
+  /* 語は上に大きく出ているので帯では繰り返さず短くする（はみ出し防止） */
+  $("discSkill").textContent =
     window.SkillForge.label(sk) + "・文字力" + sk.c;
   var advText = lastAdvGain
     ? "・冒険者経験値 +" + lastAdvGain +
@@ -11208,7 +11224,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-14";
+  var VERSION = "2026.12.29-15";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
