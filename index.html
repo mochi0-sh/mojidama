@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-15">
+<meta name="app-version" content="2026.12.29-16">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2236,6 +2236,14 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-growth .gr-skill.empty .sk-main{padding-right:0}
 #scr-growth .gr-skill.empty .sk-nm{font-family:var(--sans);font-size:12.5px;font-weight:900;letter-spacing:.08em;color:#e8ddc2}
 #scr-growth .gr-skill.empty .slot-lab{color:#a99c7c}
+#scr-growth .gr-skill.locked{
+  background:rgba(243,234,216,.06);color:#cbbd97;
+  border:1.5px dashed rgba(201,164,78,.55);box-shadow:none;padding-right:12px;
+}
+#scr-growth .gr-skill.locked .sk-main{padding-right:0}
+#scr-growth .gr-skill.locked .sk-nm{font-size:15px;color:#e8ddc2}
+#scr-growth .gr-skill.locked .slot-lab{color:#e8c87a}
+#scr-growth .gr-skill.locked .sk-sub{color:#a99c7c;white-space:normal;text-align:center}
 #scr-growth .gr-skill.pop{animation:grPop .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes grPop{0%{transform:scale(.92)}55%{transform:scale(1.06)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#scr-growth .gr-skill.pop{animation:none}}
@@ -4011,7 +4019,7 @@ window.Furigana = (function(){
     ["挑戦","ちょうせん"],["自由","じゆう"],["最終","さいしゅう"],
     ["行動","こうどう"],["数字","すうじ"],["画面","がめん"],
     ["最初","さいしょ"],["戦闘","せんとう"],["開始","かいし"],
-    ["自動","じどう"],["疾風","しっぷう"],["学校","がっこう"],
+    ["自動","じどう"],["疾風","しっぷう"],["爪","つめ"],["学校","がっこう"],
     ["天気","てんき"],["山川","さんせん"],["花火","はなび"],
     ["先生","せんせい"],["青空","あおぞら"],["足音","あしおと"],
     ["上手","じょうず"],["右手","みぎて"],["左手","ひだりて"],
@@ -4334,13 +4342,13 @@ window.SpiritUnlock = (function(){
      note:"最初から一緒の相棒。"},
     {key:"base_bird_1", name:"はねだま", lineage:"鳥", origin:"羽だま", originNote:"羽をふくらませた子",
      cond:"チュートリアルクリア", condShort:"チュートリアル後",
-     note:"2体そろった。技の末字から次の技へつなぐ「連鎖」ができるようになったよ。"},
+     note:"2体そろった。研究で発見した熟語を装備すると、技の末字から次の技へつなぐ「連鎖」も狙えるよ。"},
     {key:"base_plant_1", name:"はなだま", lineage:"草木", origin:"花だま", originNote:"花のつぼみの子",
      cond:"ステージ1-3クリア", condShort:"1-3クリアで加入",
-     note:"回復の熟語技「治癒」で仲間を支えてくれる。"},
+     note:"回復の熟語技「安心」で仲間を支えてくれる。"},
     {key:"base_dragon_1", name:"つのだま", lineage:"竜", origin:"角だま", originNote:"小さな角がのび始めた子",
      cond:"ステージ1-5クリア（第1章クリア）", condShort:"1-5クリアで加入",
-     note:"4体そろった。全員の奥義ゲージが55以上で「合体奥義」が使える。"},
+     note:"4体そろった。発見した三字・四字熟語の成分を別々の字霊に装備すると「合体奥義」が使える。"},
     {key:"base_rock_1", name:"いしだま", lineage:"岩", origin:"石だま", originNote:"ころんとした石の子",
      cond:"第2章クリア（ステージ2-5）", condShort:"2章クリアで加入",
      note:"編成は4体まで。字霊一覧で字霊をタップすると、編成を入れ替えられるよ。"},
@@ -6259,10 +6267,13 @@ function renderDiscEquipSlots(cand){
   panel.innerHTML =
     '<p class="disc-equip-lab">' + esc(cand.name) + "のどの枠に入れる？</p>" +
     '<div class="disc-equip-slots">' + cand.skills.map(function(sk, i){
+      var locked = cand.slotUnlockLv && cand.lv < cand.slotUnlockLv[i];
       return '<button type="button" class="disc-equip-slot" data-disc-slot="' + i +
-          '"' + (sk === w.word ? " disabled" : "") + ">" +
-        "<small>スキル枠" + (i + 1) + "</small>" +
-        esc(sk || "空き枠") + "</button>";
+          '"' + (sk === w.word || locked ? " disabled" : "") + ">" +
+        "<small>スキル枠" + (i + 1) +
+        (locked ? "・Lv." + cand.slotUnlockLv[i] + "で解放" : "") + "</small>" +
+        esc(sk || (locked ? "ロック中" : "空き枠")) +
+        (locked && sk ? "（解放まで使用不可）" : "") + "</button>";
     }).join("") + "</div>" +
     '<button type="button" class="disc-equip-back" id="discEquipBack">字霊の選択に戻る</button>';
   panel.querySelectorAll("[data-disc-slot]").forEach(function(btn){
@@ -6481,13 +6492,13 @@ function debuffMul(e){
 }
 var BASE = [
   {key:"base_bird_1", lineage:"鳥", stage:"基本", type:"", name:"はねだま",  hp:140, atk:50, mag:45, dfn:35, res:50, spd:85, elem:"風",
-   img:IMGS["はねだま"], face:FACES["はねだま"], skills:["風花","花火","火山","風"]},
+   img:IMGS["はねだま"], face:FACES["はねだま"], skills:["羽音","青空","日光","飛行"]},
   {key:"base_beast_1", lineage:"獣", stage:"基本", type:"", name:"みみだま",  hp:200, atk:65, mag:35, dfn:45, res:40, spd:65, elem:"炎",
-   img:IMGS["みみだま"], face:FACES["みみだま"], skills:["疾風","風刃","迅雷","林"]},
+   img:IMGS["みみだま"], face:FACES["みみだま"], skills:["爪","足音","火矢","毛皮"]},
   {key:"base_plant_1", lineage:"草木", stage:"基本", type:"", name:"はなだま",hp:260, atk:25, mag:60, dfn:40, res:70, spd:40, elem:"草",
-   img:IMGS["はなだま"], face:FACES["はなだま"], skills:["治癒","樹海","海風","火"]},
+   img:IMGS["はなだま"], face:FACES["はなだま"], skills:["草花","安心","花園","青葉"]},
   {key:"base_dragon_1", lineage:"竜", stage:"基本", type:"", name:"つのだま",  hp:220, atk:65, mag:65, dfn:40, res:40, spd:35, elem:"地",
-   img:IMGS["つのだま"], face:FACES["つのだま"], skills:["竜炎","拡散","山風","山"]}
+   img:IMGS["つのだま"], face:FACES["つのだま"], skills:["山川","山風","大地","角"]}
 ];
 var party, enemies, mp, round, queue, chain, selTarget, over, activeUnit;
 var dungeonActive = false, endFired = false; /* ダンジョン戦闘かどうか／終了通知を送ったか */
@@ -7751,11 +7762,15 @@ function preset(name){
   var e = enemies[0];
   if (name === "chainable"){
     e.hp = 340;
+    party[0].skills = ["風花", "花火", "火山", "風"];
+    party[2].skills = ["火", "草花", "安心", "花園"];
     chain = {count:2, unit:party[0], tail:"火", names:["風花", "花火"], kinds:["花"]};
     rebuildQueue(party[2]);
     log("検収プリセット：連鎖可能時（次は「火」から。はなだまの「火」が緑枠）");
   } else if (name === "chained"){
     e.hp = 360;
+    party[0].skills = ["風花", "花火", "火山", "風"];
+    party[3].skills = ["山風", "山", "山川", "大地"];
     chain = {count:3, unit:party[2], tail:"山", names:["風花", "花火", "火山"], kinds:["花", "火"]};
     rebuildQueue(party[3]);
     fx = {banner:{big:"3連鎖！", sub:"風花 → 花火 → 火山　ダメージ+20"}, chainFlash:true};
@@ -7768,7 +7783,8 @@ function preset(name){
     e.hp = 400;
     party.forEach(function(u){ u.gauge = 80; });
     /* 疾風（みみだま）＋迅雷（はねだま）＝疾風迅雷。検収用に発見済み扱い */
-    party[0].skills = ["風花", "花火", "火山", "迅雷"];
+    party[1].skills = ["疾風", "爪", "足音", "火矢"];
+    party[0].skills = ["迅雷", "羽音", "青空", "日光"];
     presetCombo = true;
     rebuildQueue(party[1]);
     log("検収プリセット：合体奥義使用可能時（疾風＋迅雷＝疾風迅雷・各ゲージ75）");
@@ -8503,11 +8519,12 @@ reset();
       def.hp = Math.round(def.hp * 0.75);
     }
     /* 編成が4体そろうまでは敵を弱め、序盤が詰まらないようにする
-       （字霊Lv.1始まりに合わせ、1体:HP40%・攻撃50%／2体:65%・70%／3体:80%・85%） */
+       （字霊Lv.1始まりに合わせ、1体:HP30%・攻撃40%／2体:65%・70%／3体:80%・85%。
+       1体は初期技を弱めた分、チュートリアル1-1が詰まらないよう一段緩めた） */
     /* 緩和は解放済みの仲間の数で決める（編成を減らしても緩くならない） */
     var partyCount = window.SpiritUnlock
       ? Math.min(window.SpiritUnlock.count(), 4) : 4;
-    var ease = {1:[0.4,0.5], 2:[0.65,0.7], 3:[0.8,0.85]}[partyCount];
+    var ease = {1:[0.3,0.4], 2:[0.65,0.7], 3:[0.8,0.85]}[partyCount];
     if (ease){
       def.hp = Math.max(1, Math.round(def.hp * ease[0]));
       def.atk = Math.max(1, Math.round(def.atk * ease[1]));
@@ -8904,15 +8921,43 @@ reset();
     "岩":[280,55,30,65,55,30], "霊":[170,35,70,35,60,55]
   };
   var STAGE_MUL = {"基本":1,"第一進化":1.35,"第二進化":1.8,"特殊形態":2.1};
-  /* 編成4体の装備スキル [名前, 文字力]（戦闘の初期装備） */
+  /* 基本6体の初期装備 [名前, 文字力]（2026-12-29 調整）。
+     旧初期装備は中学・高校学年の字で威力110〜115＋攻撃1.15倍、相性◎で
+     文字力1の技が並び、風→風刃のように安く連鎖して楽勝になっていた。
+     新初期装備は小1〜小2級（威力80〜94・文字力2中心、相性は○まで）で、
+     序盤に使える枠1・2の末字と頭字が編成内でつながらない組み合わせにし、
+     研究で発見した熟語（◎なら威力上昇＋文字力-1）に付け替える意味を残す。
+     枠3（Lv.5解放）・枠4（Lv.10解放）は少し良い技を置くが、
+     その頃に発見できる熟語よりは弱い */
   var PARTY_SKILLS = {
-    "base_bird_1":[["風花",1],["花火",1],["火山",1],["風",1]],
-    "base_beast_1":[["疾風",2],["風刃",1],["迅雷",2],["林",1]],
-    "base_plant_1":[["治癒",2],["樹海",2],["海風",1],["火",1]],
-    "base_dragon_1":[["竜炎",3],["拡散",3],["山風",1],["山",1]],
-    "base_rock_1":[["岩",1],["岩壁",2],["山崩",2],["地響",2]],
-    "base_spirit_1":[["影",1],["霊火",2],["闇夜",2],["幻惑",2]]
+    "base_bird_1":[["羽音",2],["青空",2],["日光",2],["飛行",2]],
+    "base_beast_1":[["爪",1],["足音",2],["火矢",1],["毛皮",2]],
+    "base_plant_1":[["草花",2],["安心",2],["花園",2],["青葉",2]],
+    "base_dragon_1":[["山川",2],["山風",2],["大地",1],["角",1]],
+    "base_rock_1":[["石山",2],["土手",2],["山道",2],["勇気",2]],
+    "base_spirit_1":[["夜空",2],["星空",2],["月夜",2],["幻影",1]]
   };
+  /* 旧初期装備（移行用）。装備が旧初期装備のまま一切触られていない
+     セーブだけ、新初期装備へ置き換える。自分で付け替えた装備は触らない */
+  var OLD_PARTY_SKILLS = {
+    "鳥":["風花","花火","火山","風"],
+    "獣":["疾風","風刃","迅雷","林"],
+    "草木":["治癒","樹海","海風","火"],
+    "竜":["竜炎","拡散","山風","山"],
+    "岩":["岩","岩壁","山崩","地響"],
+    "霊":["影","霊火","闇夜","幻惑"]
+  };
+  /* スキル枠のレベル解放（2026-12-29 ユーザー承認）。
+     最初は2枠、字霊Lv.5で3枠目、Lv.10で4枠目が解放される。
+     解放前の枠に既に装備されている技は消さずに残すが、解放まで
+     戦闘では使えない（育成・詳細・発見カードで明示する） */
+  var SLOT_UNLOCK_LV = [1, 1, 5, 10];
+  function unlockedSlots(lv){
+    var n = 0;
+    SLOT_UNLOCK_LV.forEach(function(need){ if (lv >= need) n++; });
+    return n;
+  }
+  function slotUnlocked(lv, i){ return lv >= SLOT_UNLOCK_LV[i]; }
   /* 系統ごとの表示属性（戦闘パネルの菱形）と初期装備の参照先 */
   var LINEAGE_ELEM = {"鳥":"風","獣":"炎","草木":"草","竜":"地","岩":"地","霊":"闇"};
   var LINEAGE_BASE = {"鳥":"base_bird_1","獣":"base_beast_1","草木":"base_plant_1",
@@ -9120,9 +9165,13 @@ reset();
     defs: function(){
       return partyKeys().map(function(k){
         var s = byKey[k], g = grState(s), st = grStats(s, g.lv);
-        var skills = g.skills.filter(Boolean);
+        /* 解放前の枠の装備は戦闘に出さない（装備自体は残る） */
+        var skills = g.skills.filter(function(w, i){
+          return w && slotUnlocked(g.lv, i);
+        });
         if (!skills.length)
           skills = (PARTY_SKILLS[LINEAGE_BASE[s.lineage]] || [])
+            .slice(0, unlockedSlots(g.lv))
             .map(function(x){ return x[0]; });
         return {key:s.key, name:s.name, lineage:s.lineage, stage:s.stage, type:s.type,
                 lv:g.lv, hp:st[0], atk:st[1], mag:st[2], dfn:st[3],
@@ -9161,7 +9210,9 @@ reset();
           partySet.forEach(function(k){
             if (k === sp.key) return;
             var mate = byKey[k];
-            grState(mate).skills.filter(Boolean).forEach(function(sk){
+            grState(mate).skills.filter(function(sk, si){
+              return sk && slotUnlocked(grState(mate).lv, si);
+            }).forEach(function(sk){
               if (chainTail(sk) === chainHead(word))
                 notes.push(mate.name + "の「" + sk + "」から連鎖できる");
               else if (chainTail(word) === chainHead(sk))
@@ -9174,6 +9225,7 @@ reset();
         return {
           key: sp.key, name: sp.name, party: partySet.indexOf(sp.key) >= 0,
           lv: g.lv, skills: g.skills.slice(), ult: g.ult,
+          slotUnlockLv: SLOT_UNLOCK_LV.slice(),
           affinity: aff.affinity || 0, power: aff.dmgP, cost: aff.c,
           label: window.SkillForge.label(aff), chain: notes,
           equipped: g.skills.indexOf(word) >= 0 || g.ult === word
@@ -9191,6 +9243,7 @@ reset();
       } else {
         slot = Number(slot);
         if (word.length !== 2 || !(slot >= 0 && slot <= 3)) return null;
+        if (!slotUnlocked(g.lv, slot)) return null; /* 解放前の枠には装備できない */
         if (g.ult === word) return null;
         var dup = g.skills.indexOf(word);
         if (dup >= 0 && dup !== slot) return null;
@@ -9215,7 +9268,13 @@ reset();
     var skills = g.skills;
     var skillHtml = "";
     for (var i = 0; i < 4; i++){
-      if (skills[i]) {
+      if (!slotUnlocked(g.lv, i)) {
+        skillHtml += '<div class="sp-skill empty"><span class="sk-nm">' +
+          (skills[i] ? esc(skills[i]) : "ロック中") +
+          '<small class="sk-sub">スキル枠' + (i + 1) + '・Lv.' +
+          SLOT_UNLOCK_LV[i] + 'で解放' +
+          (skills[i] ? "（解放まで使用不可）" : "") + '</small></span></div>';
+      } else if (skills[i]) {
         skillHtml += '<div class="sp-skill"><span class="sk-nm">' + esc(skills[i]) +
           '<small class="sk-sub">' +
           esc(grSkillLabel(skills[i], s)) + '</small></span>' +
@@ -9353,6 +9412,13 @@ reset();
             var w = g.skills[i];
             if(typeof w === "string" && w.length >= 1 && w.length <= 4) skills[i] = w;
           }
+        }
+        /* 旧初期装備のまま触られていない装備だけ新初期装備へ置き換える */
+        var oldDef = OLD_PARTY_SKILLS[byKey[key].lineage];
+        if (oldDef && skills.every(function(w, i){ return w === oldDef[i]; })) {
+          skills = (PARTY_SKILLS[LINEAGE_BASE[byKey[key].lineage]] || [])
+            .map(function(x){ return x[0]; });
+          while (skills.length < 4) skills.push(null);
         }
         growth[key] = {
           lv: isFinite(g.lv) ? Math.min(99, Math.max(1, Math.floor(g.lv))) : 1,
@@ -9561,6 +9627,20 @@ reset();
 
     function skillSlotHtml(slot, name, label, isUlt){
       var pop = fx.popSlot !== undefined && String(fx.popSlot) === String(slot);
+      var locked = !isUlt && !slotUnlocked(g.lv, slot);
+      if (locked) {
+        return '<button type="button" class="gr-skill locked" data-gr-slot="' + slot +
+            '" aria-label="' + label + ' Lv.' + SLOT_UNLOCK_LV[slot] + 'で解放' +
+            (name ? " " + esc(name) + " 装備中だが解放まで使用不可" : "") + '">' +
+          '<span class="sk-main">' +
+            '<span class="slot-lab">' + label + '・Lv.' + SLOT_UNLOCK_LV[slot] + 'で解放</span>' +
+            '<span class="sk-nm">' + (name ? esc(name) : "ロック中") + '</span>' +
+            '<span class="sk-sub">' +
+              (name ? "装備中・解放まで使用不可" : "字霊Lv." + SLOT_UNLOCK_LV[slot] + "で解放") +
+            '</span>' +
+          '</span>' +
+        '</button>';
+      }
       return '<button type="button" class="gr-skill' + (isUlt ? " gr-ult" : "") +
           (name ? "" : " empty") + (pop ? " pop" : "") + '" data-gr-slot="' + slot +
           '" aria-label="' + label + (name ? " " + esc(name) + " 装備を変更する" : " 空き枠 装備する") + '">' +
@@ -9583,6 +9663,11 @@ reset();
     }
     var evoMet = branches.some(function(b){ return b.met; });
     var equipped = g.skills.filter(Boolean).length + (g.ult ? 1 : 0);
+    var skillTabSub = g.lv < SLOT_UNLOCK_LV[2]
+      ? "3枠目はLv." + SLOT_UNLOCK_LV[2]
+      : g.lv < SLOT_UNLOCK_LV[3]
+        ? "4枠目はLv." + SLOT_UNLOCK_LV[3]
+        : equipped + "/5";
 
     $("grBody").innerHTML =
       /* 主役ステージ: 字霊を中央に大きく全身表示、名前は隅の小札 */
@@ -9635,7 +9720,7 @@ reset();
         tabHtml("status", "ステータス", "", false) +
         tabHtml("evo", "進化",
           evoMet ? "進化可" : branches.length ? "3分岐" : "最終形態", evoMet) +
-        tabHtml("skill", "スキル", equipped + "/5", false) +
+        tabHtml("skill", "スキル", skillTabSub, false) +
       '</div>' +
       '<div class="gr-panels">' +
       /* ステータス */
@@ -9782,6 +9867,7 @@ reset();
     }
     var fromPct = Math.min(100, Math.round(g.exp / grNeed(g.lv) * 100));
     var oldStats = grStats(s, g.lv);
+    var oldSlots = unlockedSlots(g.lv);
     g.exp += gain;
     var leveled = 0;
     while (g.lv < cap && g.exp >= grNeed(g.lv)) {
@@ -9799,6 +9885,8 @@ reset();
     /* 成功の手応えは浮遊表示・レベルアップ演出と経験値バーで見せる（トーストは重ねない） */
     renderGrowth({fromPct: fromPct, leveled: leveled > 0, gain: gain,
                   deltas: deltas, hop: true});
+    if (unlockedSlots(g.lv) > oldSlots)
+      grToast("スキル枠" + unlockedSlots(g.lv) + "が解放された！");
   }
 
   /* 進化は確認シートを挟む（姿・名前・ステータスの変化を見せてから実行） */
@@ -9903,6 +9991,30 @@ reset();
   function openPicker(slot){
     grPickerSlot = slot === "ult" ? "ult" : Number(slot);
     var s = byKey[grTarget];
+    /* 解放前の枠：装備はできない。既に装備されている技は消えずに残り、
+       解放まで使用不可であることと、外す選択肢だけを示す */
+    if (grPickerSlot !== "ult" && !slotUnlocked(grState(s).lv, grPickerSlot)) {
+      var cur = grPickerCurrent();
+      $("grSheet").innerHTML =
+        '<div class="gr-sheet-head"><div class="titles"><h2 id="grSheetTitle">' +
+        'スキル枠' + (grPickerSlot + 1) + 'はまだ解放されていない</h2>' +
+        '<p><span class="nb">' + esc(s.name) + 'がLv.' +
+        SLOT_UNLOCK_LV[grPickerSlot] + 'になると解放される。</span>' +
+        (cur ? '<span class="nb">「' + esc(cur) +
+          '」が装備されているが、解放まで戦闘では使えない。</span>' : "") +
+        '</p></div>' +
+        '<button type="button" class="gr-close" id="grSheetClose" aria-label="閉じる">✕</button></div>' +
+        (cur ? '<div class="gr-current"><span>装備中</span><span class="w">' +
+          esc(cur) + '</span><span class="cost">解放まで使用不可</span>' +
+          '<button type="button" class="unequip" id="grUnequip">外す</button></div>' : "");
+      $("grScrim").classList.add("open");
+      $("grSheet").scrollTop = 0;
+      $("grSheetClose").addEventListener("click", closePicker);
+      var unequipLocked = $("grUnequip");
+      if (unequipLocked)
+        unequipLocked.addEventListener("click", function(){ equip(null); });
+      return;
+    }
     var isUlt = grPickerSlot === "ult";
     var current = grPickerCurrent();
     grPickQuery = "";
@@ -10110,6 +10222,12 @@ reset();
   function equip(word){
     var slot = grPickerSlot;
     var g = grState(byKey[grTarget]);
+    if (word && slot !== "ult" && !slotUnlocked(g.lv, slot)) {
+      grToast("スキル枠" + (slot + 1) + "はLv." + SLOT_UNLOCK_LV[slot] + "で解放");
+      closePicker();
+      renderGrowth();
+      return;
+    }
     if (slot === "ult") g.ult = word;
     else g.skills[slot] = word;
     saveSpirits(); /* 装備の変更を保存する */
@@ -10769,8 +10887,7 @@ window.Tutorial = (function(){
         if (t.indexOf("3/3") >= 0)
           return "最終フロア！主は初手から<b>大技</b>。予告を見て防御しよう";
         if (t.indexOf("2/3") >= 0)
-          return state.solo ? "2フロア目。<b>防御</b>と<b>熟語技</b>を使って進もう"
-            : "2フロア目。<b>連鎖</b>と<b>防御</b>を使って進もう";
+          return "2フロア目。<b>防御</b>と<b>熟語技</b>を使って進もう";
         return "あとは自由に戦おう！予告が<b>大技</b>なら防御";
       },
       wait:function(){
@@ -10816,10 +10933,10 @@ window.Tutorial = (function(){
          text:"みみだまの番。まずは「通常攻撃」をタップ。<b>文字力</b>が1増える基本の攻撃だよ。"},
         {phase:"戦闘", title:"熟語技", mode:"tap",
          target:function(){ return rootBtn("熟語技"); },
-         text:"みみだまの番。今度は「熟語技」をタップしてみよう。装備した熟語が技になるよ。"},
+         text:"みみだまの番。今度は「熟語技」をタップしてみよう。装備した技がここに出るよ。"},
         {phase:"戦闘", title:"技を選ぶ", mode:"tap",
-         target:function(){ return skillCard("疾風"); },
-         text:"「疾風」を選ぼう。数字は文字力のコストだよ。"},
+         target:function(){ return skillCard("爪"); },
+         text:"「爪」を選ぼう。数字は文字力のコストだよ。"},
         {phase:"戦闘", title:"発動", mode:"tap", target:"#goBtn",
          text:"「発動」をタップすると技が出る。もう一度技カードをタップしても発動できるよ。"},
         {phase:"戦闘", title:"防御で待つ", mode:"tap",
@@ -10960,7 +11077,7 @@ window.Tutorial = (function(){
        },
        text:"字片を使うと字霊に経験値が入るよ。「強化する」をタップしてみよう。"},
       {phase:"育成", title:"進化とスキル", mode:"next", target:".gr-tabs",
-       text:"「進化」では進化先、「スキル」では発見した熟語の装備ができるよ。字霊のレベル上限は冒険者レベルまで。"},
+       text:"「進化」では進化先、「スキル」では発見した熟語の装備ができるよ。スキル枠は字霊Lv.5とLv.10で増えるよ。字霊のレベル上限は冒険者レベルまで。"},
       {phase:"完了", title:"チュートリアル完了！", mode:"next", nextLabel:"ホームへ戻る",
        onEnter:function(){
          /* チュートリアルクリア報酬（1回だけ） */
@@ -11224,7 +11341,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-15";
+  var VERSION = "2026.12.29-16";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
