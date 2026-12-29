@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-31">
+<meta name="app-version" content="2026.12.29-32">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1542,6 +1542,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-adventure .adv-stage-meta b{color:var(--ink)}
 #scr-adventure .adv-stage-meta .stam{color:#2e6b57}
 #scr-adventure .adv-stage-reward{font-size:11.5px;font-weight:700;color:#8a6a1e;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scr-adventure .adv-stage-drop{font-size:11.5px;font-weight:700;color:#2e6b57;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scr-adventure .adv-stage-drop b{font-family:var(--serif);font-size:13px;letter-spacing:.14em;color:#1f4d3e}
 #scr-adventure .adv-stage-chev{font-size:26px;font-weight:900;color:var(--gold);text-align:center;line-height:1}
 #scr-adventure .adv-stage.is-short .adv-stage-meta .stam{color:var(--vermilion)}
 /* 未解放ステージ: 前のステージをクリアするまで選べない。
@@ -4363,7 +4365,8 @@ body{position:fixed;inset:0;width:100%}
       文字力コストは技で固定し、相性（○+10%・◎+15%）は威力だけを上げる。
       初期装備の二字熟語は研究で発見するまで初期技として威力70%。
       同じ熟語・単漢字は全体で1体だけ装備できる（他の字霊が装備中の語を選ぶと、その場で移して装備する）。
-      クリア済みステージは周回を重ねるごとに敵・報酬・漢字ドロップが強化される（倍率は逓減・上限あり）。</p>
+      クリア済みステージは周回を重ねるごとに敵・報酬・漢字ドロップが強化される（倍率は逓減・上限あり）。
+      ステージごとに「出やすい漢字」が4字あり、ドロップの約1/4はその字から出る。欲しい字のステージを周回しよう。</p>
   </div>
 </div>
 
@@ -6031,13 +6034,20 @@ function applyGrant(chars){
 }
 function pickDropKanji(spec){
   var grades = dropGrades(spec);
-  /* 章の景色の字（テーマ）は少し出やすい。ただし学年分けを崩さないよう、
-     その章（イベントは進行度）の学年に合う字だけを対象にする */
+  /* ステージごとの「出やすい漢字」（テーマ）は抽選の25%を占める。
+     各ステージ周回する理由を作るための差別化で、学年分けは崩さない
+     （その章／イベント進行度の学年に合う字だけが対象）。
+     テーマ内でも未所持を優先し、集め終わった後は複数枚集めて
+     研究・文字強化・変換に回せる */
   var theme = (spec.theme || []).filter(function(ch){
     return K[ch] && grades.indexOf(K[ch].grade) >= 0;
   });
-  if(theme.length && Math.random() < 0.12)
-    return theme[Math.floor(Math.random() * theme.length)];
+  if(theme.length && Math.random() < 0.25){
+    var themeFresh = theme.filter(function(ch){ return !(state.stock[ch] > 0); });
+    var themePool = (themeFresh.length && Math.random() < 0.65)
+      ? themeFresh : theme;
+    return themePool[Math.floor(Math.random() * themePool.length)];
+  }
   var pool = [];
   grades.forEach(function(g){ pool = pool.concat(KANJI_BY_GRADE[g]); });
   var fresh = pool.filter(function(k){ return !(state.stock[k.ch] > 0); });
@@ -8796,7 +8806,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-31";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-32";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -8903,15 +8913,23 @@ reset();
   var CH_EXP_MUL = [1, 1.4, 1.9, 2.5, 3.2, 4];
   var STAGE_SHARDS = [20, 25, 35, 45, 60];
   var CH_SHARD_MUL = [1, 1.5, 2.1, 2.8, 3.6, 4.5];
-  /* ドロップで少し出やすい章の景色の字（テーマ。その章の学年に合う字だけ効く） */
+  /* ステージごとの「出やすい漢字」：各ステージ4字、章＝学年に合う字だけを
+     割り当て、章の中で重ならないようにした（2026-12-29）。
+     以前は章の景色の字で、学年が合わず大半のステージで効いていなかった。
+     欲しい字があるステージを周回する理由になる。抽選は25%がこの4字から */
   var CH_KANJI = [
-    [[["土",3]], [["木",3]], [["山",2],["川",2]], [["山",2],["風",2]], [["森",2],["大",2]]],
-    [[["春",3]], [["夏",3]], [["秋",2],["田",2]], [["冬",2],["雪",2]], [["季",2],["郷",2]]],
-    [[["谷",3]], [["山",3]], [["石",2],["穴",2]], [["氷",2],["雪",2]], [["雲",2],["頂",2]]],
-    [[["国",3]], [["海",2],["都",2]], [["書",2],["蔵",2]], [["城",2],["月",2]], [["王",2],["空",2]]],
-    [[["火",3]], [["雨",2],["野",2]], [["森",2],["黒",2]], [["岩",2],["地",2]], [["祭",2],["神",2]]],
-    [[["鏡",2],["星",2]], [["黒",2],["光",2]], [["神",2],["宮",2]],
-     [["境",2],["界",2]], [["象",2],["根",2]]]
+    [["土","石","田","村"], ["木","林","森","草"], ["山","川","水","雨"],
+     ["日","月","空","気"], ["王","大","力","生"]],
+    [["春","朝","昼","晴"], ["夏","海","魚","船"], ["秋","米","麦","里"],
+     ["冬","雪","夜","星"], ["園","家","店","市"]],
+    [["旅","駅","坂","岸"], ["島","州","県","港"], ["庫","暗","炭","箱"],
+     ["氷","寒","温","湯"], ["界","神","宮","福"]],
+    [["城","旗","兵","戦"], ["沖","漁","潟","陸"], ["訓","説","課","試"],
+     ["街","郡","府","倉"], ["飛","観","静","順"]],
+    [["燃","災","鉱","銅"], ["河","液","混","潔"], ["桜","枝","幹","耕"],
+     ["基","圧","型","築"], ["夢","像","仏","祖"]],
+    [["潮","泉","源","激"], ["暮","晩","灰","熟"], ["宗","宇","宙","宝"],
+     ["域","層","幕","窓"], ["樹","株","模","権"]]
   ];
   function round5(x){ return Math.round(x / 5) * 5; }
   var STAGES = [];
@@ -8926,7 +8944,7 @@ reset();
         reward:{
           exp:round5(STAGE_EXP[si] * CH_EXP_MUL[ci]),
           shards:round5(STAGE_SHARDS[si] * CH_SHARD_MUL[ci]),
-          theme:CH_KANJI[ci][si].map(function(k){ return k[0]; })
+          theme:CH_KANJI[ci][si].slice()
         }
       });
     });
@@ -8940,7 +8958,7 @@ reset();
   var EVENT_STAGE = {id:"EV", name:"字片の洞窟", event:true, eventKind:"shards",
     boss:"1a", floors:["1c","1mid","1a"], stamina:10,
     bg:"assets/inline/939af268e2.webp",
-    reward:{exp:40, shards:50, theme:["土","石","岩"]}};
+    reward:{exp:40, shards:50, theme:["土","石","金","玉"]}};
   var EVENT_DAILY_LIMIT = 2;
   var eventUsed = {date:"", count:0}; /* 日付が変われば回数は戻る */
   /* イベント「経験値ダンジョン」：毎日開催・1日1回・クリアで冒険者経験値300。
@@ -8948,7 +8966,7 @@ reset();
   var EXP_STAGE = {id:"EXP", name:"経験値ダンジョン", event:true, eventKind:"exp",
     boss:"1strong", floors:["1a","1c","1strong"], stamina:15,
     bg:"assets/inline/b4a781ae16.webp",
-    reward:{exp:300, shards:10, theme:["力","強","気"]}};
+    reward:{exp:300, shards:10, theme:["力","気","足","手"]}};
   var EXP_DAILY_LIMIT = 1;
   var expEventUsed = {date:"", count:0};
 
@@ -9048,6 +9066,11 @@ reset();
     return {exp:Math.round(r.exp * m.exp), theme:r.theme,
             repeat:L > 0, loop:L, dropBonus:m.drop,
             shards:Math.max(1, Math.round(r.shards * m.shards))};
+  }
+  /* ステージごとの「出やすい漢字」の表示文（一覧・突入確認・イベント） */
+  function dropKanjiText(st){
+    var theme = (st.reward && st.reward.theme) || [];
+    return theme.length ? theme.join("・") : "";
   }
   function rewardText(st){
     var r = effectiveReward(st);
@@ -9208,7 +9231,7 @@ reset();
         (disabled ? " disabled" : "") +
         ' aria-label="' + badge + ' ' + st.name + ' 全' + st.floors.length +
         'フロア スタミナ' + st.stamina + ' 報酬 ' +
-        esc(rewardText(st)) + ' ' +
+        esc(rewardText(st)) + ' 出やすい漢字 ' + dropKanjiText(st) + ' ' +
         stateText.replace(/<[^>]+>/g, "") + '">' +
         '<span class="adv-chapter-main">' +
           '<span class="adv-event-badge">' + badge + '</span>' +
@@ -9217,6 +9240,8 @@ reset();
             'フロア・スタミナ <b>' + st.stamina + '</b></span>' +
           '<span class="adv-event-sub">報酬 <b>' +
             esc(rewardText(st)) + '</b></span>' +
+          '<span class="adv-event-sub">出やすい漢字 <b>' +
+            esc(dropKanjiText(st)) + '</b></span>' +
           '<span class="adv-event-sub"><span class="adv-event-pips" aria-hidden="true">' +
             pips(rem, limit) + '</span> ' + stateText + '</span>' +
         '</span>' +
@@ -9339,7 +9364,8 @@ reset();
           (locked
             ? " 未解放 ステージ" + prevId + "をクリアすると解放"
             : " " + boss.name +
-              (loopLevel(st) ? " 周回" + loopLevel(st) + " 敵と報酬が強化" : "")) +
+              (loopLevel(st) ? " 周回" + loopLevel(st) + " 敵と報酬が強化" : "") +
+              " 出やすい漢字 " + dropKanjiText(st)) +
           " 全" + st.floors.length + "フロア スタミナ" + st.stamina + '">' +
         '<span class="adv-stage-no"><small>STAGE</small>' + st.id + "</span>" +
         '<span class="adv-stage-thumbwrap"><img class="adv-stage-thumb" src="' +
@@ -9355,7 +9381,9 @@ reset();
           (locked
             ? '<span class="adv-stage-reward is-lockcond">ステージ' + prevId +
               'クリアで解放</span>'
-            : '<span class="adv-stage-reward">' + esc(rewardText(st)) + "</span>") +
+            : '<span class="adv-stage-reward">' + esc(rewardText(st)) + "</span>" +
+              '<span class="adv-stage-drop">出やすい漢字 <b>' +
+              esc(dropKanjiText(st)) + "</b></span>") +
         "</span>" +
         (locked
           ? '<span class="adv-lock" aria-hidden="true"></span>'
@@ -9455,6 +9483,9 @@ reset();
               '<small>（報酬・漢字ドロップも強化。クリアするたび周回が進む）</small></b></div>'
             : "") +
           '<div class="adv-row"><span>クリア報酬</span><b>' + esc(rewardText(st)) + "</b></div>" +
+          '<div class="adv-row"><span>出やすい漢字</span><b>' +
+            esc(dropKanjiText(st)) +
+            "<small>（ドロップの約1/4はこの字から）</small></b></div>" +
           (st.event
             ? '<div class="adv-row"><span>本日の挑戦</span><b>あと ' +
               (st.eventKind === "exp" ? expEventRemaining() : eventRemaining()) +
@@ -12861,7 +12892,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-31";
+  var VERSION = "2026.12.29-32";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
