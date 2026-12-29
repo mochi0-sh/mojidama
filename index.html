@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.30-4">
+<meta name="app-version" content="2026.12.30-5">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1412,21 +1412,10 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     display:flex;align-items:center;gap:8px}
 #scr-battle .sheet h2 .x{margin-left:auto;background:#363b3a}
 #scr-battle .sheet h3{font-size:12px;color:#6b6455;letter-spacing:.15em;margin-bottom:6px}
-#scr-battle .preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-#scr-battle .preset-grid button{height:44px;color:var(--ink);font-size:12.5px;font-weight:700;
-    background:url(assets/inline/efd4faeb52-noline.png) center/100% 100% no-repeat;padding:0 2px}
-#scr-battle .preset-grid button:active{background-image:url(assets/inline/6bed4181b3-noline.png)}
-#scr-battle .verify{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#scr-battle .verify label{font-size:12px;color:#6b6455;display:flex;flex-direction:column;gap:4px}
-#scr-battle .verify select, #scr-battle .verify button{min-height:44px;border-radius:8px;border:1.5px solid #8a8271;
-    background:#fffaf0;color:var(--ink);padding:0 10px;font-size:14px}
 #scr-battle .logbox{background:#fffaf0;border:1.5px solid #c9bfa4;border-radius:10px;
     padding:12px;font-size:13.5px;line-height:1.75;min-height:180px}
 #scr-battle .logbox b{color:#a63d2a}
 #scr-battle .logbox .fxicon{width:15px;height:15px;vertical-align:-2px}
-#scr-battle .sheet .note{font-size:12px;color:#5c5648;line-height:1.65}
-#scr-battle .sheet .shortage{font-size:12px;color:#5c5648;line-height:1.65;padding-left:18px}
-#scr-battle .sheet .shortage b{color:#a63d2a}
 @media (max-height:700px){#scr-battle .udiamond{width:20px;height:20px}
 #scr-battle .udiamond span{font-size:11px}
 #scr-battle .rootbtn .rtitle{font-size:17.5px}
@@ -2867,7 +2856,7 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
 #scr-battle .sheet h2,#scr-battle .sheet h3{white-space:nowrap}
 #scr-battle .banner .big,#scr-battle .banner .sub{text-wrap:balance}
 #scr-battle .detail .txt{border-radius:16px;text-wrap:balance}
-#scr-battle .logbox,#scr-battle .sheet .note,#scr-battle .sheet .shortage{text-wrap:pretty}
+#scr-battle .logbox{text-wrap:pretty}
 #scr-battle .ctiles .cname{white-space:nowrap}
 /* 冒険 */
 #scr-adventure .adv-title,#scr-adventure .adv-crumb,
@@ -4552,9 +4541,6 @@ body{position:fixed;inset:0;width:100%}
     <button class="iconbtn" id="logBtn" type="button" aria-label="戦闘ログを開く">
       <img src="assets/inline/ca6cc33376.png" alt="">
     </button>
-    <button class="iconbtn" id="setBtn" type="button" aria-label="検証・検収メニューを開く">
-      <img src="assets/inline/b1c8f708e0.png" alt="">
-    </button>
   </div>
 </header>
 
@@ -4573,71 +4559,6 @@ body{position:fixed;inset:0;width:100%}
   <section class="party" id="party" aria-label="味方字霊"></section>
   <div class="cmdzone" id="cmdzone"></div>
 </section>
-
-<!-- 検証・検収シート（製品版では非表示） -->
-<div class="overlay" id="setOverlay" role="dialog" aria-modal="true" aria-label="検証・検収メニュー">
-  <div class="sheet">
-    <h2>検収プリセット
-      <button class="iconbtn x" id="setClose" type="button" aria-label="閉じる">
-        <img src="assets/inline/56c4cadcd8.png" alt="">
-      </button>
-    </h2>
-    <div>
-      <h3>状態を切り替えて比較検収</h3>
-      <div class="preset-grid" id="presets"></div>
-    </div>
-    <div>
-      <h3>検証用設定（製品版では非表示）</h3>
-      <div class="verify">
-        <label>敵編成
-          <select id="mode">
-            <option value="boss">単体・大型</option>
-            <option value="normal">通常敵・単体</option>
-            <option value="multi">複数敵（3体）</option>
-          </select>
-        </label>
-        <label>延焼倍率
-          <select id="react">
-            <option value="1">延焼：現行</option>
-            <option value="0.5">延焼：半減</option>
-            <option value="0">延焼：なし</option>
-          </select>
-        </label>
-        <label>回復威力
-          <select id="heal">
-            <option value="83">回復83</option>
-            <option value="66">回復66</option>
-          </select>
-        </label>
-        <label>戦闘をやり直す
-          <button id="resetBtn" type="button">最初から</button>
-        </label>
-      </div>
-    </div>
-    <div>
-      <h3>素材メモ</h3>
-      <ul class="shortage">
-        <li><b>画面構成</b>：上部は ROUND（左）と行動順の数字チップ（右）の小ピルだけにし、敵の頭を覆わない。文字力は上部に出さず、熟語技選択段階のヘッダーで現在値／最大値・10分割ピップ・選択技の消費後プレビュー（→残り）を大きく示す。連鎖表示は敵の足元に小さく重ねる。下部は墨色の地を敷き、敵ステータス・味方パネル・コマンドをその上に統合して背景と分離する（敵ステータスの黒帯は作らない）。</li>
-        <li><b>戦闘背景・敵</b>：全6章×5ステージ。戦闘背景は正本30枚からステージごとに差し替え（assets/battle/bg/）、敵は採用済み36体を各章6体ずつ配置した。場に立つのは敵1体だけで、味方4体は下部の墨色の地の中。敵の強さは第1章の役割別基本値に章ごとの倍率を掛けて段階的に上げている。</li>
-        <li><b>敵ステータス</b>：名前・HP（朱・数値併記）・体勢（金・ゲージ＋現在/最大の数値併記、バーは少し太め。残り3割以下はブレイク直前として朱橙に光って脈動）・次の行動予告だけを地の上部に置く。複数敵は3列で並べ、対象は金の下線と足元の「▼対象」で示す。HP低下は朱を強調し、ブレイク中は体勢を青緑にする。敵に奥義ゲージは付けない。</li>
-        <li><b>コマンド（2段階）</b>：1段階目は熟語技／通常攻撃／防御／奥義。熟語技を選ぶと技カード4つが開き、連鎖可能な技は青緑枠＋「連鎖」で強調する。1段階目はアイコンと名前だけで小さい説明文字は出さず（説明はチュートリアル・初登場時）、技カードは技名とコスト数字だけで、選択時の詳細バーは出さず小さな「発動」ボタンだけを敵の足元に出す（もう一度技をタップでも発動）。奥義は単独奥義（奥義枠の装備語・威力+80）と合体奥義（装備技をつなげて発見済みの三・四字熟語になる組み合わせを自動検出、参加人数で各ゲージ75/65/55）の選択で、奥義カードは技名だけを表示し、使用可能は明るく、使えない時は灰で示す。文字力は開始6・自然回復2/ラウンドで、通常攻撃+1・防御+2で溜め、フロアをまたいで引き継ぐ。戻るで1段階目に戻る。</li>
-        <li><b>ダメージ・状態異常の表示</b>：威力や属性の詳細は常時出さず、攻撃が当たった瞬間にダメージ数値を敵の上へ大きく表示して消す（全体技は全員分、延焼の追加ダメージはその下に小さく）。回復は味方パネルの上に緑で、敵の攻撃による被ダメージは朱で、燃焼の継続ダメージは炎アイコン付きで表示する。状態異常が付いた瞬間はアイコン＋名前（燃焼）を対象の上に出し、付いている間は敵名の横と味方パネル左上に小さいアイコンチップで示す（防御中・ブレイク中も同様）。</li>
-        <li><b>敵の属性菱形</b>：既存データに敵属性がないため、表示用に暫定割り当て（根の大蛇＝木、岩腕＝地、梟＝風、霊術＝闇）。戦闘計算には未使用。</li>
-        <li><b>行動順</b>：現在行動者＋次の3人だけを、上部1行の右端に数字チップで表示（味方は青緑・敵は朱、現在行動者は金枠）。</li>
-        <li><b>味方パネル</b>：造形案Ver.2.3。肖像は顔アップ素材（基本4体・512×512正方形・透過、表示約84px）で、パネルの枠と背景は別に敷く。黒い字霊が沈まないよう肖像の背景は明るい生成り寄りの淡い色合いにした。右上奥義ゲージ（10分割リング。1区画=10で端数は区画内の弧、中心に数値、満タンは金に光って中心が「奥」。顔を隠さない36px）・左下属性菱形・HPはゲージを出さず数値だけを大きく表示し、残り3割以下は数値を朱にして危険を示す。味方の体勢ゲージも出さない。行動中は朱枠発光＋「行動中」、奥義可能は金枠発光＋「奥義可能」、使用不可は灰。属性は表示用の暫定割り当て（鳥＝風、獣＝炎、草木＝草、竜＝地）。能力値は味方をタップした時の詳細表示のみ。</li>
-      </ul>
-    </div>
-    <p class="note">戦闘は Ver.0.6 を土台に数値調整済み（道中の敵1〜2ラウンド、最終フロアの敵3〜5ラウンド）。
-      予告は敵の次の行動で、最終フロアの敵は初手から大技。大技は対象が防御しないと大ダメージ（防御で1/3、通常は半減。防御は自分の次の番まで持続）。3手目ごとに章の特殊行動（全体小技・文字力吸収・連鎖封じ・溜め大技）が来る。攻撃対象は敵の性格で決まる。体勢を崩すブレイクで次の敵行動を潰せる（溜めも止まる）。
-      ブレイクは追撃＋被ダメージ1.6倍。連鎖は2連鎖+10／3連鎖+20／4連鎖+40の追加ダメージで、通常攻撃・防御・回復では途切れないが、ラウンド終了時に1段階減衰する（3→2→消滅）。初期技（未発見の初期装備二字熟語）の連鎖ボーナスは半分（倍率の超過分と固定追加を半分に）。単漢字技は対象外。
-      熟語技はタップで選択、もう一度タップ（または「発動」）で実行。
-      文字力コストは技で固定し、相性（○+10%・◎+15%）は威力だけを上げる。
-      初期装備の二字熟語は研究で発見するまで初期技として威力70%。
-      同じ熟語・単漢字は全体で1体だけ装備できる（他の字霊が装備中の語を選ぶと、確認してから移して装備する）。
-      クリア済みステージは周回を重ねるごとに敵・報酬・漢字ドロップが強化される（倍率は逓減・上限あり）。
-      ステージごとに「出やすい漢字」が4字あり、ドロップの約1/4はその字から出る。欲しい字のステージを周回しよう。</p>
-  </div>
-</div>
 
 <!-- 戦闘ログ -->
 <div class="overlay" id="logOverlay" role="dialog" aria-modal="true" aria-label="戦闘ログ">
@@ -8364,7 +8285,7 @@ function makeEnemies(mode){
   });
 }
 /* 編成は字霊一覧で選んだ4体まで（姿・名前・ステータス・装備技は
-   育成の実数値）。検収プリセットだけ基本4体固定 */
+   育成の実数値） */
 function partyDefs(forceFull){
   if (forceFull) return BASE;
   if (window.PartyBridge) {
@@ -8377,8 +8298,8 @@ function partyDefs(forceFull){
   return fallback.length ? fallback : BASE.slice(0, 1);
 }
 function reset(mode, forceFull){
-  dungeonActive = false; endFired = false; presetCombo = false;
-  mode = mode || $("mode").value;
+  dungeonActive = false; endFired = false;
+  mode = mode || "boss";
   party = partyDefs(forceFull).map(function(b){
     var u = {}; for (var k in b) u[k]=b[k];
     u.maxhp=b.hp; u.gauge=30; u.alive=true; u.defending=false; return u;
@@ -8396,7 +8317,7 @@ function reset(mode, forceFull){
 }
 /* ダンジョンの1フロアを開始する。carry があれば味方のHP・奥義ゲージ・文字力を引き継ぐ */
 function startFloor(def, carry){
-  dungeonActive = true; endFired = false; presetCombo = false;
+  dungeonActive = true; endFired = false;
   /* 戦闘背景はステージごとに差し替える。読み終わるまでは前の背景を残し、
      同じ背景なら差し替え自体をしない（空白・再描画のちらつき防止） */
   setBattleBg(def.bg || null);
@@ -8794,9 +8715,7 @@ function target(){
 var COMBO_COST = {2:75, 3:65, 4:55};
 var COMBO_POWER = {2:340, 3:440, 4:560};
 var comboCache = {sig:null, list:[]};
-var presetCombo = false; /* 検収プリセットだけ発見済み扱いにする */
 function comboWordDiscovered(w){
-  if (presetCombo && w === "疾風迅雷") return true;
   return !!(window.ResearchBridge && window.ResearchBridge.isDiscovered &&
             window.ResearchBridge.isDiscovered(w));
 }
@@ -8816,7 +8735,7 @@ function allCombos(){
   }).join("|") + "#" + (window.ResearchBridge &&
     window.ResearchBridge.discoveredCount
     ? window.ResearchBridge.discoveredCount() : 0) +
-    (presetCombo ? "#preset" : "") + "#enh" +
+    "#enh" +
     (window.WordEnhance ? window.WordEnhance.version : 0);
   if (comboCache.sig === sig) return comboCache.list;
   var found = {}, list = [];
@@ -8883,7 +8802,7 @@ function ultBuff(pct){
   party.filter(function(u){ return u.alive; }).forEach(function(u){
     u.buffPct = u.buffUntil >= round ? Math.max(u.buffPct || 0, pct) : pct;
     u.buffUntil = round + 2;
-    setFxAlly(u, "攻・術+" + u.buffPct + "%", "heal", 0);
+    setFxAlly(u, "攻・術▲", "heal", 0);
   });
 }
 function ultDebuff(t, pct){
@@ -8891,7 +8810,7 @@ function ultDebuff(t, pct){
   t.debuffPct = t.debuffUntil >= round
     ? Math.max(t.debuffPct || 0, pct) : pct;
   t.debuffUntil = round + 2;
-  setFxStatus(t, "攻-" + t.debuffPct + "%", "guard_ivory");
+  setFxStatus(t, "攻▼", "guard_ivory");
 }
 function ultHeal(amount, all){
   var targets = all
@@ -8962,12 +8881,12 @@ function act(unit, cmd, skillName, combo){
         var upct = Math.min(45, udef.pct + 5);
         ultBuff(upct);
         var ud = ultDamage(ustat, Math.round(upower / 2), udef, t, uphys);
-        usummary = "味方全体 攻・術+" + upct + "%・" + t.name + "に" + ud + "ダメージ";
+        usummary = "味方全体 攻・術▲・" + t.name + "に" + ud + "ダメージ";
       } else if (udef && udef.type === "debuff"){
         var upct2 = Math.min(45, udef.pct + 5);
         var ud2 = ultDamage(ustat, Math.round(upower / 2), udef, t, uphys);
         ultDebuff(t, upct2);
-        usummary = t.name + "に" + ud2 + "ダメージ・攻-" + upct2 + "%";
+        usummary = t.name + "に" + ud2 + "ダメージ・攻▼";
       } else {
         var ud3 = ultDamage(ustat, upower, udef, t, uphys);
         usummary = t.name + "に" + ud3 + "ダメージ";
@@ -8997,12 +8916,12 @@ function act(unit, cmd, skillName, combo){
         var cpct = Math.min(45, cdef.pct + (combo.n - 2) * 5);
         ultBuff(cpct);
         var cd = ultDamage(cavg, Math.round(combo.power / 2), cdef, t, cphys);
-        csummary = "味方全体 攻・術+" + cpct + "%・" + t.name + "に" + cd + "ダメージ";
+        csummary = "味方全体 攻・術▲・" + t.name + "に" + cd + "ダメージ";
       } else if (cdef.type === "debuff"){
         var cpct2 = Math.min(45, cdef.pct + (combo.n - 2) * 5);
         var cd2 = ultDamage(cavg, Math.round(combo.power / 2), cdef, t, cphys);
         ultDebuff(t, cpct2);
-        csummary = t.name + "に" + cd2 + "ダメージ・攻-" + cpct2 + "%";
+        csummary = t.name + "に" + cd2 + "ダメージ・攻▼";
       } else {
         var cd3 = ultDamage(cavg, combo.power, cdef, t, cphys);
         csummary = t.name + "に" + cd3 + "ダメージ";
@@ -9042,10 +8961,9 @@ function act(unit, cmd, skillName, combo){
       party.filter(function(u){return u.alive;}).forEach(function(u){
         u.buffPct = u.buffUntil >= round ? Math.max(u.buffPct || 0, s.pct) : s.pct;
         u.buffUntil = round + 2;
-        setFxAlly(u, "攻・術+" + u.buffPct + "%", "heal", 0);
+        setFxAlly(u, "攻・術▲", "heal", 0);
       });
-      log(unit.name + "の" + skillName + " → 味方全体の攻・術+" + s.pct +
-          "%（3ラウンド）");
+      log(unit.name + "の" + skillName + " → 味方全体の攻・術▲（3ラウンド）");
     } else if (s.k === "aoe"){
       if(window.GameAudio) window.GameAudio.se("attack");
       var cbA = chainUpdate(unit, skillName);
@@ -9075,12 +8993,12 @@ function act(unit, cmd, skillName, combo){
         t.debuffPct = t.debuffUntil >= round
           ? Math.max(t.debuffPct || 0, s.pct) : s.pct;
         t.debuffUntil = round + 2;
-        setFxStatus(t, "攻-" + t.debuffPct + "%", "guard_ivory");
+        setFxStatus(t, "攻▼", "guard_ivory");
         post += 2;
-        log(t.name + "の攻-" + t.debuffPct + "%（3ラウンド）");
+        log(t.name + "の攻▼（3ラウンド）");
       }
       if (s.e === "風" && t.burn > 0){
-        var r = +$("react").value;
+        var r = 1; /* 延焼倍率は現行（1倍）固定 */
         var rd = Math.round(dmg(unit.mag * buffMul(unit), 40, t.res) * r);
         t.hp -= rd; t.burn = 0; post += Math.round(8*r);
         if (rd > 0) setFxDmg(t, rd, "react", 0.3);
@@ -9184,7 +9102,7 @@ function enemyStatus(e, size){
       ? '<span class="statchip burn"><img src="assets/inline/fdbec38395.png" alt="">燃焼' + e.burn + "</span>"
       : "") +
     (e.alive && e.debuffUntil >= round
-      ? '<span class="statchip debuff">攻-' + e.debuffPct + "%</span>" : "") +
+      ? '<span class="statchip debuff">攻▼</span>' : "") +
     (broken ? '<span class="statchip break">ブレイク</span>' : "") +
     "</div>" +
     egauge("hp", e, mini) +
@@ -9407,7 +9325,7 @@ function render(){
     if (u.alive && u.burn > 0)
       ustatus += '<span class="statchip burn"><img src="assets/inline/fdbec38395.png" alt="">燃焼' + u.burn + "</span>";
     if (u.alive && u.buffUntil >= round)
-      ustatus += '<span class="statchip buff">攻・術+' + u.buffPct + "%</span>";
+      ustatus += '<span class="statchip buff">攻・術▲</span>';
     var ufloat = "";
     if (fx && fx.allyFloats) ufloat = fx.allyFloats
       .filter(function(f){ return f.name === u.name; })
@@ -9693,7 +9611,7 @@ function render(){
       var endTxt = document.createElement("span");
       endTxt.className = "txt";
       endTxt.dataset.renderKey = "end";
-      endTxt.innerHTML = "<b>戦闘終了。</b>右上のメニューから検収プリセットや再戦を選べます。";
+      endTxt.innerHTML = "<b>戦闘終了。</b>";
       dtNext.appendChild(endTxt);
     } else showAllyDetail();
     flushCmd();
@@ -9718,102 +9636,17 @@ function render(){
 
 }
 
-/* ---------- 検収プリセット ---------- */
-function rebuildQueue(active){
-  queue = party.filter(function(u){ return u.alive && u !== active; })
-    .map(function(u){ return {u:u, spd:u.spd}; })
-    .concat(enemies.filter(function(e){ return e.alive; })
-    .map(function(e){ return {e:e, spd:e.spd}; }))
-    .sort(function(a, b){ return b.spd - a.spd; });
-  activeUnit = active; selSkill = null;
-}
-function preset(name){
-  closeSheet("setOverlay");
-  fx = null; busy = false; allyDetail = null; cmdStage = "root"; clearTimeout(fxTimer);
-  if (name === "normal"){ $("mode").value = "normal"; reset("normal", true); return; }
-  if (name === "boss"){ $("mode").value = "boss"; reset("boss", true); return; }
-  if (name === "multi"){ $("mode").value = "multi"; reset("multi", true); return; }
-  $("mode").value = "boss"; reset("boss", true);
-  round = 3; mp = 8; over = false;
-  var e = enemies[0];
-  if (name === "chainable"){
-    e.hp = 340;
-    party[0].skills = ["風花", "花火", "火山", "風"];
-    party[2].skills = ["火", "草花", "安心", "花園"];
-    chain = {count:2, unit:party[0], tail:"火", names:["風花", "花火"], kinds:["花"]};
-    rebuildQueue(party[2]);
-    log("検収プリセット：連鎖可能時（次は「火」から。はなだまの「火」が緑枠）");
-  } else if (name === "chained"){
-    e.hp = 360;
-    party[0].skills = ["風花", "花火", "火山", "風"];
-    party[3].skills = ["山風", "山", "山川", "大地"];
-    chain = {count:3, unit:party[2], tail:"山", names:["風花", "花火", "火山"], kinds:["花", "火"]};
-    rebuildQueue(party[3]);
-    fx = {banner:{big:"3連鎖！", sub:"風花 → 花火 → 火山　ダメージ+20"}, chainFlash:true};
-    log("検収プリセット：連鎖成立時（3連鎖直後。つのだまの「山風」「山」で4連鎖へ）");
-  } else if (name === "ult"){
-    e.hp = 380; party[0].gauge = 100;
-    rebuildQueue(party[0]);
-    log("検収プリセット：奥義使用可能時（はねだまのゲージ100）");
-  } else if (name === "combined"){
-    e.hp = 400;
-    party.forEach(function(u){ u.gauge = 80; });
-    /* 疾風（みみだま）＋迅雷（はねだま）＝疾風迅雷。検収用に発見済み扱い */
-    party[1].skills = ["疾風", "爪", "足音", "火矢"];
-    party[0].skills = ["迅雷", "羽音", "青空", "日光"];
-    presetCombo = true;
-    rebuildQueue(party[1]);
-    log("検収プリセット：合体奥義使用可能時（疾風＋迅雷＝疾風迅雷・各ゲージ75）");
-  } else if (name === "break"){
-    e.hp = 380; e.resist = 20; e.posture = e.pmax + e.resist;
-    e.brokenUntil = round; e.skipNext = true;
-    rebuildQueue(party[1]);
-    fx = {banner:{big:"ブレイク！", sub:e.name + " 行動中断・被ダメージ1.6倍"}};
-    log("検収プリセット：ブレイク発生時");
-  } else if (name === "lowhp"){
-    e.hp = 150; party[0].hp = 35;
-    rebuildQueue(party[0]);
-    log("検収プリセット：HP低下時（敵HP150/420・味方HP35/140・朱強調）");
-  } else if (name === "status"){
-    e.hp = 380; e.burn = 2; party[1].hp = 118;
-    rebuildQueue(party[0]);
-    log("検収プリセット：状態異常発生時（敵に燃焼・残り2）");
-  }
-  render();
-  if (fx){
-    busy = true; render();
-    fxTimer = setTimeout(function(){ fx = null; busy = false; render(); }, 1400);
-  }
-}
-var PRESETS = [
-  ["normal", "通常戦闘"], ["boss", "単体戦・大型"], ["multi", "複数敵戦"],
-  ["chainable", "連鎖可能時"], ["chained", "連鎖成立時"], ["ult", "奥義使用可能"],
-  ["combined", "合体奥義可能"], ["break", "ブレイク発生"], ["lowhp", "HP低下時"],
-  ["status", "状態異常発生"]
-];
-$("presets").innerHTML = PRESETS.map(function(p){
-  return '<button type="button" data-p="' + p[0] + '">' + p[1] + "</button>";
-}).join("");
-Array.prototype.forEach.call($("presets").children, function(b){
-  b.onclick = function(){ preset(b.getAttribute("data-p")); };
-});
-
 /* ---------- シート開閉 ---------- */
 function openSheet(id){ $(id).classList.add("open"); }
 function closeSheet(id){ $(id).classList.remove("open"); }
-$("setBtn").onclick = function(){ openSheet("setOverlay"); };
-$("setClose").onclick = function(){ closeSheet("setOverlay"); };
 $("logBtn").onclick = function(){
   openSheet("logOverlay");
   var l = $("log"); l.scrollTop = l.scrollHeight;
 };
 $("logClose").onclick = function(){ closeSheet("logOverlay"); };
-["setOverlay", "logOverlay"].forEach(function(id){
+["logOverlay"].forEach(function(id){
   $(id).addEventListener("click", function(ev){ if (ev.target === $(id)) closeSheet(id); });
 });
-$("resetBtn").onclick = function(){ closeSheet("setOverlay"); allyDetail = null; reset(); };
-$("mode").onchange = function(){ closeSheet("setOverlay"); allyDetail = null; reset(); };
-$("heal").onchange = render;
 reset();
 
 })();
@@ -9871,7 +9704,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.30-4";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.30-5";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -14216,7 +14049,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.30-4";
+  var VERSION = "2026.12.30-5";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
