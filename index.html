@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-28">
+<meta name="app-version" content="2026.12.29-29">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2376,6 +2376,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   font-size:9px;font-weight:900;letter-spacing:.06em;white-space:nowrap;
   box-shadow:0 1px 4px rgba(0,0,0,.35);
 }
+#scr-growth .gr-ktile .tag.move{background:#3d6b57}
 #scr-growth .gr-ktile.is-current{background:#33302a;color:var(--ivory);box-shadow:inset 0 0 0 2.5px var(--gold-bright),0 2px 0 rgba(41,45,48,.5)}
 #scr-growth .gr-ktile.is-current .rd,#scr-growth .gr-ktile.is-current .stock{color:#e8c87a}
 #scr-growth .gr-ktile:disabled{opacity:.45;filter:grayscale(.6)}
@@ -4359,6 +4360,7 @@ body{position:fixed;inset:0;width:100%}
       熟語技はタップで選択、もう一度タップ（または「発動」）で実行。
       文字力コストは技で固定し、相性（○+10%・◎+15%）は威力だけを上げる。
       初期装備の二字熟語は研究で発見するまで初期技として威力70%。
+      同じ熟語・単漢字は全体で1体だけ装備できる（他の字霊が装備中の語を選ぶと、その場で移して装備する）。
       クリア済みステージは周回を重ねるごとに敵・報酬・漢字ドロップが強化される（倍率は逓減・上限あり）。</p>
   </div>
 </div>
@@ -6941,9 +6943,12 @@ function renderDiscEquipSpirits(){
       : "誰に装備する？") + "</p>" +
     '<div class="disc-equip-grid">' + cands.map(function(c){
       var aff = c.affinity === 2 ? "◎相性" : c.affinity === 1 ? "○相性" : "";
+      /* 同じ語は1体だけ。他の字霊が装備中ならタップで移せる */
+      var moveFrom = !c.equipped && c.holderName ? c.holderName : null;
       return '<button type="button" class="disc-equip-sp" data-disc-spirit="' +
           c.key + '"' + (c.equipped ? " disabled" : "") +
-          ' aria-label="' + esc(c.name) + "に「" + esc(w.word) + "」を装備する" +
+          ' aria-label="' + esc(c.name) + "に「" + esc(w.word) + "」を" +
+          (moveFrom ? esc(moveFrom) + "から移して" : "") + "装備する" +
           (aff ? " " + aff : "") + '">' +
         '<img src="assets/spirits/face/' + c.key + '.webp" alt="">' +
         '<span class="nm">' + esc(c.name) + "</span>" +
@@ -6954,7 +6959,9 @@ function renderDiscEquipSpirits(){
           ? '<span class="chain">' + (c.party ? "" : "編成に入れると") +
             c.chain.map(esc).join("<br>") + "</span>"
           : "") +
-        (c.equipped ? '<span class="meta">装備中</span>' : "") +
+        (c.equipped ? '<span class="meta">装備中</span>'
+          : moveFrom ? '<span class="meta">' + esc(moveFrom) +
+            "から移す</span>" : "") +
       "</button>";
     }).join("") + "</div>";
   panel.querySelectorAll("[data-disc-spirit]").forEach(function(btn){
@@ -6967,7 +6974,9 @@ function renderDiscEquipSpirits(){
         if (done) {
           if (window.GameAudio) window.GameAudio.se("button");
           renderDiscEquipSpirits();
-          discEquipMsg(done.name + "の奥義枠に「" + w.word + "」を装備した");
+          discEquipMsg("「" + w.word + "」を" +
+            (done.movedFrom ? done.movedFrom + "から移して" : "") +
+            done.name + "の奥義枠に装備した");
         }
       } else {
         renderDiscEquipSlots(cand);
@@ -6978,7 +6987,10 @@ function renderDiscEquipSpirits(){
 function renderDiscEquipSlots(cand){
   var w = discEntry, panel = $("discEquip");
   panel.innerHTML =
-    '<p class="disc-equip-lab">' + esc(cand.name) + "のどの枠に入れる？</p>" +
+    '<p class="disc-equip-lab">' + esc(cand.name) + "のどの枠に入れる？" +
+    (cand.holderName && cand.holderKey !== cand.key
+      ? "（「" + esc(w.word) + "」は" + esc(cand.holderName) + "から移す）"
+      : "") + "</p>" +
     '<div class="disc-equip-slots">' + cand.skills.map(function(sk, i){
       var locked = cand.slotUnlockLv && cand.lv < cand.slotUnlockLv[i];
       return '<button type="button" class="disc-equip-slot" data-disc-slot="' + i +
@@ -6996,8 +7008,9 @@ function renderDiscEquipSlots(cand){
       if (done) {
         if (window.GameAudio) window.GameAudio.se("button");
         renderDiscEquipSpirits();
-        discEquipMsg(done.name + "のスキル枠" + (slot + 1) + "に「" +
-          w.word + "」を装備した");
+        discEquipMsg("「" + w.word + "」を" +
+          (done.movedFrom ? done.movedFrom + "から移して" : "") +
+          done.name + "のスキル枠" + (slot + 1) + "に装備した");
       }
     });
   });
@@ -8735,7 +8748,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-28";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-29";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -9998,6 +10011,133 @@ reset();
     });
     return out;
   }
+  /* ===== 装備の一意化（2026-12-29 ユーザー承認）=====
+     同じ熟語・語は全体で1体だけ装備できる。単漢字も1体1つまで
+     （全体でも1体だけ）。同じ字霊内の重複も不可。日々と日日のような
+     表記違いは同じ語として扱う。進化前の姿（記録のみ）の装備は
+     進化時の記録なので対象にしない（現在の姿だけを見る）。
+     他の字霊が装備している語を選んだら、外して付け直す手間を
+     かけさせず、その場で「○○から移す」ワンタップ移動にする。
+     基本6体の初期装備（現行・旧とも）に語の重複はないことを確認済み。
+     ただし加入前に初期技の語を他へ装備していた場合など、後から
+     重複が生まれる経路があるため、整理は冪等にして要所で回す */
+  function equipNorm(w){
+    w = String(w || ""); var out = "";
+    for (var i = 0; i < w.length; i++){
+      var c = w.charAt(i);
+      out += (c === "々" && out) ? out.charAt(out.length - 1) : c;
+    }
+    return out;
+  }
+  /* 装備の優先順：編成順を先に、残りは一覧順。既存セーブの重複整理で
+     どの1体に残すかの基準にもなる */
+  function equipOrder(){
+    var partySet = sanitizeParty(partyKeys());
+    return list.filter(function(sp){ return isCurrent(sp); })
+      .sort(function(a, b){
+        var pa = partySet.indexOf(a.key), pb = partySet.indexOf(b.key);
+        if (pa >= 0 || pb >= 0) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
+        return a.idx - b.idx;
+      });
+  }
+  /* 語 -> 装備している字霊と枠（0..3 / "ult"）の対応表 */
+  function equipHolderMap(){
+    var map = {};
+    equipOrder().forEach(function(sp){
+      var g = grState(sp);
+      g.skills.forEach(function(w, i){
+        if (w && !map[equipNorm(w)])
+          map[equipNorm(w)] = {key: sp.key, name: sp.name, slot: i, word: w};
+      });
+      if (g.ult && !map[equipNorm(g.ult)])
+        map[equipNorm(g.ult)] =
+          {key: sp.key, name: sp.name, slot: "ult", word: g.ult};
+    });
+    return map;
+  }
+  function equipHolder(word){
+    if (!word) return null;
+    return equipHolderMap()[equipNorm(word)] || null;
+  }
+  var equipNoticeTimer = null;
+  function showEquipNotice(text){
+    var toast = document.getElementById("soonToast");
+    if (!toast) return;
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(equipNoticeTimer);
+    equipNoticeTimer = setTimeout(function(){
+      toast.classList.remove("show");
+    }, 5600);
+  }
+  /* 重複装備の整理。編成順優先で1体に残し、他は外す。
+     外したことはトーストで知らせる（黙って消さない）。
+     戻り値は外した一覧 [{word, fromName, keptName}] */
+  function ensureUniqueEquipment(quiet){
+    if (!growth) return [];
+    var seen = {}, removed = [];
+    equipOrder().forEach(function(sp){
+      var g = grState(sp);
+      g.skills.forEach(function(w, i){
+        if (!w) return;
+        var n = equipNorm(w);
+        if (seen[n]) {
+          removed.push({word: w, fromName: sp.name, keptName: seen[n]});
+          g.skills[i] = null;
+        } else seen[n] = sp.name;
+      });
+      if (g.ult) {
+        var n2 = equipNorm(g.ult);
+        if (seen[n2]) {
+          removed.push({word: g.ult, fromName: sp.name, keptName: seen[n2]});
+          g.ult = null;
+        } else seen[n2] = sp.name;
+      }
+    });
+    if (removed.length && !quiet) {
+      var head = removed.slice(0, 3).map(function(r){
+        return r.fromName === r.keptName
+          ? "「" + r.word + "」の重複を" + r.fromName + "から外した"
+          : "「" + r.word + "」は" + r.fromName + "から外し、" +
+            r.keptName + "に残した";
+      }).join("。");
+      showEquipNotice("装備の重複を整理した。" + head +
+        (removed.length > 3 ? "。ほか" + (removed.length - 3) + "件" : "") +
+        "。同じ語は1体だけ装備できる");
+    }
+    return removed;
+  }
+  /* 語を字霊の枠へ装備する。他の字霊（または同じ字霊の別の枠）が
+     装備していれば、そこから移す。slot は 0..3 / "ult"。
+     戻り値 {name, slot, movedFrom, movedFromKey} / 装備できなければ null */
+  function moveEquip(key, word, slot){
+    var sp = byKey[key];
+    if (!isCurrent(sp) || !word) return null;
+    var g = grState(sp);
+    if (slot === "ult") {
+      if (word.length < 3 || word.length > 4) return null;
+    } else {
+      slot = Number(slot);
+      if (word.length < 1 || word.length > 2 ||
+          !(slot >= 0 && slot <= 3)) return null;
+      if (!slotUnlocked(g.lv, slot)) return null; /* 解放前の枠には装備できない */
+    }
+    var holder = equipHolder(word);
+    var movedFrom = null, movedFromKey = null;
+    if (holder && !(holder.key === key && holder.slot === slot)) {
+      var hg = grState(byKey[holder.key]);
+      if (holder.slot === "ult") hg.ult = null;
+      else hg.skills[holder.slot] = null;
+      if (holder.key !== key) {
+        movedFrom = holder.name;
+        movedFromKey = holder.key;
+      }
+    }
+    if (slot === "ult") g.ult = word;
+    else g.skills[slot] = word;
+    return {name: sp.name, slot: slot,
+            movedFrom: movedFrom, movedFromKey: movedFromKey};
+  }
   /* 進行保存（字霊）：進化で解放された所持字霊を復元する。
      基本6体の所持は解放状態（SpiritUnlock）から決まる。
      進化後の姿だけが保存されていても、進化前の姿は記録として残す */
@@ -10173,6 +10313,8 @@ reset();
     }
     if (!party.length) party = sanitizeParty(defaultPartyKeys());
     syncPartyFlags();
+    /* 加入した字霊の初期技が、既に他へ装備済みの語と重なることがある */
+    ensureUniqueEquipment();
     renderPartyStrip();
     renderList();
     saveSpirits();
@@ -10202,16 +10344,28 @@ reset();
     /* 戦闘へは現在の姿だけを渡す（進化前の姿は記録のみ） */
     keys: function(){ return sanitizeParty(partyKeys()); },
     defs: function(){
+      ensureUniqueEquipment(true);
+      /* 全枠空きの字霊へ出す初期技フォールバックが、他の字霊の
+         装備と重ならないよう、装備済みの語を先に押さえる */
+      var taken = equipHolderMap();
       return sanitizeParty(partyKeys()).map(function(k){
         var s = byKey[k], g = grState(s), st = grStats(s, g.lv);
         /* 解放前の枠の装備は戦闘に出さない（装備自体は残る） */
         var skills = g.skills.filter(function(w, i){
           return w && slotUnlocked(g.lv, i);
         });
-        if (!skills.length)
+        if (!skills.length) {
           skills = (PARTY_SKILLS[LINEAGE_BASE[s.lineage]] || [])
             .slice(0, unlockedSlots(g.lv))
-            .map(function(x){ return x[0]; });
+            .map(function(x){ return x[0]; })
+            .filter(function(w){
+              var h = taken[equipNorm(w)];
+              return !h || h.key === k;
+            });
+          skills.forEach(function(w){
+            taken[equipNorm(w)] = {key: k, name: s.name, slot: 0, word: w};
+          });
+        }
         return {key:s.key, name:s.name, lineage:s.lineage, stage:s.stage, type:s.type,
                 lv:g.lv, hp:st[0], atk:st[1], mag:st[2], dfn:st[3],
                 res:st[4], spd:st[5], elem:LINEAGE_ELEM[s.lineage] || "無",
@@ -10233,14 +10387,14 @@ reset();
   window.SpiritEquip = {
     candidates: function(word, grade){
       if (!word) return [];
+      ensureUniqueEquipment(true);
       var def = window.SkillForge.def(word, grade);
       var partySet = sanitizeParty(partyKeys());
+      /* 同じ語は1体だけ。既に装備している字霊がいれば、選んだ先へ
+         ワンタップで移せるよう保持者を示す */
+      var holder = equipHolder(word);
       /* 装備先は現在の姿だけ（進化前の姿は記録のみ） */
-      var owned = list.filter(function(sp){ return isCurrent(sp); }).sort(function(a, b){
-        var pa = partySet.indexOf(a.key), pb = partySet.indexOf(b.key);
-        if (pa >= 0 || pb >= 0) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
-        return a.idx - b.idx;
-      });
+      var owned = equipOrder();
       return owned.map(function(sp){
         var g = grState(sp);
         var aff = window.EvoForge
@@ -10251,7 +10405,9 @@ reset();
             if (k === sp.key) return;
             var mate = byKey[k];
             grState(mate).skills.filter(function(sk, si){
-              return sk && slotUnlocked(grState(mate).lv, si);
+              /* 移してくる語自体は連鎖の相手に数えない */
+              return sk && equipNorm(sk) !== equipNorm(word) &&
+                slotUnlocked(grState(mate).lv, si);
             }).forEach(function(sk){
               if (chainTail(sk) === chainHead(word))
                 notes.push(mate.name + "の「" + sk + "」から連鎖できる");
@@ -10268,30 +10424,20 @@ reset();
           slotUnlockLv: SLOT_UNLOCK_LV.slice(),
           affinity: aff.affinity || 0, power: aff.dmgP, cost: aff.c,
           label: window.SkillForge.label(aff), chain: notes,
-          equipped: g.skills.indexOf(word) >= 0 || g.ult === word
+          equipped: !!holder && holder.key === sp.key,
+          holderKey: holder ? holder.key : null,
+          holderName: holder ? holder.name : null,
+          holderSlot: holder ? holder.slot : null
         };
       });
     },
     equip: function(key, word, slot){
-      var sp = byKey[key];
-      if (!isCurrent(sp) || !word) return null;
-      var g = grState(sp);
-      if (slot === "ult") {
-        if (word.length < 3 || word.length > 4) return null;
-        if (g.skills.indexOf(word) >= 0) return null;
-        g.ult = word;
-      } else {
-        slot = Number(slot);
-        if (word.length !== 2 || !(slot >= 0 && slot <= 3)) return null;
-        if (!slotUnlocked(g.lv, slot)) return null; /* 解放前の枠には装備できない */
-        if (g.ult === word) return null;
-        var dup = g.skills.indexOf(word);
-        if (dup >= 0 && dup !== slot) return null;
-        g.skills[slot] = word;
-      }
+      /* 他の字霊が装備中なら、そこから移して装備する（一意化） */
+      var done = moveEquip(key, word, slot);
+      if (!done) return null;
       saveSpirits(); /* 装備の変更を保存する */
       renderGrowth();
-      return {name: sp.name, slot: slot};
+      return done;
     }
   };
   window.SpiritsUI = {refresh: refreshSpirits};
@@ -10487,6 +10633,9 @@ reset();
     if(typeof saved.homeSpirit === "string" && byKey[saved.homeSpirit])
       homeSpiritKey = saved.homeSpirit;
   })();
+  /* 既存セーブの重複装備を整理する（編成順優先で1体に残し、他は外す。
+     外したことはトーストで知らせる）。末尾の saveSpirits で保存される */
+  ensureUniqueEquipment();
   function saveSpirits(){
     var snap = {};
     list.forEach(function(s){
@@ -11234,27 +11383,33 @@ reset();
   }
   function renderPickBody(){
     var isUlt = grPickerSlot === "ult";
-    var g = grState(byKey[grTarget]);
-    var current = grPickerCurrent();
-    var equipped = g.skills.concat([g.ult]).filter(Boolean);
     var body = $("grPickBody");
     if (!body) return;
+    /* 同じ語は1体だけ。装備中の語はタップで移せる（外す手間なし） */
+    var holders = equipHolderMap();
 
     function wordRows(candidates, emptyHtml){
       if (!candidates.length) return emptyHtml;
       return candidates.map(function(e){
-        var isCurrent = e.word === current;
-        var elsewhere = !isCurrent && equipped.indexOf(e.word) >= 0;
+        var holder = holders[equipNorm(e.word)] || null;
+        var isCurrent = !!holder && holder.key === grTarget &&
+          holder.slot === grPickerSlot;
+        var moveTag = !holder || isCurrent ? null
+          : holder.key === grTarget
+            ? (holder.slot === "ult" ? "奥義枠から移す"
+              : "枠" + (holder.slot + 1) + "から移す")
+            : holder.name + "から移す";
         return '<button type="button" class="gr-pick' + (isCurrent ? " is-current" : "") +
             '" data-gr-pick="' + esc(e.word) + '"' +
-            (isCurrent || elsewhere ? " disabled" : "") + '>' +
+            (isCurrent ? " disabled" : "") + '>' +
           '<span class="w">' + esc(e.word) + '</span>' +
           '<span class="body"><span class="rd">' + esc(e.read) + '</span>　' +
             esc(grSkillLabel(e.word)) +
             '<br>' + esc(e.mean) + '</span>' +
-          '<span class="tag' + (isCurrent || elsewhere ? "" : " cost") + '">' +
-            (isCurrent ? "装備中" : elsewhere ? "他の枠に装備中"
-              : "文字力" + grSkillCost(e.word)) + '</span>' +
+          '<span class="tag' + (isCurrent ? "" : " cost") + '">' +
+            (isCurrent ? "装備中"
+              : (moveTag ? esc(moveTag) + "<br>" : "") +
+                "文字力" + grSkillCost(e.word)) + '</span>' +
         '</button>';
       }).join("");
     }
@@ -11340,9 +11495,8 @@ reset();
   function renderKanjiList(){
     var wrap = $("grKanjiList");
     if (!wrap) return;
-    var g = grState(byKey[grTarget]);
-    var current = grPickerCurrent();
-    var equipped = g.skills.concat([g.ult]).filter(Boolean);
+    /* 単漢字も1体1つまで（全体でも1体だけ）。装備中はタップで移せる */
+    var holders = equipHolderMap();
     var owned = grOwnedKanji();
     if (!owned.length) {
       wrap.innerHTML =
@@ -11367,10 +11521,12 @@ reset();
     var CAP = 240;
     var capped = shown.slice(0, CAP);
     var note = q
-      ? '<span class="nb">全学年から検索中・</span><span class="nb">' + shown.length + '字</span>'
+      ? '<span class="nb">全学年から検索中・</span><span class="nb">' + shown.length + '字。</span>' +
+        '<span class="nb">「移す」は他の字霊から</span><span class="nb">移して装備する。</span>'
       : '<span class="nb">' + (grPickGrade === 7 ? "中学" : grPickGrade === 8 ? "高校" : "小" + grPickGrade) +
         'の所持漢字・</span><span class="nb">' + shown.length + '字。</span>' +
-        '<span class="nb">タップで装備する。</span>';
+        '<span class="nb">タップで装備する。</span>' +
+        '<span class="nb">「移す」は他の字霊から移す。</span>';
     if (shown.length > CAP) {
       note += '<span class="nb">先頭' + CAP + '字を表示。</span><span class="nb">検索で絞ろう。</span>';
     }
@@ -11378,21 +11534,28 @@ reset();
       '<p class="gr-kanji-note">' + note + '</p>' +
       (capped.length
         ? '<div class="gr-kanji-grid">' + capped.map(function(k){
-            var isCurrent = k.ch === current;
-            var elsewhere = !isCurrent && equipped.indexOf(k.ch) >= 0;
+            var holder = holders[equipNorm(k.ch)] || null;
+            var isCurrent = !!holder && holder.key === grTarget &&
+              holder.slot === grPickerSlot;
+            var moveFrom = !holder || isCurrent ? null
+              : holder.key === grTarget
+                ? (holder.slot === "ult" ? "奥義枠" : "枠" + (holder.slot + 1))
+                : holder.name;
             return '<button type="button" class="gr-ktile' + (isCurrent ? " is-current" : "") +
                 '" data-gr-pick="' + esc(k.ch) + '"' +
-                (isCurrent || elsewhere ? " disabled" : "") +
+                (isCurrent ? " disabled" : "") +
                 ' aria-label="' + esc(k.ch) +
                 (k.kun ? ' 訓 ' + esc(k.kun) : "") + (k.on ? ' 音 ' + esc(k.on) : "") +
                 ' 所持' + k.stock +
-                (isCurrent ? ' 装備中' : elsewhere ? ' 他の枠に装備中' : ' 装備する') + '">' +
+                (isCurrent ? ' 装備中'
+                  : moveFrom ? ' ' + esc(moveFrom) + 'から移して装備する'
+                  : ' 装備する') + '">' +
               '<span class="rar" style="background:' + GR_RAR_COLOR[k.rar] + '" aria-hidden="true"></span>' +
               '<span class="stock">×' + k.stock + '</span>' +
               '<span class="kj">' + esc(k.ch) + '</span>' +
               window.KanjiTileRead(k) +
               (isCurrent ? '<span class="tag">装備中</span>'
-                : elsewhere ? '<span class="tag">他枠</span>' : "") +
+                : moveFrom ? '<span class="tag move">移す</span>' : "") +
             '</button>';
           }).join("") + '</div>'
         : '<p class="gr-empty"><span class="nb">見つからなかった。</span><br>' +
@@ -11413,12 +11576,24 @@ reset();
       renderGrowth();
       return;
     }
-    if (slot === "ult") g.ult = word;
-    else g.skills[slot] = word;
+    var done = null;
+    if (word) {
+      /* 同じ語は1体だけ。他の字霊・別の枠からワンタップで移す */
+      done = moveEquip(grTarget, word, slot);
+      if (!done) {
+        grToast("「" + word + "」はこの枠に装備できない");
+        closePicker();
+        renderGrowth();
+        return;
+      }
+    } else if (slot === "ult") g.ult = null;
+    else g.skills[slot] = null;
     saveSpirits(); /* 装備の変更を保存する */
     closePicker();
     renderGrowth({popSlot: slot});
-    grToast(word ? "「" + word + "」を装備した・" + grSkillLabel(word) +
+    grToast(word ? "「" + word + "」を" +
+      (done.movedFrom ? done.movedFrom + "から移して" : "") +
+      "装備した・" + grSkillLabel(word) +
       "・文字力" + grSkillCost(word) : "装備を外した");
   }
   $("grScrim").addEventListener("click", function(ev){
@@ -12638,7 +12813,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-28";
+  var VERSION = "2026.12.29-29";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
