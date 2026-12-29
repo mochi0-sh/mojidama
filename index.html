@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-23">
+<meta name="app-version" content="2026.12.29-25">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3603,6 +3603,75 @@ body{position:fixed;inset:0;width:100%}
 @media (max-width:360px){
   #scr-inventory .inv-tile .kj{font-size:25px}
 }
+/* ===== ホームの字霊選択（2026-12-29 ユーザー承認）=====
+   ホーム中央の字霊は所持している現在の姿から選べる（タップで選択シート）。
+   主役1体を大きく置く固定条件はそのまま。縦長の姿でも上部バー・目標ピル・
+   主要ボタンに被らないよう、画像の高さに上限を付けて中央に収める。
+   台詞・吹き出しは設けず、変更できることだけ小さなピルで示す。 */
+#scr-home .char img{width:auto;max-width:100%;margin:0 auto;object-fit:contain;
+  max-height:max(190px,min(430px,calc(100cqh - var(--safe-t) - var(--safe-b) - 404px)))}
+#scr-home .char .home-char-hint{position:absolute;left:50%;bottom:2px;
+  transform:translateX(-50%);pointer-events:none;white-space:nowrap;
+  padding:3px 11px;border-radius:999px;font-size:11px;font-weight:900;
+  letter-spacing:.1em;color:#f3ead8;background:rgba(38,34,28,.72);
+  border:1px solid rgba(201,164,92,.75);box-shadow:0 2px 8px rgba(24,20,14,.35)}
+#scr-home .home-spirit-scrim{position:fixed;inset:0;z-index:90;display:none;
+  align-items:flex-end;justify-content:center;background:rgba(18,20,19,.66);
+  padding:calc(env(safe-area-inset-top,0px) + 12px) 0 0;box-sizing:border-box}
+#scr-home .home-spirit-scrim.open{display:flex}
+#scr-home .home-spirit-sheet{width:min(100%,480px);max-width:100vw;
+  max-height:100%;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+  padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px);
+  border-radius:20px 20px 0 0;color:var(--ink);
+  background:linear-gradient(180deg,#fdf8ea,#f3ead8);
+  border-top:2px solid var(--gold);box-shadow:0 -12px 36px rgba(18,20,19,.45)}
+#scr-home .home-spirit-sheet::-webkit-scrollbar{display:none}
+#scr-home .home-spirit-head{display:flex;align-items:flex-start;gap:10px}
+#scr-home .home-spirit-head .titles{flex:1;min-width:0}
+#scr-home .home-spirit-head h2{margin:0;font-family:var(--serif);
+  font-size:20px;font-weight:900;letter-spacing:.06em}
+#scr-home .home-spirit-head p{margin:4px 0 0;font-size:12.5px;font-weight:700;
+  line-height:1.55;color:var(--ink-soft)}
+#scr-home .home-spirit-close{flex:none;width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+  font-weight:900;color:#f3ead8;background:#38322a;
+  border:1px solid rgba(201,164,92,.8)}
+#scr-home .home-spirit-close:active{transform:translateY(1px)}
+#scr-home .home-spirit-grid{display:grid;grid-template-columns:repeat(3,1fr);
+  gap:10px;margin-top:14px}
+#scr-home .home-spirit-cell{position:relative;display:flex;flex-direction:column;
+  align-items:center;gap:2px;min-width:0;padding:10px 6px 9px;border-radius:14px;
+  background:rgba(255,252,244,.78);border:1.5px solid rgba(169,143,87,.55);
+  box-shadow:0 2px 8px rgba(62,52,34,.12)}
+#scr-home .home-spirit-cell:active{transform:translateY(1px)}
+#scr-home .home-spirit-cell.is-current{border-color:#c9a45c;
+  box-shadow:0 0 0 2px rgba(201,164,92,.55),0 4px 14px rgba(62,52,34,.2);
+  background:#fffaf0}
+#scr-home .home-spirit-cell img{width:76px;height:76px;object-fit:contain;
+  pointer-events:none}
+#scr-home .home-spirit-cell .nm{max-width:100%;font-family:var(--serif);
+  font-size:16px;font-weight:900;line-height:1.25;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+#scr-home .home-spirit-cell .meta{max-width:100%;font-size:11px;font-weight:800;
+  line-height:1.35;color:var(--ink-soft);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#scr-home .home-spirit-cell .party-seal{position:absolute;top:6px;right:6px;
+  width:21px;height:21px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:11px;font-weight:900;color:#fff7e8;
+  background:var(--vermilion);box-shadow:inset 0 0 0 1px rgba(255,247,232,.4)}
+#scr-home .home-spirit-cell .showing{margin-top:3px;padding:2px 9px;
+  border-radius:999px;font-size:10.5px;font-weight:900;letter-spacing:.08em;
+  color:#fff7e8;background:#8a6a1e}
+@media (max-width:360px){
+  #scr-home .home-spirit-grid{gap:8px}
+  #scr-home .home-spirit-cell img{width:66px;height:66px}
+  #scr-home .home-spirit-cell .nm{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  #scr-home .home-spirit-cell:active,
+  #scr-home .home-spirit-close:active{transform:none}
+}
 </style>
 </head>
 <body>
@@ -3711,12 +3780,14 @@ body{position:fixed;inset:0;width:100%}
   <!-- つぎの目標：次に何をすればいいかを1行で示す（序盤導線） -->
   <p class="home-goal" id="homeGoal" role="status"><span class="goal-lab">つぎの目標</span><span class="goal-text" id="homeGoalText">ステージ1-1をクリアしよう</span></p>
 
-  <!-- 中央: メイン字霊1体のみ -->
+  <!-- 中央: メイン字霊1体のみ（タップで所持している現在の姿から選べる） -->
   <div class="char">
     <div class="ground"></div>
-    <button type="button" id="char-btn" aria-label="みみだま（獣系の字霊）">
-      <span class="bob" id="char-bob"><img src="assets/inline/51be2aefab.webp" width="1315" height="1020" alt="みみだま（獣系の字霊）"></span>
+    <button type="button" id="char-btn" aria-haspopup="dialog"
+      aria-label="みみだま（獣系の字霊）。タップでホームの字霊を選ぶ">
+      <span class="bob home-bob" id="char-bob"><img id="homeSpiritImg" src="assets/spirits/full/base_beast_1.webp" alt="みみだま（獣系の字霊）"></span>
     </button>
+    <span class="home-char-hint" aria-hidden="true">タップで変更</span>
   </div>
 
   <!-- 主要ボタン: 冒険を主導線に、研究・育成を並列に -->
@@ -3759,6 +3830,22 @@ body{position:fixed;inset:0;width:100%}
       設定
     </button>
   </nav>
+
+  <!-- ホームの字霊選択：所持している現在の姿だけを並べる -->
+  <div class="home-spirit-scrim" id="homeSpiritScrim">
+    <div class="home-spirit-sheet" role="dialog" aria-modal="true"
+      aria-labelledby="homeSpiritTitle" id="homeSpiritSheet">
+      <div class="home-spirit-head">
+        <div class="titles">
+          <h2 id="homeSpiritTitle">ホームの字霊を選ぶ</h2>
+          <p>所持している現在の姿から選べる。進化前の姿は記録だけなので出ない。</p>
+        </div>
+        <button type="button" class="home-spirit-close" id="homeSpiritClose"
+          aria-label="閉じる">✕</button>
+      </div>
+      <div class="home-spirit-grid" id="homeSpiritGrid"></div>
+    </div>
+  </div>
 </main>
 
 
@@ -3778,7 +3865,7 @@ body{position:fixed;inset:0;width:100%}
     </section>
     <nav class="sp-filters" id="spFilters" aria-label="系統で絞り込む"></nav>
     <div id="spList"></div>
-    <p class="sp-note"><span class="nb">朱の「編」は編成中の字霊（4体まで）。</span> <span class="nb">字霊をタップすると編成を入れ替えられる。</span> <span class="nb">シルエットは未加入・未所持の字霊。</span> <span class="nb">基本の字霊は冒険を進めると仲間になる。</span></p>
+    <p class="sp-note"><span class="nb">朱の「編」は編成中の字霊（4体まで）。</span> <span class="nb">字霊をタップすると編成を入れ替えられる。</span> <span class="nb">シルエットは未加入・未所持の字霊。</span> <span class="nb">進化前の姿は「記録」として残る。</span> <span class="nb">基本の字霊は冒険を進めると仲間になる。</span></p>
   </div>
   <div class="sp-scrim" id="spScrim">
     <div class="sp-sheet" role="dialog" aria-modal="true" aria-labelledby="spDetailName" id="spSheet"></div>
@@ -5095,10 +5182,12 @@ window.Adventurer = (function(){
 
 (function(){
   /* 冒険者レベルの表示は Adventurer モジュールが担当する */
-  /* 字霊タップ: 跳ねる反応のみ(セリフ・吹き出しは設けない) */
+  /* 字霊タップ: 跳ねる反応（セリフ・吹き出しは設けない）。
+     選択シートの開閉は字霊モジュール側（HomeSpirit）が担う */
   var bob = document.getElementById("char-bob");
   document.getElementById("char-btn").addEventListener("click", function(){
-    bob.classList.remove("hop"); void bob.offsetWidth; bob.classList.add("hop");
+    bob.classList.remove("home-hop"); void bob.offsetWidth;
+    bob.classList.add("home-hop");
   });
   /* 主要ボタン: 選んだ1つだけ selected 素材(金枠強調)に切り替える */
   var mains = document.querySelectorAll(".main-btn");
@@ -8447,6 +8536,8 @@ reset();
   document.querySelectorAll(".scr").forEach(function(el){ screens[el.dataset.screen] = el; });
   function go(name){
     Object.keys(screens).forEach(function(k){ screens[k].classList.toggle("on", k === name); });
+    /* ホームへ戻るたび、選択中の字霊（進化・加入後の姿）を反映する */
+    if (name === "home" && window.HomeSpirit) window.HomeSpirit.render();
     window.scrollTo(0, 0);
     if (window.GameAudio) window.GameAudio.onScreen(name); /* 画面ごとのBGM */
   }
@@ -8493,7 +8584,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-23";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-25";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -9540,6 +9631,8 @@ reset();
    全身は詳細シート。基本6体は解放順に加入し（最初はみみだまのみ）、
    未加入はシルエット＋加入条件だけを示す（名前も伏せる）。
    編成は所持字霊から4体まで自由に入れ替えでき、保存される。
+   進化した字霊の進化前の姿は、一覧の記録としてだけ残し、
+   育成・編成・戦闘には出さない（同じ個体が2体いるように見せない）。
    ステータスは系統の基本値×進化段階×レベルで、一覧・育成・戦闘で同じ数値を使う。 */
 (function(){
   /* [key, 名前, 系統, 進化段階, 型, 由来の字, 由来]。名前は字霊90体_名前一覧.csv（基本6体ひらがな・進化後カタカナ） */
@@ -9620,27 +9713,91 @@ reset();
     byKey[s.key] = s;
     return s;
   });
+  /* 進化の親子関係。key は base_<系統>_1 → evo1_<系統>_1〜3 →
+     evo2_<系統>_1〜9（evo1 の n 番目の子は evo2 の 3n-2〜3n 番目）。
+     特殊形態は進化分岐ではないので親子に含めない */
+  function parentKeyOf(key){
+    var p = String(key).split("_");
+    if (p[0] === "evo1") return "base_" + p[1] + "_1";
+    if (p[0] === "evo2")
+      return "evo1_" + p[1] + "_" + Math.ceil(Number(p[2]) / 3);
+    return null;
+  }
+  function childKeysOf(sp){
+    var p = sp.key.split("_"), keys = [];
+    if (sp.stage === "基本") {
+      keys = [1,2,3].map(function(n){ return "evo1_" + p[1] + "_" + n; });
+    } else if (sp.stage === "第一進化") {
+      var base = (Number(p[2]) - 1) * 3;
+      keys = [1,2,3].map(function(n){ return "evo2_" + p[1] + "_" + (base + n); });
+    }
+    return keys.filter(function(k){ return byKey[k]; });
+  }
+  function ownedDescendants(sp){
+    var found = [];
+    childKeysOf(sp).forEach(function(k){
+      var child = byKey[k];
+      if (child.owned) found.push(child);
+      found = found.concat(ownedDescendants(child));
+    });
+    return found;
+  }
+  /* 進化後の姿を所持している進化前の姿は「記録のみ」。
+     一覧には記録として残るが、育成・編成・戦闘の対象にはならない */
+  function isRecordOnly(sp){
+    return !!sp && ownedDescendants(sp).length > 0;
+  }
+  /* その個体の現在の姿（所持している進化先のうち最も進んだ姿）。
+     進化していない字霊はそのまま返す */
+  function currentFormOf(sp){
+    var desc = ownedDescendants(sp);
+    if (!desc.length) return sp;
+    var rank = {"基本":0, "第一進化":1, "第二進化":2, "特殊形態":3};
+    return desc.sort(function(a, b){
+      return (rank[b.stage] - rank[a.stage]) || (a.idx - b.idx);
+    })[0];
+  }
+  function isCurrent(sp){ return !!sp && sp.owned && !isRecordOnly(sp); }
+  /* 編成の正規化：進化前の姿が入っていたら進化後の姿に置き換え、
+     重複と未所持を除いて4体までに収める（既存セーブの移行も兼ねる） */
+  function sanitizeParty(keys){
+    var out = [];
+    (keys || []).forEach(function(key){
+      var sp = byKey[key];
+      if (!sp) return;
+      var cur = currentFormOf(sp);
+      if (!cur.owned || out.indexOf(cur.key) >= 0 || out.length >= 4) return;
+      out.push(cur.key);
+    });
+    return out;
+  }
   /* 進行保存（字霊）：進化で解放された所持字霊を復元する。
-     基本6体の所持は解放状態（SpiritUnlock）から決まる */
+     基本6体の所持は解放状態（SpiritUnlock）から決まる。
+     進化後の姿だけが保存されていても、進化前の姿は記録として残す */
   (function restoreOwned(){
     var saved = window.GameSave.section("spirits");
-    if(!saved || !Array.isArray(saved.owned)) return;
-    saved.owned.forEach(function(key){
-      if(byKey[key] && byKey[key].stage !== "基本") byKey[key].owned = true;
-    });
-  })();
-  /* 進行保存（編成）：保存された編成を復元する。所持していない字霊や
-     重複は除き、空になれば解放順の先頭4体に戻す */
-  (function restoreParty(){
-    var saved = window.GameSave.section("spirits");
-    var keys = [];
-    if (saved && Array.isArray(saved.party)) {
-      saved.party.forEach(function(key){
-        if (byKey[key] && byKey[key].owned && keys.indexOf(key) < 0 &&
-            keys.length < 4) keys.push(key);
+    if(saved && Array.isArray(saved.owned)){
+      saved.owned.forEach(function(key){
+        if(byKey[key] && byKey[key].stage !== "基本") byKey[key].owned = true;
       });
     }
-    party = keys.length ? keys : defaultPartyKeys();
+    list.forEach(function(sp){
+      if (!sp.owned) return;
+      var pk = parentKeyOf(sp.key);
+      while (pk && byKey[pk]) {
+        byKey[pk].owned = true;
+        pk = parentKeyOf(pk);
+      }
+    });
+  })();
+  /* 進行保存（編成）：保存された編成を復元する。進化前の姿は進化後の
+     姿に置き換え、所持していない字霊や重複は除く。
+     空になれば解放順の先頭4体（現在の姿）に戻す */
+  (function restoreParty(){
+    var saved = window.GameSave.section("spirits");
+    var keys = sanitizeParty(
+      saved && Array.isArray(saved.party) ? saved.party : []);
+    party = keys.length ? keys : sanitizeParty(defaultPartyKeys());
     joinedSeen = saved && isFinite(saved.joinedSeen)
       ? Math.min(6, Math.max(1, Math.floor(saved.joinedSeen)))
       : window.SpiritUnlock.count();
@@ -9659,7 +9816,9 @@ reset();
 
   /* 編成中ストリップ（タップで詳細・入れ替え）。空き枠は加入待ちか空きかを示す */
   function renderPartyStrip(){
-    var keys = partyKeys();
+    party = sanitizeParty(partyKeys());
+    syncPartyFlags();
+    var keys = party.slice();
     var html = keys.map(function(k){
       var sp = byKey[k];
       return '<button type="button" class="sp-party-face" data-spirit="' + k +
@@ -9668,7 +9827,7 @@ reset();
         '<span>' + esc(sp.name) + '</span>' +
         '<span class="lv">Lv.' + grState(sp).lv + '</span></button>';
     }).join("");
-    var spare = list.some(function(x){ return x.owned && !x.party; });
+    var spare = list.some(function(x){ return isCurrent(x) && !x.party; });
     for (var i = keys.length; i < 4; i++)
       html += '<div class="sp-party-empty" role="img" aria-label="' +
         (spare ? "編成の空き枠" : "未加入の枠") + '">' +
@@ -9715,17 +9874,18 @@ reset();
         '<span class="meta" aria-hidden="true">' + (cond || "未所持") + '</span>' +
       '</div>';
     }
+    var record = isRecordOnly(s);
     var label = s.name + " " + s.lineage + "系 " + s.stage + (s.type ? " " + s.type : "") +
-      (s.party ? " 編成中" : " 所持");
+      (record ? " 進化前の記録" : s.party ? " 編成中" : " 所持");
     return '<button type="button" class="sp-cell' +
-      (s.party ? " is-party" : "") +
+      (s.party && !record ? " is-party" : "") +
       '" data-spirit="' + s.key + '" style="--c:' + COLORS[s.lineage] +
       '" aria-label="' + esc(label) + 'の詳細">' +
-      (s.party ? '<span class="sp-party-seal" aria-hidden="true">編</span>' : "") +
+      (s.party && !record ? '<span class="sp-party-seal" aria-hidden="true">編</span>' : "") +
       '<img src="assets/spirits/face/' + s.key + '.webp" alt="" loading="lazy" decoding="async">' +
       '<span class="nm">' + esc(s.name) + '</span>' +
       '<span class="meta"><span class="dot" aria-hidden="true"></span>' +
-        esc(s.lineage) + '系・Lv.' + grState(s).lv + '</span>' +
+        esc(s.lineage) + '系・' + (record ? "記録" : "Lv." + grState(s).lv) + '</span>' +
     '</button>';
   }
 
@@ -9762,14 +9922,17 @@ reset();
   function refreshSpirits(){
     list.forEach(function(sp){
       if (sp.stage === "基本")
-        sp.owned = window.SpiritUnlock.isUnlocked(sp.key);
+        /* 進化済みの基本形態は記録として所持のまま残す */
+        sp.owned = window.SpiritUnlock.isUnlocked(sp.key) || isRecordOnly(sp);
     });
-    party = partyKeys().filter(function(k){ return byKey[k] && byKey[k].owned; });
+    /* 進化前の姿が編成に残っていたら進化後の姿に置き換える */
+    party = sanitizeParty(partyKeys());
     var count = window.SpiritUnlock.count();
     if (joinedSeen === null) joinedSeen = count;
     if (count > joinedSeen) {
       window.SpiritUnlock.order.slice(joinedSeen, count).forEach(function(o){
-        if (party.length < 4 && party.indexOf(o.key) < 0) party.push(o.key);
+        if (party.length < 4 && party.indexOf(o.key) < 0 &&
+            isCurrent(byKey[o.key])) party.push(o.key);
         /* 加入時は冒険者レベル−2（下限1）で来る。後半加入がLv.1で
            弱すぎないように。既に育成記録がある字霊は変えない */
         if (!growth[o.key]) {
@@ -9781,16 +9944,17 @@ reset();
       });
       joinedSeen = count;
     }
-    if (!party.length) party = defaultPartyKeys();
+    if (!party.length) party = sanitizeParty(defaultPartyKeys());
     syncPartyFlags();
     renderPartyStrip();
     renderList();
     saveSpirits();
   }
-  /* 編成の入れ替え。満員の時は交代相手を指定する（swapKey） */
+  /* 編成の入れ替え。満員の時は交代相手を指定する（swapKey）。
+     進化前の姿（記録のみ）は編成に入れられない */
   function setPartyMember(key, swapKey){
     var sp = byKey[key];
-    if (!sp || !sp.owned) return false;
+    if (!isCurrent(sp)) return false;
     if (sp.party) {
       if (party.length <= 1) return false; /* 最後の1体は外せない */
       party = party.filter(function(k){ return k !== key; });
@@ -9808,9 +9972,10 @@ reset();
   /* 戦闘へ渡す編成の実数値（姿・名前・ステータス・装備技）。
      技を全部外している時は系統の初期装備で戦う */
   window.PartyBridge = {
-    keys: function(){ return partyKeys(); },
+    /* 戦闘へは現在の姿だけを渡す（進化前の姿は記録のみ） */
+    keys: function(){ return sanitizeParty(partyKeys()); },
     defs: function(){
-      return partyKeys().map(function(k){
+      return sanitizeParty(partyKeys()).map(function(k){
         var s = byKey[k], g = grState(s), st = grStats(s, g.lv);
         /* 解放前の枠の装備は戦闘に出さない（装備自体は残る） */
         var skills = g.skills.filter(function(w, i){
@@ -9842,8 +10007,9 @@ reset();
     candidates: function(word, grade){
       if (!word) return [];
       var def = window.SkillForge.def(word, grade);
-      var partySet = partyKeys();
-      var owned = list.filter(function(sp){ return sp.owned; }).sort(function(a, b){
+      var partySet = sanitizeParty(partyKeys());
+      /* 装備先は現在の姿だけ（進化前の姿は記録のみ） */
+      var owned = list.filter(function(sp){ return isCurrent(sp); }).sort(function(a, b){
         var pa = partySet.indexOf(a.key), pb = partySet.indexOf(b.key);
         if (pa >= 0 || pb >= 0) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
         return a.idx - b.idx;
@@ -9881,7 +10047,7 @@ reset();
     },
     equip: function(key, word, slot){
       var sp = byKey[key];
-      if (!sp || !sp.owned || !word) return null;
+      if (!isCurrent(sp) || !word) return null;
       var g = grState(sp);
       if (slot === "ult") {
         if (word.length < 3 || word.length > 4) return null;
@@ -9936,9 +10102,17 @@ reset();
           esc(grSkillLabel(g.ult, s)) + '</small></span>' +
         '<span class="sk-cost">文字力<b>' + grSkillCost(g.ult, s) + '</b></span></div>';
     }
+    /* 進化前の姿は記録のみ：編成・育成の操作は出さず、現在の姿を示す */
+    party = sanitizeParty(party);
+    syncPartyFlags();
+    var record = isRecordOnly(s);
+    var current = record ? currentFormOf(s) : null;
     /* 編成の入れ替え：入れる／外す／満員なら交代相手を選ぶ */
     var partyHtml;
-    if (s.party) {
+    if (record) {
+      partyHtml = '<p class="sp-grow-note">進化前の姿の記録。' +
+        '編成・育成は現在の姿「' + esc(current.name) + '」で行う。</p>';
+    } else if (s.party) {
       partyHtml = '<button type="button" class="sp-party-btn is-out" id="spPartyBtn"' +
         (party.length <= 1 ? " disabled" : "") + '>' +
         (party.length <= 1 ? "編成の最後の1体は外せない" : "編成から外す") + '</button>';
@@ -9960,9 +10134,9 @@ reset();
         '<div class="sp-badges">' +
           '<span class="sp-badge" style="--c:' + COLORS[s.lineage] + '">' + esc(s.lineage) + '系</span>' +
           '<span class="sp-badge" style="--c:#8a7a5c">' + esc(s.stage) + '</span>' +
-          (s.party ? '<span class="sp-badge b-party">編成中</span>' : "") +
+          (s.party && !record ? '<span class="sp-badge b-party">編成中</span>' : "") +
           '<span class="sp-badge ' + (s.owned ? "b-owned" : "b-not") + '">' +
-            (s.owned ? "所持" : "未所持") + '</span>' +
+            (record ? "記録" : s.owned ? "所持" : "未所持") + '</span>' +
         '</div>' +
         '<h2 class="sp-name" id="spDetailName">' + esc(s.name) + '</h2>' +
         '<p class="sp-sub">' + esc(s.lineage) + '系の字霊・' + esc(s.stage) +
@@ -9977,7 +10151,8 @@ reset();
           esc(s.name) + '（' + esc(s.lineage) + '系・' + esc(s.stage) + '）の全身' +
           (s.owned ? "" : "、未所持のためシルエット") + '">' +
       '</div>' +
-      '<h3 class="sp-sec-lab">ステータス<small>Lv.' + g.lv + '・戦闘の数値</small></h3>' +
+      '<h3 class="sp-sec-lab">ステータス<small>Lv.' + g.lv +
+        (record ? '・進化時の記録' : '・戦闘の数値') + '</small></h3>' +
       '<div class="sp-stats" style="--c:' + COLORS[s.lineage] + '">' +
         stats.map(function(v, j){
           return '<div class="sp-stat"><span class="lab">' + STAT_LABS[j] + '</span>' +
@@ -9990,7 +10165,8 @@ reset();
         (skills.filter(Boolean).length ? "装備中" : "未装備") + '</small></h3>' +
       '<div class="sp-skills">' + skillHtml + '</div>' +
       partyHtml +
-      '<button type="button" class="sp-grow-btn" id="spGrowBtn">この字霊を育成する</button>';
+      (record ? "" :
+        '<button type="button" class="sp-grow-btn" id="spGrowBtn">この字霊を育成する</button>');
     var prevScroll = sheet.scrollTop;
     scrim.classList.add("open");
     sheet.scrollTop = keepScroll ? prevScroll : 0;
@@ -10043,7 +10219,8 @@ reset();
      必要50の半分で、チュートリアルの強化1回でLv.2になる */
   var GR_RAR_COLOR = {1:"#b5a78c", 2:"#537b76", 3:"#ae5042"};
   var growth = {};       /* key -> {lv, exp, skills:[4], ult} */
-  var grTarget = "base_beast_1";  /* ホームのメイン字霊 */
+  var grTarget = "base_beast_1";  /* 育成対象 */
+  var homeSpiritKey = null;       /* ホーム中央に置く字霊（選択はセーブに残す） */
   /* 進行保存（育成）：レベル・経験値・装備と育成対象を復元する */
   (function restoreGrowth(){
     var saved = window.GameSave.section("spirits");
@@ -10077,8 +10254,11 @@ reset();
       });
     }
     if(saved.target && byKey[saved.target] && byKey[saved.target].owned){
-      grTarget = saved.target;
+      /* 育成対象が進化前の姿なら、現在の姿へ移す（既存セーブの移行） */
+      grTarget = currentFormOf(byKey[saved.target]).key;
     }
+    if(typeof saved.homeSpirit === "string" && byKey[saved.homeSpirit])
+      homeSpiritKey = saved.homeSpirit;
   })();
   function saveSpirits(){
     var snap = {};
@@ -10089,11 +10269,14 @@ reset();
       snap[s.key] = {lv: g.lv, exp: g.exp, skills: g.skills.slice(), ult: g.ult};
     });
     window.GameSave.update("spirits", {
+      /* owned には進化前の姿も記録として残す。編成と育成対象は
+         現在の姿だけを保存する */
       owned: list.filter(function(s){ return s.owned; })
                  .map(function(s){ return s.key; }),
       growth: snap,
-      target: grTarget,
-      party: partyKeys(),
+      target: byKey[grTarget] ? currentFormOf(byKey[grTarget]).key : grTarget,
+      homeSpirit: homeSpiritKey,
+      party: sanitizeParty(partyKeys()),
       joinedSeen: joinedSeen
     });
   }
@@ -10214,14 +10397,20 @@ reset();
 
   function renderGrowth(fx){
     fx = fx || {};
+    /* 育成対象が進化前の姿なら現在の姿へ移す（記録は育成に出さない） */
+    if (byKey[grTarget] && isRecordOnly(byKey[grTarget]))
+      grTarget = currentFormOf(byKey[grTarget]).key;
+    party = sanitizeParty(party);
+    syncPartyFlags();
     var s = byKey[grTarget], g = grState(s);
     var shards = grShards(), cost = grCost(g.lv), gain = grGain(g.lv), need = grNeed(g.lv);
     var cap = advCap(), capped = g.lv >= cap;
     var pct = capped ? 100 : Math.min(100, Math.round(g.exp / need * 100));
     $("grShardNum").textContent = shards;
 
-    /* 対象セレクタ（所持している字霊。編成中を先に並べる） */
-    var ownedSorted = list.filter(function(x){ return x.owned; }).sort(function(a, b){
+    /* 対象セレクタ（現在の姿だけ。進化前の姿は記録のみで出さない。
+       編成中を先に並べる） */
+    var ownedSorted = list.filter(function(x){ return isCurrent(x); }).sort(function(a, b){
       var pa = party.indexOf(a.key), pb = party.indexOf(b.key);
       if (pa >= 0 || pb >= 0) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
       return a.idx - b.idx;
@@ -10576,7 +10765,8 @@ reset();
         '配分と得意な技が違う。進化に字片' + branch.shardCost + 'を使う。</p>' +
       '<p class="gr-evo-note">レベル・経験値・装備スキルはそのまま引き継ぐ。' +
         (s.party ? '編成の枠も「' + esc(next.name) + '」に置き換わる。' : '') +
-        '進化前の姿も字霊一覧に残る。</p>' +
+        '進化前の姿は字霊一覧の記録にだけ残り、' +
+        '育成・編成・戦闘には出なくなる。</p>' +
       '<div class="gr-evo-actions">' +
         '<button type="button" class="gr-evo-cancel" id="grEvoCancel">やめる</button>' +
         '<button type="button" class="gr-evo-go" id="grEvoGo" data-se="none">進化する</button>' +
@@ -10609,13 +10799,17 @@ reset();
     var g = grState(s);
     growth[newKey] = {lv: g.lv, exp: g.exp, skills: g.skills.slice(), ult: g.ult};
     next.owned = true;
-    /* 編成に入っていたら、同じ枠を進化後の姿に置き換える */
+    /* 進化前の姿は記録として owned のまま残るが、編成に入っていたら
+       同じ枠を進化後の姿に置き換える（育成・戦闘にも出さない） */
     var slot = party.indexOf(s.key);
     if (slot >= 0) {
       if (party.indexOf(newKey) >= 0) party.splice(slot, 1);
       else party[slot] = newKey;
-      syncPartyFlags();
     }
+    party = sanitizeParty(party);
+    syncPartyFlags();
+    /* ホームに置いていた字霊が進化したら、進化後の姿を引き継ぐ */
+    if (homeSpiritKey === s.key) homeSpiritKey = newKey;
     grTarget = newKey;
     grTab = "status"; /* 進化後は新しいステータスを見せる */
     saveSpirits(); /* 進化先の解放・育成状態・編成の引き継ぎを保存する */
@@ -10954,7 +11148,8 @@ reset();
   });
 
   function openGrowth(key, origin){
-    if (key && byKey[key] && byKey[key].owned) grTarget = key;
+    if (key && byKey[key] && byKey[key].owned)
+      grTarget = currentFormOf(byKey[key]).key;
     grOrigin = origin || "home";
     renderGrowth();
     window.__goScreen("growth");
@@ -10969,6 +11164,117 @@ reset();
       renderGrowth();
     });
   });
+  /* ===== ホームの字霊選択（2026-12-29 ユーザー承認）=====
+     ホーム中央の字霊を、所持している現在の姿（進化形態・特殊形態含む。
+     進化前の記録のみ形態は除く）から選べる。選択は spirits セーブの
+     homeSpirit に保存し、次回起動でも維持する。選んだ姿が進化したら
+     進化後の姿を引き継ぎ、未所持・不正な値なら編成先頭へ戻す。 */
+  function homeCandidates(){
+    var partySet = sanitizeParty(partyKeys());
+    return list.filter(function(sp){ return isCurrent(sp); })
+      .sort(function(a, b){
+        var pa = partySet.indexOf(a.key), pb = partySet.indexOf(b.key);
+        if (pa >= 0 || pb >= 0) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
+        return a.idx - b.idx;
+      });
+  }
+  function resolveHomeSpirit(){
+    var sp = homeSpiritKey ? byKey[homeSpiritKey] : null;
+    if (sp && sp.owned) {
+      /* 進化前の姿が選ばれていたら、同じ個体の現在の姿へ移す */
+      var cur = currentFormOf(sp);
+      if (isCurrent(cur)) return cur;
+    }
+    var partySet = sanitizeParty(partyKeys());
+    if (partySet.length && byKey[partySet[0]]) return byKey[partySet[0]];
+    var cands = homeCandidates();
+    return cands.length ? cands[0] : byKey["base_beast_1"];
+  }
+  function renderHomeSpirit(){
+    var sp = resolveHomeSpirit();
+    if (!sp) return null;
+    var changed = homeSpiritKey !== sp.key;
+    homeSpiritKey = sp.key;
+    var img = $("homeSpiritImg"), btn = $("char-btn");
+    if (img) {
+      var src = "assets/spirits/full/" + sp.key + ".webp";
+      if (img.getAttribute("src") !== src) img.src = src;
+      img.alt = sp.name + "（" + sp.lineage + "系の字霊）";
+    }
+    if (btn) btn.setAttribute("aria-label",
+      sp.name + "（" + sp.lineage + "系・" + sp.stage +
+      "）。タップでホームの字霊を選ぶ");
+    /* 正規化（進化後の姿・編成先頭へのフォールバック）も保存に残す */
+    if (changed) saveSpirits();
+    return sp;
+  }
+  function closeHomeSpiritSheet(){
+    var scrim = $("homeSpiritScrim");
+    if (!scrim || !scrim.classList.contains("open")) return;
+    scrim.classList.remove("open");
+    var btn = $("char-btn");
+    if (btn) btn.focus({preventScroll: true});
+  }
+  function openHomeSpiritSheet(){
+    /* チュートリアル案内中は開かない（案内の対象タップを塞がない） */
+    var tut = document.getElementById("tutLayer");
+    if (tut && tut.classList.contains("on")) return;
+    var current = renderHomeSpirit();
+    var partySet = sanitizeParty(partyKeys());
+    $("homeSpiritGrid").innerHTML = homeCandidates().map(function(sp){
+      var isCur = current && sp.key === current.key;
+      var inParty = partySet.indexOf(sp.key) >= 0;
+      var label = sp.name + " " + sp.lineage + "系 " + sp.stage +
+        (sp.type ? " " + sp.type : "") + " Lv." + grState(sp).lv +
+        (inParty ? " 編成中" : "") + (isCur ? " ホームに表示中" : "");
+      return '<button type="button" class="home-spirit-cell' +
+        (isCur ? " is-current" : "") + '" data-home-spirit="' + sp.key +
+        '" aria-pressed="' + isCur + '" aria-label="' + esc(label) + '">' +
+        (inParty ? '<span class="party-seal" aria-hidden="true">編</span>' : "") +
+        '<img src="assets/spirits/face/' + sp.key + '.webp" alt=""' +
+        ' loading="lazy" decoding="async">' +
+        '<span class="nm">' + esc(sp.name) + '</span>' +
+        '<span class="meta">' + esc(sp.lineage) + '系・' + esc(sp.stage) +
+        ' Lv.' + grState(sp).lv + '</span>' +
+        (isCur ? '<span class="showing">表示中</span>' : "") +
+        '</button>';
+    }).join("");
+    Array.prototype.forEach.call(
+      $("homeSpiritGrid").querySelectorAll("[data-home-spirit]"),
+      function(cell){
+        cell.addEventListener("click", function(){
+          var key = cell.getAttribute("data-home-spirit");
+          if (!isCurrent(byKey[key])) return;
+          homeSpiritKey = key;
+          renderHomeSpirit();
+          saveSpirits();
+          if (window.GameSave) window.GameSave.flush();
+          if (window.GameAudio) window.GameAudio.se("button");
+          closeHomeSpiritSheet();
+        });
+      });
+    var scrim = $("homeSpiritScrim");
+    scrim.classList.add("open");
+    $("homeSpiritSheet").scrollTop = 0;
+    $("homeSpiritClose").focus({preventScroll: true});
+  }
+  $("char-btn").addEventListener("click", openHomeSpiritSheet);
+  $("homeSpiritClose").addEventListener("click", closeHomeSpiritSheet);
+  $("homeSpiritScrim").addEventListener("click", function(ev){
+    if (ev.target === $("homeSpiritScrim")) closeHomeSpiritSheet();
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape") closeHomeSpiritSheet();
+  });
+  window.HomeSpirit = {
+    render: renderHomeSpirit,
+    key: function(){ var sp = renderHomeSpirit(); return sp ? sp.key : null; },
+    candidates: function(){
+      return homeCandidates().map(function(sp){ return sp.key; });
+    }
+  };
+  renderHomeSpirit();
+
   renderGrowth();
   saveSpirits(); /* 初期状態（または復元結果）をセーブに残す */
 
@@ -12051,7 +12357,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-23";
+  var VERSION = "2026.12.29-25";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
