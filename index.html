@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-26">
+<meta name="app-version" content="2026.12.29-27">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -839,11 +839,6 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-research .kanji-tools input:focus-visible,#scr-research .kanji-tools select:focus-visible,
 #scr-research .kanji-tools button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 #scr-research .kanji-count{margin:6px 2px 0;font-size:11px;font-weight:700;color:#6d6350}
-#scr-research .grid.show-grade .tile::after{
-  content:attr(data-grade);position:absolute;right:4px;bottom:2px;
-  font-size:8.5px;font-weight:900;color:#857a63;
-}
-#scr-research .grid.show-grade .tile.sel::after{color:var(--gold)}
 #scr-research .grid-loading{grid-column:1/-1;text-align:center;padding:34px 12px;color:#6d6350;font-weight:700;font-size:13px;line-height:1.7}
 #scr-research .grid-loading p{margin:0}
 #scr-research .retry-btn{margin-top:12px;min-height:44px;padding:8px 20px;background:var(--teal-d);color:var(--ivory);
@@ -2555,7 +2550,6 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-inventory .inv-tile .rd{font-size:9.5px;font-weight:700;color:var(--ink-soft);white-space:nowrap;max-width:100%;overflow:hidden}
 #scr-inventory .inv-tile .stock{position:absolute;right:5px;top:3px;font-size:10px;font-weight:900;color:var(--ink-soft);font-variant-numeric:tabular-nums}
 #scr-inventory .inv-tile .rar{position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(38,34,28,.45)}
-#scr-inventory .inv-tile .gr{position:absolute;right:5px;bottom:4px;font-size:8.5px;font-weight:900;color:#9a9078}
 #scr-inventory .inv-tile .conv{
   margin-top:4px;font-size:9.5px;font-weight:900;letter-spacing:.02em;color:#fff;
   background:var(--vermilion);border-radius:999px;padding:2px 7px;line-height:1.35;white-space:nowrap;
@@ -3496,10 +3490,9 @@ body{position:fixed;inset:0;width:100%}
   #scr-research .segmented button{min-height:32px;padding:5px 14px}
   #scr-research .kanji-tools input,#scr-research .kanji-tools button{min-height:36px}
 }
-/* タイル下部：選択中は読みと学年を消し、字目だけを中央に出す */
+/* タイル下部：選択中は読みを消し、字目だけを中央に出す */
 #scr-research .tile .rd{max-width:94%;overflow:hidden;text-overflow:ellipsis}
 #scr-research .tile.sel .rd{visibility:hidden}
-#scr-research .grid.show-grade .tile.sel::after{content:none}
 #scr-research .tile.sel .order{left:50%;right:auto;bottom:3px;
   transform:translateX(-50%);white-space:nowrap;font-size:10.5px}
 #scr-research .tile .stock{padding:0 3px;border-radius:999px;
@@ -3581,12 +3574,7 @@ body{position:fixed;inset:0;width:100%}
 #scr-research .tile.sel .stock{background:rgba(41,45,48,.94);
   border-color:rgba(181,167,140,.55)}
 #scr-research .tile .rar{top:3px}
-/* 変換モードでは「字片+N」バッジが右上に来るため、所持数は
-   下段右へ逃がし、読みを左寄せ・学年表示を消して重なりを避ける */
-#scr-research .tile.conv-ok .stock{top:auto;bottom:2px}
-#scr-research .tile.conv-ok .rd{align-self:flex-start;margin-left:3px;
-  max-width:calc(100% - 26px)}
-#scr-research .grid.show-grade .tile.conv-ok::after{content:none}
+/* 変換モードの所持数位置は、訓＋音表示の節で上書きする */
 /* 育成：単漢字タイル */
 #scr-growth .gr-ktile{aspect-ratio:.92;justify-content:flex-end;padding:14px 2px 3px}
 #scr-growth .gr-ktile .kj{font-size:25px;line-height:1}
@@ -3608,6 +3596,50 @@ body{position:fixed;inset:0;width:100%}
 @media (max-width:360px){
   #scr-inventory .inv-tile .kj{font-size:25px}
 }
+/* ===== 漢字タイルの読み：訓＋音（2026-12-29 ユーザー指摘）=====
+   タイル右下の学年（小2等）が読みと被っていたため学年表記は消し、
+   代わりに音読みを出す。2行にすると見える漢字の行数が減るので1行にし、
+   訓読み（ひらがな・茶）と音読み（カタカナ・青緑）を色でも分ける。
+   訓なし816字は音だけ、音なし77字は訓だけを出す。
+   合計の長さで字を詰め、タイル内に収める（長いものはまれ）。
+   育成の単漢字タイル・所持品タイルも同じ形に揃える。 */
+#scr-research .tile .rd,#scr-growth .gr-ktile .rd,#scr-inventory .inv-tile .rd{
+  display:flex;align-items:baseline;justify-content:center;gap:3px;
+  max-width:98%;overflow:hidden;white-space:nowrap;line-height:1.25}
+#scr-research .tile .rd-kun,#scr-growth .gr-ktile .rd-kun,
+#scr-inventory .inv-tile .rd-kun{color:#857a63}
+#scr-research .tile .rd-on,#scr-growth .gr-ktile .rd-on,
+#scr-inventory .inv-tile .rd-on{color:#3d6b66;font-weight:900}
+#scr-research .tile.sel .rd-kun{color:var(--gold)}
+#scr-research .tile.sel .rd-on{color:#9fd0c8}
+#scr-growth .gr-ktile.is-current .rd-kun{color:#e8c87a}
+#scr-growth .gr-ktile.is-current .rd-on{color:#9fd0c8}
+/* 研究・育成タイル（幅約52px）：合計5字から段階的に詰める */
+#scr-research .tile .rd.len5,#scr-growth .gr-ktile .rd.len5{font-size:8.4px;letter-spacing:-.03em}
+#scr-research .tile .rd.len6,#scr-growth .gr-ktile .rd.len6{font-size:7.3px;letter-spacing:-.04em}
+#scr-research .tile .rd.len7,#scr-growth .gr-ktile .rd.len7{font-size:6.4px;letter-spacing:-.05em}
+#scr-research .tile .rd.len8,#scr-growth .gr-ktile .rd.len8{font-size:5.7px;letter-spacing:-.05em}
+#scr-research .tile .rd.len9,#scr-growth .gr-ktile .rd.len9{font-size:5.1px;letter-spacing:-.05em}
+@media (max-width:380px){
+  #scr-research .tile .rd,#scr-growth .gr-ktile .rd{font-size:8.4px}
+  #scr-research .tile .rd.len5,#scr-growth .gr-ktile .rd.len5{font-size:7.8px}
+  #scr-research .tile .rd.len6,#scr-growth .gr-ktile .rd.len6{font-size:6.8px}
+  #scr-research .tile .rd.len7,#scr-growth .gr-ktile .rd.len7{font-size:6px}
+  #scr-research .tile .rd.len8,#scr-growth .gr-ktile .rd.len8{font-size:5.3px}
+  #scr-research .tile .rd.len9,#scr-growth .gr-ktile .rd.len9{font-size:4.8px}
+}
+/* 所持品タイル（5列で幅約66px）：少し大きくできる */
+#scr-inventory .inv-tile .rd{padding:0}
+#scr-inventory .inv-tile .rd.len5{font-size:9.2px}
+#scr-inventory .inv-tile .rd.len6{font-size:8.6px;letter-spacing:-.03em}
+#scr-inventory .inv-tile .rd.len7{font-size:7.7px;letter-spacing:-.04em}
+#scr-inventory .inv-tile .rd.len8{font-size:6.9px;letter-spacing:-.04em}
+#scr-inventory .inv-tile .rd.len9{font-size:6.2px;letter-spacing:-.04em}
+/* 変換モード：所持数を下段に置くと読み（訓＋音）と被るため、
+   珍しさの点を消して左上へ移し、読みは全幅で中央に出す */
+#scr-research .tile.conv-ok .rar{display:none}
+#scr-research .tile.conv-ok .stock{top:1px;bottom:auto;left:2px;right:auto}
+#scr-research .tile.conv-ok .rd{align-self:center;margin-left:0;max-width:98%}
 /* ===== ホームの字霊選択（2026-12-29 ユーザー承認）=====
    ホーム中央の字霊は所持している現在の姿から選べる（タップで選択シート）。
    主役1体を大きく置く固定条件はそのまま。縦長の姿でも上部バー・目標ピル・
@@ -4132,7 +4164,8 @@ body{position:fixed;inset:0;width:100%}
             <button type="button" role="option" data-sort="owned" aria-selected="true" class="on"><span class="sort-check" aria-hidden="true">✓</span>所持を上</button>
             <button type="button" role="option" data-sort="grade" aria-selected="false"><span class="sort-check" aria-hidden="true"></span>学年順</button>
             <button type="button" role="option" data-sort="stock" aria-selected="false"><span class="sort-check" aria-hidden="true"></span>所持数順</button>
-            <button type="button" role="option" data-sort="read" aria-selected="false"><span class="sort-check" aria-hidden="true"></span>読み順</button>
+            <button type="button" role="option" data-sort="read" aria-selected="false"><span class="sort-check" aria-hidden="true"></span>読み方（訓）</button>
+            <button type="button" role="option" data-sort="on" aria-selected="false"><span class="sort-check" aria-hidden="true"></span>読み方（音）</button>
           </div>
         </div>
         <button type="button" id="ownedOnlyBtn" aria-pressed="false">所持のみ</button>
@@ -4143,7 +4176,7 @@ body{position:fixed;inset:0;width:100%}
 
   <div class="grid-wrap" id="gridWrap">
     <div class="grid" id="grid"><div class="grid-loading"><p id="loadNote">漢字データを読み込んでいます… 0%</p></div></div>
-    <p class="legend"><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#537b76"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span> <span class="nb">珍しい字ほど</span><span class="nb">研究コストも変換量も大きい。</span> <span class="nb">右上は所持数。</span><span class="nb">外すときは上の枠をタップ。</span> <span class="nb">学年で絞っても、</span><span class="nb">研究判定は全学年の</span><span class="nb">全熟語で行う。</span> <span class="nb">「全て」では右下が学年。</span></p>
+    <p class="legend"><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#537b76"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span> <span class="nb">珍しい字ほど</span><span class="nb">研究コストも変換量も大きい。</span> <span class="nb">右上は所持数。</span><span class="nb">外すときは上の枠をタップ。</span> <span class="nb">学年で絞っても、</span><span class="nb">研究判定は全学年の</span><span class="nb">全熟語で行う。</span> <span class="nb">下の読みは</span><span class="nb">ひらがなが訓読み、</span><span class="nb">カタカナが音読み。</span></p>
   </div>
 
 </div>
@@ -5740,9 +5773,34 @@ function fullRead(k){
   if(k.kun) parts.push("訓 " + k.kun);
   return parts.join("／");
 }
+/* タイル下部の読み：訓（ひらがな）と音（カタカナ）を1行で両方出す。
+   学年表記は読みと被るため出さない（2026-12-29ユーザー指摘）。
+   訓なしは音だけ、音なしは訓だけ。合計の長さで字を詰める。
+   育成・所持品タイルも同じ部品を使う */
+function tileReadHtml(k){
+  var kun = k.kun ? k.kun.split("・")[0].replace(/[（）]/g, "") : "";
+  var on = k.on ? k.on.split("・")[0] : "";
+  var len = kun.length + on.length;
+  var cls = "rd" + (len >= 5 ? " len" + Math.min(len, 9) : "");
+  return '<span class="' + cls + '">' +
+    (kun ? '<span class="rd-kun">' + esc(kun) + '</span>' : "") +
+    (on ? '<span class="rd-on">' + esc(on) + '</span>' : "") +
+    '</span>';
+}
+window.KanjiTileRead = tileReadHtml;
+/* 読みソート用キー：音はカタカナ→ひらがなに直して比べる。
+   送り仮名の括弧と区切りは除く。読みがない字は後ろへ回す */
+function readSortKey(s){
+  return s ? s.split("・")[0].replace(/[（）]/g, "")
+    .replace(/[ァ-ヶ]/g, function(c){
+      return String.fromCharCode(c.charCodeAt(0) - 0x60);
+    }) : "";
+}
 function addKanji(f){
   var k = {ch:f[0], grade:Number(f[1]), on:f[2], kun:f[3], mean:f[4], rar:2};
   k.read = shortRead(k.on, k.kun);
+  k.kunSort = readSortKey(k.kun);
+  k.onSort = readSortKey(k.on);
   KANJI.push(k); K[k.ch] = k;
   KANJI_BY_GRADE[0].push(k);
   if(KANJI_BY_GRADE[k.grade]) KANJI_BY_GRADE[k.grade].push(k);
@@ -6336,7 +6394,7 @@ function tileInner(k){
   return conv +
     '<span class="rar" style="background:' + RAR_COLOR[k.rar] + '"></span>' +
     '<span class="kj">' + ch + '</span>' +
-    '<span class="rd' + (k.read.length >= 5 ? " long" : "") + '">' + esc(k.read) + '</span>' +
+    tileReadHtml(k) +
     (positions.length ? '<span class="order">' + positions.join("・") + (positions.length <= 2 ? "字目" : "") + '</span>' : '') +
     '<span class="stock">×' + state.stock[ch] + '</span>';
 }
@@ -6377,9 +6435,26 @@ function kanjiList(){
   var byRead = function(a, b){
     return a.read < b.read ? -1 : a.read > b.read ? 1 : a.grade - b.grade;
   };
+  /* 読み方（訓）／読み方（音）：その読みがない字は後ろへ回し、
+     同じ読みではもう一方の読み→学年で並べる */
+  var byKun = function(a, b){
+    if(!a.kunSort || !b.kunSort)
+      return (!a.kunSort) - (!b.kunSort) ||
+        (a.onSort < b.onSort ? -1 : a.onSort > b.onSort ? 1 : a.grade - b.grade);
+    return a.kunSort < b.kunSort ? -1 : a.kunSort > b.kunSort ? 1 :
+      (a.onSort < b.onSort ? -1 : a.onSort > b.onSort ? 1 : a.grade - b.grade);
+  };
+  var byOn = function(a, b){
+    if(!a.onSort || !b.onSort)
+      return (!a.onSort) - (!b.onSort) ||
+        (a.kunSort < b.kunSort ? -1 : a.kunSort > b.kunSort ? 1 : a.grade - b.grade);
+    return a.onSort < b.onSort ? -1 : a.onSort > b.onSort ? 1 :
+      (a.kunSort < b.kunSort ? -1 : a.kunSort > b.kunSort ? 1 : a.grade - b.grade);
+  };
   var byGrade = function(a, b){ return a.grade - b.grade || byRead(a, b); };
   if(state.sort === "grade") list.sort(byGrade);
-  else if(state.sort === "read") list.sort(byRead);
+  else if(state.sort === "read") list.sort(byKun);
+  else if(state.sort === "on") list.sort(byOn);
   else if(state.sort === "stock") list.sort(function(a, b){
     return (state.stock[b.ch] || 0) - (state.stock[a.ch] || 0) || byGrade(a, b);
   });
@@ -6400,7 +6475,6 @@ function updateKanjiCount(total, owned){
 function renderGrid(force){
   if(!state.ready){
     tileEls = new Map(); gridGrade = -1; gridKey = "";
-    els.grid.classList.remove("show-grade");
     els.grid.innerHTML = state.loadError
       ? '<div class="grid-loading"><p>漢字データを読み込めなかった。</p>' +
         '<button type="button" class="retry-btn" id="retryLoad">もう一度読み込む</button></div>'
@@ -6421,10 +6495,8 @@ function renderGrid(force){
     var scrollTop = els.gridWrap ? els.gridWrap.scrollTop : 0;
     var list = kanjiList();
     var ownedShown = list.filter(function(k){ return state.stock[k.ch] > 0; }).length;
-    els.grid.classList.toggle("show-grade",
-      state.grade === 0 || !!normSearch(state.query));
     els.grid.innerHTML = list.length ? list.map(function(k){
-      return '<button class="' + tileClass(k) + '" data-ch="' + k.ch + '" data-grade="' + gradeShort(k.grade) +
+      return '<button class="' + tileClass(k) + '" data-ch="' + k.ch +
         '" aria-label="' + k.ch + " " + esc(fullRead(k)) + " 所持" + state.stock[k.ch] + '">' +
         tileInner(k) + '</button>';
     }).join("")
@@ -6448,7 +6520,7 @@ function renderGrid(force){
   }
   changed.forEach(updateTile);
   prevSel = sel.slice(); dirtyTiles.clear();
-  /* 部分更新でも件数表示は今の所持で数え直す。学年順・読み順では
+  /* 部分更新でも件数表示は今の所持で数え直す。学年順・読み方順では
      組み直しが起きないため、ここで直さないと表示だけ古くなる
      （2026-12-29監査） */
   var ownedNow = 0;
@@ -7067,7 +7139,8 @@ els.kanjiSearch.addEventListener("input", function(){
   renderGrid(false);
 });
 /* ソートはゲーム内の選択シート（iOS標準ドロップダウンは世界観から浮く） */
-var SORT_LABEL = {owned:"所持を上", grade:"学年順", stock:"所持数順", read:"読み順"};
+var SORT_LABEL = {owned:"所持を上", grade:"学年順", stock:"所持数順",
+  read:"読み方（訓）", on:"読み方（音）"};
 function renderSortBtn(){
   els.kanjiSortLabel.textContent = SORT_LABEL[state.sort] || SORT_LABEL.owned;
   els.kanjiSortBtn.setAttribute("aria-label",
@@ -8636,7 +8709,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-26";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-27";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -11232,12 +11305,14 @@ reset();
             return '<button type="button" class="gr-ktile' + (isCurrent ? " is-current" : "") +
                 '" data-gr-pick="' + esc(k.ch) + '"' +
                 (isCurrent || elsewhere ? " disabled" : "") +
-                ' aria-label="' + esc(k.ch) + ' ' + esc(k.read) + ' 所持' + k.stock +
+                ' aria-label="' + esc(k.ch) +
+                (k.kun ? ' 訓 ' + esc(k.kun) : "") + (k.on ? ' 音 ' + esc(k.on) : "") +
+                ' 所持' + k.stock +
                 (isCurrent ? ' 装備中' : elsewhere ? ' 他の枠に装備中' : ' 装備する') + '">' +
               '<span class="rar" style="background:' + GR_RAR_COLOR[k.rar] + '" aria-hidden="true"></span>' +
               '<span class="stock">×' + k.stock + '</span>' +
               '<span class="kj">' + esc(k.ch) + '</span>' +
-              '<span class="rd">' + esc(k.read) + '</span>' +
+              window.KanjiTileRead(k) +
               (isCurrent ? '<span class="tag">装備中</span>'
                 : elsewhere ? '<span class="tag">他枠</span>' : "") +
             '</button>';
@@ -11691,12 +11766,12 @@ reset();
         ? '<span class="conv">字片+' + k.conv + "</span>" : "";
       return '<button type="button" class="inv-tile' + (k.stock <= 0 ? " no-stock" : "") +
         '" data-ch="' + esc(k.ch) + '" aria-label="' + esc(k.ch) + " " + gradeShort(k.grade) +
+        (k.kun ? " 訓 " + esc(k.kun) : "") + (k.on ? " 音 " + esc(k.on) : "") +
         " 所持" + k.stock + '枚">' +
         '<span class="rar" style="background:' + RAR_COLOR[k.rar] + '"></span>' +
         '<span class="stock">×' + k.stock + "</span>" +
         '<span class="kj">' + esc(k.ch) + "</span>" +
-        '<span class="rd">' + esc(k.read) + "</span>" + conv +
-        (invGrade === 0 ? '<span class="gr">' + gradeShort(k.grade) + "</span>" : "") +
+        window.KanjiTileRead(k) + conv +
         "</button>";
     }).join("");
   }
@@ -12485,7 +12560,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-26";
+  var VERSION = "2026.12.29-27";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
