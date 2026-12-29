@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-25">
+<meta name="app-version" content="2026.12.29-26">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1537,6 +1537,11 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   flex:none;width:21px;height:21px;border-radius:50%;background:var(--vermilion);color:#fff;
   font-family:var(--serif);font-weight:900;font-size:11.5px;line-height:21px;text-align:center;
   transform:rotate(-8deg);box-shadow:0 1px 4px rgba(0,0,0,.25);
+}
+#scr-adventure .adv-loop{
+  flex:none;padding:1px 7px;border-radius:999px;background:#6b4a1f;color:#ffe9b8;
+  font-size:10.5px;font-weight:900;letter-spacing:.05em;line-height:1.5;
+  box-shadow:inset 0 0 0 1px rgba(232,200,122,.6);
 }
 #scr-adventure .adv-stage-meta{font-size:11.5px;font-weight:700;color:var(--ink-soft);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #scr-adventure .adv-stage-meta b{color:var(--ink)}
@@ -4292,7 +4297,10 @@ body{position:fixed;inset:0;width:100%}
     <p class="note">戦闘は Ver.0.6 を土台に数値調整済み（道中の敵1〜2ラウンド、最終フロアの敵3〜5ラウンド）。
       予告は敵の次の行動で、最終フロアの敵は初手から大技。大技は対象が防御しないと大ダメージ（防御で1/3、通常は半減。防御は自分の次の番まで持続）。3手目ごとに章の特殊行動（全体小技・文字力吸収・連鎖封じ・溜め大技）が来る。攻撃対象は敵の性格で決まる。体勢を崩すブレイクで次の敵行動を潰せる（溜めも止まる）。
       ブレイクは追撃＋被ダメージ1.6倍。連鎖は2連鎖+10／3連鎖+20／4連鎖+40の追加ダメージで、通常攻撃・防御・回復では途切れないが、ラウンド終了時に1段階減衰する（3→2→消滅）。
-      熟語技はタップで選択、もう一度タップ（または「発動」）で実行。</p>
+      熟語技はタップで選択、もう一度タップ（または「発動」）で実行。
+      文字力コストは技で固定し、相性（○+10%・◎+15%）は威力だけを上げる。
+      初期装備の二字熟語は研究で発見するまで初期技として威力70%。
+      クリア済みステージは周回を重ねるごとに敵・報酬・漢字ドロップが強化される（倍率は逓減・上限あり）。</p>
   </div>
 </div>
 
@@ -5326,6 +5334,36 @@ window.SkillForge = (function(){
     if (power <= 195) return 4;
     return 5;
   }
+  /* 初期装備の二字熟語は、研究で発見するまで「初期技」として威力70%。
+     初期技だけでゴリ押せると研究の意味が薄れるため（2026-12-29 ユーザー指摘）。
+     発見すれば本来の威力になり、発見した別の熟語へ付け替える実感も大きくなる。
+     単漢字（爪・角）は威力60・文字力1のまま（研究の二字80〜に劣る）。
+     旧初期装備も含める（DBに無い語は永久に初期技のまま） */
+  var INITIAL_WORDS = ["羽音","青空","日光","飛行","足音","火矢","毛皮",
+    "草花","安心","花園","青葉","山川","山風","大地","石山","土手","山道",
+    "勇気","夜空","星空","月夜","幻影",
+    "風花","花火","火山","疾風","風刃","迅雷","治癒","樹海","海風",
+    "竜炎","拡散","岩壁","山崩","地響","霊火","闇夜","幻惑"];
+  var INITIAL_MUL = 0.7;
+  function isInitialUndiscovered(name){
+    if (INITIAL_WORDS.indexOf(name) < 0) return false;
+    if (window.ResearchBridge && window.ResearchBridge.isDiscovered &&
+        window.ResearchBridge.isDiscovered(name)) return false;
+    /* 研究データ読込前は isDiscovered が常に false になるため、
+       セーブの発見記録も直接見る（発見済みが一時的に弱くならないように） */
+    var saved = window.GameSave && window.GameSave.section
+      ? window.GameSave.section("research") : null;
+    if (saved && Array.isArray(saved.discovered)){
+      var norm = name.replace(/々/g, function(c, i){ return name[i - 1] || c; });
+      for (var i = 0; i < saved.discovered.length; i++){
+        var w = String(saved.discovered[i]);
+        if (w === name ||
+            w.replace(/々/g, function(c, j){ return w[j - 1] || c; }) === norm)
+          return false;
+      }
+    }
+    return true;
+  }
   function def(name, grade){
     name = String(name || "");
     var len = name.length;
@@ -5333,8 +5371,9 @@ window.SkillForge = (function(){
     var baseP = hand ? hand.power : basePower(len, grade);
     /* 文字強化：発見済み熟語の強化段階で威力が上がる（コストは据え置き） */
     var enhance = window.WordEnhance ? window.WordEnhance.levelOf(name) : 0;
-    var power = Math.round(baseP * (1 + (window.WordEnhance
-      ? window.WordEnhance.RATE : 0) * enhance));
+    var initial = isInitialUndiscovered(name);
+    var power = Math.round(baseP * (initial ? INITIAL_MUL : 1) *
+      (1 + (window.WordEnhance ? window.WordEnhance.RATE : 0) * enhance));
     var type;
     if (hand) type = hand.type;
     else if (has(name, "毒呪")) type = "debuff";
@@ -5361,7 +5400,7 @@ window.SkillForge = (function(){
     return {
       name:name, len:len, grade:grade || null,
       c: len <= 1 ? 1 : costOf(baseP),   /* 単漢字は文字力1。強化でコストは上がらない */
-      p:power, dmgP:dmgP, enhance:enhance,
+      p:power, dmgP:dmgP, enhance:enhance, initial:initial,
       k: type === "heal" ? "heal" : aoe ? "aoe"
         : (hand && hand.phys) || has(name, PHYS) ? "phys" : "magic",
       type:type, typeLabel:TYPE_LABEL[type], e:elem,
@@ -5370,7 +5409,8 @@ window.SkillForge = (function(){
     };
   }
   function label(d){
-    var enh = d.enhance ? "・強化+" + d.enhance : "";
+    var enh = (d.enhance ? "・強化+" + d.enhance : "") +
+      (d.initial ? "・初期技（発見で本来の威力）" : "");
     if (d.type === "heal")
       return "回復・威力" + d.p + (d.all ? "・味方全体" : "・味方1体") + enh;
     if (d.type === "support")
@@ -5388,8 +5428,9 @@ window.SkillForge = (function(){
    ステータスは分岐ごとに配分を変えるが総量は同格（正規化して合計を一致）。
    進化条件は Lv＋字片＋遊び方（攻撃技を使う／連鎖する／防御する等）の
    種類の違いで、達成の手間は分岐間で大きく差をつけない。
-   相性：系統・分岐ごとに得意な効果種別と属性があり、合うと威力上昇、
-   両方合うと（◎）さらに文字力-1（下限1）。 */
+   相性：系統・分岐ごとに得意な効果種別と属性があり、合うと威力上昇のみ。
+   文字力コストは技で固定し、使う字霊で変えない（2026-12-29 ユーザー指摘：
+   キャラでコストが違うとぱっと見で分かりにくい）。 */
 window.EvoForge = (function(){
   /* 役割プロファイル [HP,攻撃,術力,防御,抵抗,速度] の配分倍率 */
   var PROFILE = {
@@ -5455,7 +5496,8 @@ window.EvoForge = (function(){
       "／" + a.elems.join("・") + "属性";
   }
   /* 技定義へ相性を適用した複製を返す。
-     種別か属性のどちらか一致で威力+10%、両方一致（◎）で威力+15%・文字力-1 */
+     種別か属性のどちらか一致（○）で威力+10%、両方一致（◎）で威力+15%。
+     文字力コストは変えない（技で固定） */
   function applyAffinity(def, sp){
     if (!def || !sp) return def;
     var a = affinityOf(sp);
@@ -5469,7 +5511,6 @@ window.EvoForge = (function(){
     out.p = Math.round(def.p * mul);
     out.dmgP = Math.round(def.dmgP * mul);
     out.pct = Math.min(45, Math.round(def.pct * mul * 10) / 10);
-    if (level === 2) out.c = Math.max(1, def.c - 1);
     out.affinity = level;
     return out;
   }
@@ -5918,6 +5959,9 @@ function rollDrop(spec){
   else if(spec.main) n = 5 + Math.floor(Math.random() * 3);                          /* 5〜7 */
   else if(spec.role === "mid" || spec.role === "strong") n = 3 + Math.floor(Math.random() * 3); /* 3〜5 */
   else n = 2 + Math.floor(Math.random() * 3);                                        /* 2〜4 */
+  /* 周回強化：周回1で+1個、周回3で+2個、周回6で+3個（上限+3） */
+  var loop = Math.max(0, Math.floor(spec.loop) || 0);
+  n += loop >= 6 ? 3 : loop >= 3 ? 2 : loop >= 1 ? 1 : 0;
   var got = {}, order = [];
   for(var i=0;i<n;i++){
     var ch = pickDropKanji(spec);
@@ -7153,7 +7197,7 @@ function skillDef(name, unit){
   var grade = window.ResearchBridge && window.ResearchBridge.wordGrade
     ? window.ResearchBridge.wordGrade(name) : null;
   var def = window.SkillForge.def(name, grade);
-  /* スキル相性：使う字霊の得意な種別・属性なら威力上昇、両方なら◎で文字力-1 */
+  /* スキル相性：使う字霊の得意な種別・属性なら威力上昇のみ（コストは技で固定） */
   return unit && window.EvoForge ? window.EvoForge.applyAffinity(def, unit) : def;
 }
 function recordPlay(unit, kind){
@@ -7358,10 +7402,17 @@ var INTENT_LABEL = {attack:"攻撃", big:"大技", aoe:"全体小技", drain:"�
   seal:"連鎖封じ", charge:"溜め大技1/2", charge2:"溜め大技2/2",
   charged:"溜め解放"};
 function intentPower(e, kind){
-  if (kind === "big") return e.big;
-  if (kind === "charged") return Math.round(e.big * 1.6);
-  if (kind === "aoe") return Math.round(e.power * 0.6);
-  if (kind === "drain" || kind === "seal") return Math.round(e.power * 0.7);
+  /* 後半章の大技・特殊行動の圧（2026-12-29）。通常攻撃は据え置きで、
+     予告を見て防御・ブレイクで対処する判断を重くする。
+     4章×1.12／5章×1.22／6章×1.32（攻撃倍率の上昇と合わせて
+     大技ダメージは4章約1.15倍・5章約1.27倍・6章約1.38倍） */
+  var ch = e.chapter || 1;
+  var press = ch >= 6 ? 1.32 : ch === 5 ? 1.22 : ch === 4 ? 1.12 : 1;
+  if (kind === "big") return Math.round(e.big * press);
+  if (kind === "charged") return Math.round(e.big * 1.6 * press);
+  if (kind === "aoe") return Math.round(e.power * 0.6 * press);
+  if (kind === "drain" || kind === "seal")
+    return Math.round(e.power * 0.7 * press);
   if (kind === "charge" || kind === "charge2") return 0;
   return e.power;
 }
@@ -7385,7 +7436,7 @@ function teleObj(e){
   var danger = kind === "big" || kind === "charged" ? "危険度 高"
     : kind === "charge" ? "溜め中"
     : kind === "charge2" ? "次に解放"
-    : kind === "drain" ? "文字力-2"
+    : kind === "drain" ? "文字力-" + ((e.chapter || 1) >= 5 ? 3 : 2)
     : kind === "seal" || kind === "aoe" ? ""
     : "危険度 中";
   var targetName = kind === "aoe" ? "全員" : t ? t.name : null;
@@ -7515,7 +7566,8 @@ function enemyAct(e){
   }
   if (kind === "drain"){
     var before = mp;
-    mp = Math.max(0, mp - 2);
+    /* 5章以降は吸収量も増える（文字力のやりくりへの圧） */
+    mp = Math.max(0, mp - ((e.chapter || 1) >= 5 ? 3 : 2));
     log(e.name + "は文字力を" + (before - mp) + "吸い取った（残り" + mp + "）");
   }
   if (kind === "seal"){
@@ -8584,7 +8636,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-25";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-26";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -8611,13 +8663,17 @@ reset();
      ボス50を全章で保ち、弱点2発／四連鎖で崩す手応えをそろえる）。
      HPは味方の成長（レベル・進化）に合わせて伸ばし、雑魚1〜3ラウンド、
      主3〜5ラウンド、ボス5〜8ラウンドを目安にする */
+  /* 敵の圧は後半章で上げる（2026-12-29 ユーザー承認）。
+     1〜2章は優しく据え置き、4章以降は攻撃倍率を少し上げ、
+     大技・特殊行動の威力にも章係数（戦闘側 intentPower）を掛ける。
+     HPは据え置き（戦闘を長引かせるのではなく、予告への対処を重くする） */
   var CH_SCALE = [
     {hp:1,    atk:1,    posture:1, def:0},
     {hp:1.3,  atk:1.1,  posture:1, def:3},
     {hp:1.65, atk:1.2,  posture:1, def:6},
-    {hp:2.05, atk:1.3,  posture:1, def:9},
-    {hp:2.5,  atk:1.42, posture:1, def:12},
-    {hp:3.0,  atk:1.55, posture:1, def:15}
+    {hp:2.05, atk:1.34, posture:1, def:9},
+    {hp:2.5,  atk:1.48, posture:1, def:12},
+    {hp:3.0,  atk:1.62, posture:1, def:15}
   ];
   /* 役割別基本値（第1章の実数値）。道中は弱い順、主は一段強い */
   var ROLE_BASE = {
@@ -8742,6 +8798,7 @@ reset();
   var STAMINA_REGEN_MS = 3 * 60 * 1000;
   var staminaAt = Date.now();
   var cleared = {};
+  var loops = {}; /* ステージごとのクリア回数。次回挑戦が周回（回数）になる */
   var dungeon = null; /* {stage, floorIdx, carry, battleStarted} */
   var pendingJoin = []; /* クリアで加入した字霊（クリアカードの後に演出） */
 
@@ -8761,6 +8818,13 @@ reset();
         if(saved.cleared[st.id]) cleared[st.id] = true;
       });
     }
+    /* 周回数：既存セーブのクリア済みは周回1から（クリア1回として扱う） */
+    STAGES.forEach(function(st){
+      var n = saved.loops && isFinite(saved.loops[st.id])
+        ? Math.floor(saved.loops[st.id]) : 0;
+      if(cleared[st.id]) n = Math.max(1, n);
+      if(n > 0){ loops[st.id] = n; cleared[st.id] = true; }
+    });
     if(saved.eventUsed && typeof saved.eventUsed.date === "string" &&
        isFinite(saved.eventUsed.count)){
       eventUsed = {date: saved.eventUsed.date,
@@ -8779,6 +8843,7 @@ reset();
       stamina: stamina,
       staminaAt: staminaAt,
       cleared: Object.assign({}, cleared),
+      loops: Object.assign({}, loops),
       eventUsed: {date: eventUsed.date, count: eventUsed.count},
       expEventUsed: {date: expEventUsed.date, count: expEventUsed.count}
     });
@@ -8786,21 +8851,51 @@ reset();
 
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
-  /* 字片経済（2026-12-29監査）：初回クリアは満額、周回クリアは字片半分。
-     周回で字片が無限に湧くと研究・強化・進化の配分の悩みが消えるため。
-     経験値と漢字ドロップは周回でもそのまま（集める楽しさは残す） */
-  function effectiveReward(st, firstClear){
+  /* 周回強化（2026-12-29 ユーザー承認）：クリア済みダンジョンは
+     周回を重ねるごとに敵が強くなり、ドロップ・報酬も強化される。
+     周回数＝そのステージのクリア回数（初回挑戦は周回0、クリア後の
+     再挑戦が周回1、次が周回2…）。倍率は逓減して上限があるので、
+     際限なく強く・美味しくなることはない。
+     敵HP ×(1+0.9L/(L+2)) 上限×1.9／敵攻撃 ×(1+0.6L/(L+2)) 上限×1.6
+     経験値 ×(1+0.75L/(L+2)) 上限×1.75
+     字片は初回満額、周回1で75%→周回3で105%→上限125%
+     （旧「周回は字片半分」は、敵強化と引き換えに置き換えた。
+     字片経済の配分の悩みは、周回1〜2ではまだ満額未満で残る）
+     漢字ドロップは周回1で+1個・周回3で+2個・周回6で+3個（上限+3） */
+  function loopLevel(st){
+    if(!st || st.event) return 0;
+    return Math.max(0, loops[st.id] || 0);
+  }
+  function loopMulFor(L){
+    if(!L) return {level:0, hp:1, atk:1, exp:1, shards:1, drop:0, def:0};
+    return {
+      level:L,
+      hp: 1 + 0.9 * L / (L + 2),
+      atk: 1 + 0.6 * L / (L + 2),
+      exp: 1 + 0.75 * L / (L + 2),
+      shards: Math.min(1.25, 0.6 + 0.15 * L),
+      drop: L >= 6 ? 3 : L >= 3 ? 2 : 1,
+      def: Math.min(10, L * 2)
+    };
+  }
+  function loopMul(st){ return loopMulFor(loopLevel(st)); }
+  function effectiveReward(st, firstClear, loop){
     var r = st.reward;
-    var repeat = !st.event && !(firstClear !== undefined ? firstClear : !cleared[st.id]);
-    return {exp:r.exp, theme:r.theme, repeat:repeat,
-            shards:repeat ? Math.ceil(r.shards / 2) : r.shards};
+    var L = st.event ? 0
+      : (loop !== undefined ? loop
+         : firstClear ? 0 : loopLevel(st));
+    var m = loopMulFor(L);
+    return {exp:Math.round(r.exp * m.exp), theme:r.theme,
+            repeat:L > 0, loop:L, dropBonus:m.drop,
+            shards:Math.max(1, Math.round(r.shards * m.shards))};
   }
   function rewardText(st){
     var r = effectiveReward(st);
     var parts = [];
     if(r.exp) parts.push("経験値+" + r.exp);
-    if(r.shards) parts.push("字片" + r.shards + (r.repeat ? "（周回）" : ""));
-    parts.push("敵から漢字ドロップ");
+    if(r.shards) parts.push("字片" + r.shards +
+      (r.loop ? "（周回" + r.loop + "）" : ""));
+    parts.push("漢字ドロップ" + (r.dropBonus ? "+" + r.dropBonus : ""));
     return parts.join("・");
   }
 
@@ -9083,7 +9178,8 @@ reset();
           ' aria-label="ステージ' + st.id +
           (locked
             ? " 未解放 ステージ" + prevId + "をクリアすると解放"
-            : " " + boss.name) +
+            : " " + boss.name +
+              (loopLevel(st) ? " 周回" + loopLevel(st) + " 敵と報酬が強化" : "")) +
           " 全" + st.floors.length + "フロア スタミナ" + st.stamina + '">' +
         '<span class="adv-stage-no"><small>STAGE</small>' + st.id + "</span>" +
         '<span class="adv-stage-thumbwrap"><img class="adv-stage-thumb" src="' +
@@ -9092,6 +9188,7 @@ reset();
           '<span class="adv-stage-name"><span class="nm">' +
             (locked ? "？？？" : esc(boss.name)) + "</span>" +
             (cleared[st.id] ? '<span class="adv-cleared" aria-label="クリア済み">済</span>' : "") +
+            (loopLevel(st) ? '<span class="adv-loop">周回' + loopLevel(st) + '</span>' : "") +
           "</span>" +
           '<span class="adv-stage-meta">全<b>' + st.floors.length + 'フロア</b>　' +
             'スタミナ <b class="stam">' + st.stamina + "</b></span>" +
@@ -9192,6 +9289,11 @@ reset();
             "　<small>（" + stamina + " → " +
             (short ? '<span class="warn">不足</span>' : (stamina - st.stamina)) +
             "）</small></b></div>" +
+          (loopLevel(st)
+            ? '<div class="adv-row"><span>周回' + loopLevel(st) + '</span><b>敵HP×' +
+              loopMul(st).hp.toFixed(2) + '・攻撃×' + loopMul(st).atk.toFixed(2) +
+              '<small>（報酬・漢字ドロップも強化。クリアするたび周回が進む）</small></b></div>'
+            : "") +
           '<div class="adv-row"><span>クリア報酬</span><b>' + esc(rewardText(st)) + "</b></div>" +
           (st.event
             ? '<div class="adv-row"><span>本日の挑戦</span><b>あと ' +
@@ -9212,7 +9314,7 @@ reset();
   }
 
   /* ---------- ダンジョン進行 ---------- */
-  function floorDef(st, idx){
+  function floorDef(st, idx, loop){
     var key = st.floors[idx], base = FOES[key], def = {};
     for(var k in base) def[k] = base[k];
     var last = idx === st.floors.length - 1;
@@ -9262,6 +9364,20 @@ reset();
       partner.bg = st.bg;
       def.partner = partner;
     }
+    /* 周回強化：敵HP・攻撃・防御・抵抗に周回倍率（逓減・上限あり）。
+       編成緩和・複数敵の調整の後に掛ける */
+    var lm = loopMulFor(st.event ? 0
+      : (loop !== undefined ? loop : loopLevel(st)));
+    if(lm.level){
+      [def, def.partner].forEach(function(e){
+        if(!e) return;
+        e.hp = Math.max(1, Math.round(e.hp * lm.hp));
+        e.atk = Math.max(1, Math.round(e.atk * lm.atk));
+        e.mag = Math.max(1, Math.round((e.mag || e.atk) * lm.atk));
+        e.dfn += lm.def; e.res += lm.def;
+        e.posture += Math.min(10, lm.level * 2);
+      });
+    }
     def.bg = st.bg; /* 戦闘背景はステージごとに差し替える */
     return def;
   }
@@ -9275,7 +9391,8 @@ reset();
     stamina -= st.stamina;
     saveAdventure(); /* スタミナ・挑戦回数は突入時点で確定する */
     renderRes(); renderAdventure();
-    dungeon = {stage:st, floorIdx:0, carry:null, battleStarted:false, drops:[]};
+    dungeon = {stage:st, floorIdx:0, carry:null, battleStarted:false, drops:[],
+               loop:loopLevel(st)};
     window.BattleDungeon.onEnd = handleBattleEnd;
     window.__goScreen("battle");
     showFloorCard();
@@ -9298,10 +9415,13 @@ reset();
     if(window.GameAudio) window.GameAudio.bgm(dungeonBgmKey(st, idx));
     dungeon.battleStarted = false;
     $("floorPill").hidden = false;
-    $("floorPill").textContent = stageLabel(st) + "　" + (idx + 1) + "/" + st.floors.length + "F";
+    $("floorPill").textContent = stageLabel(st) +
+      (dungeon.loop ? "　周回" + dungeon.loop : "") +
+      "　" + (idx + 1) + "/" + st.floors.length + "F";
     showOverlay(
       '<div class="adv-floorcard" role="status">' +
-        '<div class="fc-stage">' + stageLabel(st) + "</div>" +
+        '<div class="fc-stage">' + stageLabel(st) +
+          (dungeon.loop ? "　周回" + dungeon.loop : "") + "</div>" +
         '<div class="fc-floor">' + (idx + 1) + "F <small>/ " + st.floors.length + "F</small></div>" +
         '<div class="fc-enemy">' + esc(floorFoeNames(st, idx).join("＋")) + "</div>" +
         '<div class="fc-note">' +
@@ -9314,7 +9434,7 @@ reset();
       if(manual && window.GameAudio) window.GameAudio.se("button");
       hideOverlay();
       dungeon.battleStarted = true;
-      window.BattleDungeon.startFloor(floorDef(st, idx), dungeon.carry);
+      window.BattleDungeon.startFloor(floorDef(st, idx, dungeon.loop), dungeon.carry);
     };
     overlay.onclick = function(){ go(true); };
     floorTimer = setTimeout(function(){ go(false); }, 1400);
@@ -9346,6 +9466,7 @@ reset();
       maxGrade: maxGrade,
       stage: st.event ? 3 : Number(String(st.id).split("-")[1]),
       role: foe.role,
+      loop: dungeon ? dungeon.loop : 0,
       main: idx === st.floors.length - 1,
       theme: st.reward.theme || []
     };
@@ -9434,8 +9555,12 @@ reset();
           : "ステージ " + newlyUnlocked.id + " が解放された")
       : (firstClear && !next
           ? "小学校の章を制覇した！中学・高校への扉が見えた" : "");
-    var effReward = effectiveReward(st, firstClear);
-    if(!st.event) cleared[st.id] = true;
+    var runLoop = dungeon ? dungeon.loop : loopLevel(st);
+    var effReward = effectiveReward(st, firstClear, runLoop);
+    if(!st.event){
+      cleared[st.id] = true;
+      loops[st.id] = runLoop + 1; /* 次回挑戦は周回が1つ進む */
+    }
     saveAdventure(); /* クリア（と次ステージの解放）を保存する */
     /* 1-3・1-5・2-5・3-5の初クリアで新しい仲間が加入する */
     pendingJoin = window.SpiritUnlock
@@ -9478,12 +9603,17 @@ reset();
           effReward.exp + "</span>"
         : "") +
       '<span class="adv-reward"><span class="seal" aria-hidden="true">字</span>字片 ×' +
-        effReward.shards + (effReward.repeat ? "（周回）" : "") + "</span>";
+        effReward.shards +
+        (effReward.loop ? "（周回" + effReward.loop + "）" : "") + "</span>";
     showOverlay(
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="ステージクリア">' +
         '<div class="adv-card-kicker">' + stageLabel(st) + "</div>" +
         '<h2 class="adv-card-title">クリア！</h2>' +
         '<p class="adv-card-sub">全' + st.floors.length + "フロアを制覇した。" +
+          (!st.event
+            ? "<br>次回は周回" + loops[st.id] +
+              "。敵も報酬もさらに強化される。"
+            : "") +
           (st.eventKind === "exp"
             ? "<br>本日の挑戦は終了。明日また挑戦できる。"
             : st.event
@@ -9662,13 +9792,11 @@ reset();
   };
   var STAGE_MUL = {"基本":1,"第一進化":1.35,"第二進化":1.8,"特殊形態":2.1};
   /* 基本6体の初期装備 [名前, 文字力]（2026-12-29 調整）。
-     旧初期装備は中学・高校学年の字で威力110〜115＋攻撃1.15倍、相性◎で
-     文字力1の技が並び、風→風刃のように安く連鎖して楽勝になっていた。
-     新初期装備は小1〜小2級（威力80〜94・文字力2中心、相性は○まで）で、
-     序盤に使える枠1・2の末字と頭字が編成内でつながらない組み合わせにし、
-     研究で発見した熟語（◎なら威力上昇＋文字力-1）に付け替える意味を残す。
-     枠3（Lv.5解放）・枠4（Lv.10解放）は少し良い技を置くが、
-     その頃に発見できる熟語よりは弱い */
+     小1〜小2級の二字熟語を置くが、研究で発見するまでは「初期技」として
+     威力70%（SkillForge）。初期技だけでゴリ押せず、発見した熟語
+     （威力80〜＋相性◎で+15%）へ付け替える実感を大きくするため。
+     序盤に使える枠1・2の末字と頭字は編成内でつながらない組み合わせ。
+     枠3（Lv.5解放）・枠4（Lv.10解放）も初期技の間は同じ扱い */
   var PARTY_SKILLS = {
     "base_bird_1":[["羽音",2],["青空",2],["日光",2],["飛行",2]],
     "base_beast_1":[["爪",1],["足音",2],["火矢",1],["毛皮",2]],
@@ -9995,7 +10123,7 @@ reset();
     }
   };
   /* 発見カードからその場で装備するための接続（2026-12-29）。
-     候補は所持字霊（編成中を先に）。相性（◎/○・調整後の威力と文字力）と、
+     候補は所持字霊（編成中を先に）。相性（◎/○・調整後の威力。文字力は技で固定）と、
      編成中の他の字霊の技との連鎖の見返りを示す。二字はスキル枠、
      三字・四字は奥義枠へ入る（育成画面の装備規則と同じ） */
   function chainHead(w){ return w.charAt(0); }
@@ -10143,7 +10271,7 @@ reset();
           (s.type ? '・' + esc(s.type) : '') + '・Lv.' + g.lv + '</p>' +
         '<p class="sp-origin">名前の由来：<b>' + esc(s.origin) + '</b> ― ' + esc(s.originNote) + '</p>' +
         '<p class="sp-origin">' + esc(window.EvoForge.affinityLabel(s)) +
-          '（合う技は威力上昇、◎は文字力-1）</p>' +
+          '（合う技は威力上昇。○+10%・◎+15%）</p>' +
       '</div>' +
       '<button type="button" class="sp-close" id="spClose" aria-label="詳細を閉じる">✕</button></div>' +
       '<div class="sp-full' + (s.owned ? "" : " not-owned") + '" style="--c:' + COLORS[s.lineage] + '">' +
@@ -10314,7 +10442,7 @@ reset();
       ? window.ResearchBridge.kanji() : [];
   }
   /* 技の威力・効果・文字力は SkillForge（文字数と学年）。単漢字は文字力1。
-     装備する字霊との相性（EvoForge）で威力・文字力が変わる */
+     装備する字霊との相性（EvoForge）で威力だけが変わる（コストは技で固定） */
   function grSkillDef(name, spirit){
     var found = grDiscovered().filter(function(e){ return e.word === name; })[0];
     var grade = found ? found.grade
@@ -10563,7 +10691,7 @@ reset();
       '<section class="gr-panel' + (grTab === "status" ? " on" : "") +
         '" data-gr-panel="status" role="tabpanel" aria-label="ステータス">' +
         '<div class="gr-aff-strip">' + esc(window.EvoForge.affinityLabel(s)) +
-          '　合う技は威力上昇、◎は文字力-1</div>' +
+          '　合う技は威力上昇（○+10%・◎+15%）</div>' +
         '<div class="gr-stats" style="--c:' + COLORS[s.lineage] + '">' +
           stats.map(function(v, j){
             var d = fx.deltas ? fx.deltas[j] : 0;
@@ -12357,7 +12485,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-25";
+  var VERSION = "2026.12.29-26";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
