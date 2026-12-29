@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-39">
+<meta name="app-version" content="2026.12.29-40">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3934,6 +3934,32 @@ body{position:fixed;inset:0;width:100%}
 #scr-battle .foes.multi .foe .art{flex:none;height:calc(min(150px,40vw) + 6px)}
 #scr-battle .egauge.posture{height:10px}
 #scr-battle .estatus.nearbreak .egauge.posture{height:12px}
+
+/* ===== 漢字タイルの色を世界観（生成り・墨・金）に統一（2026-12-29 ユーザー指摘）=====
+   研究タイルの枠・字に出ていた青緑（ティール）をやめ、生成りの地・墨の字・
+   金の枠に寄せる。所持品・育成の単漢字タイルも同じ系統に揃える。
+   読みの区別は色相でなく濃淡で保つ：訓は淡い茶、音は濃い茶（墨寄り）＋太字。
+   候補の光りは金の輪＋温かい地色、選択中は墨地に金の輪で、識別は従来どおり。
+   気配印（癒・援・妨）の色は識別のためにそのまま残す */
+#scr-research .tile{border-color:rgba(138,122,92,.9);color:var(--ink)}
+#scr-research .tile .kj{color:var(--ink)}
+#scr-research .tile.cand{border-color:#8a7a5c;
+  background:linear-gradient(180deg,#fdf6de,#f2e0b0);
+  box-shadow:0 0 0 2.5px rgba(169,143,87,.9),0 2px 0 rgba(41,45,48,.35)}
+#scr-research .tile.cand .kj{color:var(--ink)}
+#scr-research .tile.sel{border-color:#c9a44e;
+  box-shadow:0 0 0 2.5px #c9a44e,0 2px 0 rgba(41,45,48,.5)}
+#scr-research .tile.sel .order{color:#e8c87a}
+#scr-growth .gr-ktile{box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.8),0 2px 0 rgba(41,45,48,.3)}
+#scr-growth .gr-ktile .tag.move{background:#8a6a1e}
+#scr-research .tile .rd-kun,#scr-growth .gr-ktile .rd-kun,
+#scr-inventory .inv-tile .rd-kun{color:#97835f;font-weight:700}
+#scr-research .tile .rd-on,#scr-growth .gr-ktile .rd-on,
+#scr-inventory .inv-tile .rd-on{color:#40351f;font-weight:900}
+#scr-research .tile.sel .rd-kun{color:#cdb271}
+#scr-research .tile.sel .rd-on{color:#f6e7bb}
+#scr-growth .gr-ktile.is-current .rd-kun{color:#cdb271}
+#scr-growth .gr-ktile.is-current .rd-on{color:#f6e7bb}
 </style>
 </head>
 <body>
@@ -4283,7 +4309,7 @@ body{position:fixed;inset:0;width:100%}
   </div>
   <div class="lb-scroll" id="invScroll">
     <div class="inv-grid" id="invGrid"></div>
-    <p class="inv-note"><span class="nb">字をタップすると、</span><span class="nb">読み・意味と字片への変換ができる。</span><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#537b76"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span><span class="nb">珍しい字ほど変換量が大きい。</span></p>
+    <p class="inv-note"><span class="nb">字をタップすると、</span><span class="nb">読み・意味と字片への変換ができる。</span><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#c9a44e"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span><span class="nb">珍しい字ほど変換量が大きい。</span></p>
   </div>
   <div class="inv-scrim" id="invScrim">
     <div class="inv-sheet" role="dialog" aria-modal="true" aria-labelledby="invSheetTitle" id="invSheet"></div>
@@ -4439,7 +4465,7 @@ body{position:fixed;inset:0;width:100%}
 
   <div class="grid-wrap" id="gridWrap">
     <div class="grid" id="grid"><div class="grid-loading"><p id="loadNote">漢字データを読み込んでいます… 0%</p></div></div>
-    <p class="legend"><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#537b76"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span> <span class="nb">珍しい字ほど</span><span class="nb">研究コストも変換量も大きい。</span> <span class="nb">右上は所持数。</span><span class="nb">外すときは上の枠をタップ。</span> <span class="nb">学年で絞っても、</span><span class="nb">研究判定は全学年の</span><span class="nb">全熟語で行う。</span> <span class="nb">「気配」を付けると</span><span class="nb">回復・支援・妨害の言葉に</span><span class="nb">連なる字へ印が付く。</span> <span class="nb">下の読みは</span><span class="nb">ひらがなが訓読み、</span><span class="nb">カタカナが音読み。</span> <span class="nb">二字・三字は</span><span class="nb">言葉になる字だけが光り、</span><span class="nb">失敗はない。</span> <span class="nb">四字は発見図鑑の</span><span class="nb">「逆引き事典」で</span><span class="nb">意味から探せる。</span></p>
+    <p class="legend"><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#c9a44e"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span> <span class="nb">珍しい字ほど</span><span class="nb">研究コストも変換量も大きい。</span> <span class="nb">右上は所持数。</span><span class="nb">外すときは上の枠をタップ。</span> <span class="nb">学年で絞っても、</span><span class="nb">研究判定は全学年の</span><span class="nb">全熟語で行う。</span> <span class="nb">「気配」を付けると</span><span class="nb">回復・支援・妨害の言葉に</span><span class="nb">連なる字へ印が付く。</span> <span class="nb">下の読みは</span><span class="nb">ひらがなが訓読み、</span><span class="nb">カタカナが音読み。</span> <span class="nb">二字・三字は</span><span class="nb">言葉になる字だけが光り、</span><span class="nb">失敗はない。</span> <span class="nb">四字は発見図鑑の</span><span class="nb">「逆引き事典」で</span><span class="nb">意味から探せる。</span></p>
   </div>
 
 </div>
@@ -5940,7 +5966,7 @@ var ADV_XP_GAIN = {2:2, 3:5, 4:10}; /* 発見で冒険者経験値も少し得�
 var LEN_LABEL = {2:"二字", 3:"三字", 4:"四字"};
 var POS_LABEL = ["一字目","二字目","三字目","四字目"];
 var CONV = {1:3, 2:6, 3:10};
-var RAR_COLOR = {1:"#b5a78c", 2:"#537b76", 3:"#ae5042"};
+var RAR_COLOR = {1:"#b5a78c", 2:"#c9a44e", 3:"#ae5042"};
 /* 除外96語（読み要辞典確認・固有名詞・表記誤りの疑い）。高校生までのDBでは
    大半がDB側で除外済みだが、「良行」「末行」と正規化で当たる「一々」「八々花」が
    残るため、ゲーム側でも弾く。 */
@@ -7435,7 +7461,7 @@ function showDiscovery(w){
   var card = $("discCard");
   card.scrollTop = 0;
   card.querySelectorAll(".spark").forEach(function(s){ s.remove(); });
-  var colors = ["#b5a78c","#537b76","#ae5042","#e5cf9a"];
+  var colors = ["#b5a78c","#c9a44e","#ae5042","#e5cf9a"];
   for(var i=0;i<22;i++){
     var sp = document.createElement("span");
     sp.className = "spark";
@@ -9708,7 +9734,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-39";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-40";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -11571,7 +11597,7 @@ reset();
   function advCap(){ return window.Adventurer.state().lv; }
   /* 基本字霊はLv.1始まり（冒険者Lv.1＝上限と整合）。経験値25は
      必要50の半分で、チュートリアルの強化1回でLv.2になる */
-  var GR_RAR_COLOR = {1:"#b5a78c", 2:"#537b76", 3:"#ae5042"};
+  var GR_RAR_COLOR = {1:"#b5a78c", 2:"#c9a44e", 3:"#ae5042"};
   var growth = {};       /* key -> {lv, exp, skills:[4], ult} */
   var grTarget = "base_beast_1";  /* 育成対象 */
   var homeSpiritKey = null;       /* ホーム中央に置く字霊（選択はセーブに残す） */
@@ -12992,7 +13018,7 @@ reset();
 (function(){
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
-  var RAR_COLOR = {1:"#b5a78c", 2:"#537b76", 3:"#ae5042"};
+  var RAR_COLOR = {1:"#b5a78c", 2:"#c9a44e", 3:"#ae5042"};
   var RAR_LABEL = {1:"ふつう", 2:"やや珍しい", 3:"珍しい"};
   var LEN_LABEL = {2:"二字", 3:"三字", 4:"四字"};
   function gradeShort(g){ return g === 7 ? "中学" : g === 8 ? "高校" : "小" + g; }
@@ -14034,7 +14060,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-39";
+  var VERSION = "2026.12.29-40";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
