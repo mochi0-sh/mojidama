@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-30">
+<meta name="app-version" content="2026.12.29-31">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -5427,6 +5427,18 @@ window.SkillForge = (function(){
     }
     return true;
   }
+  /* 効果種別だけを軽く判定する（研究ヒントで候補語の種別を見る用） */
+  function typeOf(name){
+    name = String(name || "");
+    var hand = HAND[name];
+    if (hand) return hand.type;
+    if (has(name, "毒呪")) return "debuff";
+    if (has(name, HEAL)) return "heal";
+    if (has(name, DEBUFF)) return "debuff";
+    if (has(name, SUPPORT)) return "support";
+    if (has(name, ATTACK)) return "attack";
+    return "element";
+  }
   function def(name, grade){
     name = String(name || "");
     var len = name.length;
@@ -5437,14 +5449,7 @@ window.SkillForge = (function(){
     var initial = isInitialUndiscovered(name);
     var power = Math.round(baseP * (initial ? INITIAL_MUL : 1) *
       (1 + (window.WordEnhance ? window.WordEnhance.RATE : 0) * enhance));
-    var type;
-    if (hand) type = hand.type;
-    else if (has(name, "毒呪")) type = "debuff";
-    else if (has(name, HEAL)) type = "heal";
-    else if (has(name, DEBUFF)) type = "debuff";
-    else if (has(name, SUPPORT)) type = "support";
-    else if (has(name, ATTACK)) type = "attack";
-    else type = "element";
+    var type = typeOf(name);
     var elem = hand && hand.elem ? hand.elem : elemOf(name);
     var aoe = hand ? !!hand.aoe
       : len >= 2 && (type === "attack" || type === "element") && has(name, AOE);
@@ -5483,7 +5488,7 @@ window.SkillForge = (function(){
     return d.typeLabel + "・威力" + d.dmgP + "・" + d.e + "属性" +
       (d.aoe ? "・敵全体" : "") + (d.burn ? "・燃焼" : "") + enh;
   }
-  return {def:def, label:label, TYPE_LABEL:TYPE_LABEL};
+  return {def:def, label:label, typeOf:typeOf, TYPE_LABEL:TYPE_LABEL};
 })();
 
 /* ===== 進化分岐・スキル相性（EvoForge）／遊び方カウンタ（PlayStats） =====
@@ -5609,10 +5614,12 @@ window.EvoForge = (function(){
     normal:"通常攻撃", aoe:"全体技", weak:"弱点攻撃", break:"ブレイク",
     win:"戦闘勝利", ultWord:"三・四字発見", discover:"熟語発見"};
   /* 必要回数：第一進化／第二進化。種類ごとに頻度が違う分だけ調整し、
-     達成の手間は分岐間でそろえる */
+     達成の手間は分岐間でそろえる。回復・支援・妨害は該当する熟語が
+     全体の数%しかなく研究で発見しにくい上、戦闘で使う機会も少ないため、
+     攻撃・連鎖より少なめにする（2026-12-29 ユーザー承認） */
   var COND_NEED = {
     attack:[5,12], magic:[5,12], normal:[5,12], defend:[5,12],
-    heal:[3,8], support:[3,8], debuff:[3,8], chain:[3,8],
+    heal:[2,5], support:[2,5], debuff:[2,5], chain:[3,8],
     aoe:[3,8], weak:[3,8], win:[3,8], break:[2,5],
     ultWord:[2,6], discover:[5,15]
   };
@@ -6286,37 +6293,71 @@ function updateModeNote(){
       GRADE_COUNTS[state.grade] + "字を所持。敵を倒すと漢字が落ちる。";
   }
 }
-/* 1字だけ選んだ時の手がかり：所持漢字の中に、未発見の言葉の相手に
+/* 途中まで選んだ時の手がかり：所持漢字の中に、未発見の言葉の相手に
    なる字が何字あるか（答えの字は言わない）。序盤の「何を作れば
-   いいか分からない」時間を縮めるための所持漢字基準ヒント */
-function partnerCount(sel){
-  var pos = -1, ch = null;
-  sel.forEach(function(c, i){ if(c){ pos = i; ch = c; } });
-  if(pos < 0) return 0;
-  var partners = new Set();
+   いいか分からない」時間を縮めるための所持漢字基準ヒント。
+   あわせて、いまの所持漢字で実際に作れる未発見語の中に回復・支援・
+   妨害系が混じっていれば、その種別だけを知らせる。該当する熟語は
+   全体の数%しかなく狙って発見しにくいため、近づいていること自体を
+   手がかりにする（2026-12-29 ユーザー承認）。作れない語（相手の字を
+   持っていない語）では種別をほのめかさない（誤誘導防止） */
+var HINT_TYPES = ["heal", "support", "debuff"];
+function partnerHint(sel){
+  var picked = [];
+  sel.forEach(function(c, i){ if(c) picked.push(i); });
+  var partners = new Set(), types = new Set();
+  if(!picked.length || picked.length >= state.len)
+    return {count:0, types:[]};
+  function craftable(nw){
+    var counts = {};
+    for(var q = 0; q < nw.length; q++){
+      var c = nw.charAt(q);
+      counts[c] = (counts[c] || 0) + 1;
+      if((state.stock[c] || 0) < counts[c]) return false;
+    }
+    return true;
+  }
+  function noteType(i){
+    if(types.size >= HINT_TYPES.length || !window.SkillForge) return;
+    var t = window.SkillForge.typeOf(WORDS[i]);
+    if(HINT_TYPES.indexOf(t) >= 0) types.add(t);
+  }
   if(state.len === 2){
+    var pos = picked[0], ch = sel[pos];
     var set = pos === 0 ? NEXT_CHARS.get(ch) : PREV_CHARS.get(ch);
     if(set) set.forEach(function(other){
       if(!(state.stock[other] > 0)) return;
       var list = MATCH.get(pos === 0 ? ch + other : other + ch);
-      if(list && list.some(function(i){ return !state.discovered[i]; }))
-        partners.add(other);
+      if(!list) return;
+      var found = false;
+      list.forEach(function(i){
+        if(state.discovered[i]) return;
+        found = true;
+        if(craftable(NORMS[i])) noteType(i);
+      });
+      if(found) partners.add(other);
     });
   }else{
-    var list = POS_INDEX.get(pos + ch) || [];
+    var first = picked[0];
+    var list = POS_INDEX.get(first + sel[first]) || [];
     list.forEach(function(i){
       if(state.discovered[i]) return;
       var nw = NORMS[i];
       if(nw.length !== state.len) return;
+      for(var p = 0; p < picked.length; p++)
+        if(nw.charAt(picked[p]) !== sel[picked[p]]) return;
       for(var q = 0; q < nw.length; q++){
-        if(q === pos) continue;
+        if(sel[q]) continue;
         var other = nw.charAt(q);
         if(state.stock[other] > 0) partners.add(other);
       }
+      if(craftable(nw)) noteType(i);
     });
   }
-  return partners.size;
+  return {count:partners.size,
+          types:HINT_TYPES.filter(function(t){ return types.has(t); })};
 }
+function partnerCount(sel){ return partnerHint(sel).count; }
 function renderSlots(glowSide){
   var sel = curSel(), html = "";
   for(var i=0;i<state.len;i++){
@@ -6353,11 +6394,16 @@ function renderSlots(glowSide){
         ? "失敗で字片半分返却（発見10語まで）。" : "");
   }else if(picked.length){
     var partnerText = "";
-    if(picked.length === 1){
-      var pc = partnerCount(curSel());
-      partnerText = pc > 0
-        ? "所持漢字の中に、相手になる字が" + pc + "字ある。"
+    if(picked.length < state.len){
+      var hint = partnerHint(curSel());
+      partnerText = hint.count > 0
+        ? "所持漢字の中に、相手になる字が" + hint.count + "字ある。"
         : "所持漢字の中に、相手になる字はまだない。冒険で漢字を集めよう。";
+      if(hint.types.length && window.SkillForge){
+        partnerText += hint.types.map(function(t){
+          return window.SkillForge.TYPE_LABEL[t]; }).join("・") +
+          "系の言葉の気配もある。";
+      }
     }
     els.detail.innerHTML = picked.map(function(c){
       return "<b>" + c + "</b>（" + gradeShort(K[c].grade) + "・" + esc(fullRead(K[c])) + "）" + esc(K[c].mean);
@@ -8750,7 +8796,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-30";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-31";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -12815,7 +12861,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-30";
+  var VERSION = "2026.12.29-31";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
