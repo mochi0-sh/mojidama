@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-21">
+<meta name="app-version" content="2026.12.29-23">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3511,6 +3511,98 @@ body{position:fixed;inset:0;width:100%}
   padding:0 22px 0 4px;text-overflow:ellipsis}
 #scr-growth .gr-current{flex-wrap:wrap;white-space:normal}
 #scr-growth .gr-pick .tag{max-width:96px;white-space:normal;overflow-wrap:anywhere}
+
+/* ===== スタミナはみ出し・学年シート・絞り込み「すべて」
+   （2026-12-29 ユーザースクショ）=====
+   1) 冒険上部のスタミナ欄は、戻る＋章名＋スタミナ＋字片が1行に並び、
+      ラベル＋数字＋ゲージ最小幅（14px）が欄幅を超えて、緑ゲージが
+      ピルの右枠からはみ出していた。余白を詰め、ゲージは残り幅まで
+      縮む形（min-width:0）にして、欄の外へ出さない。
+      ホームのゲージは数字の下のブロックで overflow:hidden 付きのため
+      同じ右溢れにはならないが、上限を明示しておく。
+   2) 学年シートは9項目で約390pxあり、下向きに開くと画面下へはみ出して
+      中学から下が見えず、スクロールもできなかった。ソートシートも
+      同じ開き方だったため、両方とも上向きに開き、最大高さを画面内に
+      収めてスクロールできるようにする（高さは開く時にJSでも合わせる）。
+   3) 「全て」はシート先頭に移してすぐ選べるようにし、学年・検索・
+      所持のみをまとめて外すリセットもシート末尾に置く。 */
+/* 1) 冒険上部：スタミナゲージをピルの内側に収める */
+#scr-adventure .adv-topbar{gap:7px;padding-left:10px;padding-right:10px}
+#scr-adventure .adv-title{letter-spacing:.06em}
+#scr-adventure .adv-res{gap:5px;padding:0 9px;overflow:hidden}
+#scr-adventure .adv-res-lab{letter-spacing:.04em}
+#scr-adventure .adv-gauge{flex:1 1 0;min-width:0}
+#scr-adventure .adv-gauge span{max-width:100%}
+@media (max-width:430px){
+  #scr-adventure .adv-title{font-size:20px}
+  /* 字片は「字」の印＋数字で読めるのでラベルを落とし、
+     その幅をスタミナゲージに回す（aria-label は残る） */
+  #scr-adventure .adv-res-shard .adv-res-lab{display:none}
+}
+@media (max-width:340px){
+  /* さらに狭い画面ではスタミナのラベルも落とし、数字とゲージで読む */
+  #scr-adventure .adv-res-lab{display:none}
+}
+#scr-home .gauge{max-width:100%}
+#scr-home .gauge span{max-width:100%}
+/* 2) 学年・ソートシート：上向きに開き、画面内でスクロールする */
+#scr-research .grade-panel,#scr-research .sort-panel{
+  top:auto;bottom:calc(100% + 6px);
+  max-height:min(440px,calc(100dvh - var(--safe-top) - var(--safe-bottom) - 160px));
+  overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none}
+#scr-research .grade-panel::-webkit-scrollbar,
+#scr-research .sort-panel::-webkit-scrollbar{display:none}
+#scr-research .grade-panel .grade-filter button{min-height:38px}
+/* 3) 絞り込みリセット */
+#scr-research .grade-panel .filter-reset{display:flex;align-items:center;
+  justify-content:center;width:100%;min-height:38px;margin-top:6px;padding:6px 10px;
+  border:0;border-top:1px dashed rgba(169,143,87,.8);border-radius:0 0 9px 9px;
+  background:none;font-size:13px;font-weight:900;color:#b03a2a;box-shadow:none}
+#scr-research .grade-panel .filter-reset:active{transform:translateY(1px)}
+/* ===== 漢字タイルの所持数バッジ（2026-12-29 ユーザー指摘）=====
+   研究タイルは幅約52pxで漢字27pxが中央にあり、右上の「×1」が
+   漢字の右上の画に被っていた（地色だけでは分離できていない）。
+   タイル上段14pxをバッジ専用に空け、漢字と読みを下へ寄せる。
+   バッジ下端（top1＋高さ約12.5px）は漢字の上端（14px）より上なので、
+   桁数が増えてバッジが横に伸びても漢字には被らない。
+   育成の単漢字タイル・所持品タイルも同じ形だったため揃える。 */
+#scr-research .tile{justify-content:flex-end;padding:14px 2px 3px}
+#scr-research .tile .kj{font-size:25px;line-height:1}
+#scr-research .tile .rd{line-height:1.25}
+#scr-research .tile .stock{top:1px;right:2px;line-height:1.1;padding:0 4px;
+  background:rgba(251,247,236,.94);border:1px solid rgba(41,45,48,.3);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+#scr-research .tile.sel .stock{background:rgba(41,45,48,.94);
+  border-color:rgba(181,167,140,.55)}
+#scr-research .tile .rar{top:3px}
+/* 変換モードでは「字片+N」バッジが右上に来るため、所持数は
+   下段右へ逃がし、読みを左寄せ・学年表示を消して重なりを避ける */
+#scr-research .tile.conv-ok .stock{top:auto;bottom:2px}
+#scr-research .tile.conv-ok .rd{align-self:flex-start;margin-left:3px;
+  max-width:calc(100% - 26px)}
+#scr-research .grid.show-grade .tile.conv-ok::after{content:none}
+/* 育成：単漢字タイル */
+#scr-growth .gr-ktile{aspect-ratio:.92;justify-content:flex-end;padding:14px 2px 3px}
+#scr-growth .gr-ktile .kj{font-size:25px;line-height:1}
+#scr-growth .gr-ktile .rd{line-height:1.25}
+#scr-growth .gr-ktile .stock{top:1px;right:2px;line-height:1.1;padding:0 4px;
+  border-radius:999px;background:rgba(251,247,236,.94);
+  border:1px solid rgba(41,45,48,.3);font-variant-numeric:tabular-nums;z-index:1}
+#scr-growth .gr-ktile.is-current .stock{background:rgba(51,48,42,.94);
+  border-color:rgba(232,200,122,.55)}
+#scr-growth .gr-ktile .rar{top:3px}
+/* 所持品タイル（5列で少し広いが、同じく上段を空ける） */
+#scr-inventory .inv-tile{padding:16px 2px 6px}
+#scr-inventory .inv-tile .kj{font-size:27px;line-height:1.05}
+#scr-inventory .inv-tile .rd{line-height:1.25}
+#scr-inventory .inv-tile .stock{top:2px;right:3px;line-height:1.1;padding:0 4px;
+  border-radius:999px;background:rgba(251,247,236,.94);
+  border:1px solid rgba(38,34,28,.3);z-index:1}
+#scr-inventory .inv-tile .rar{top:4px}
+@media (max-width:360px){
+  #scr-inventory .inv-tile .kj{font-size:25px}
+}
 </style>
 </head>
 <body>
@@ -3926,6 +4018,7 @@ body{position:fixed;inset:0;width:100%}
             aria-label="学年の絞り込み：小1。タップで変える"><span id="kanjiGradeLabel">小1</span><span class="sort-caret" aria-hidden="true">▾</span></button>
           <div class="grade-panel" id="kanjiGradePanel" role="listbox" aria-label="学年で絞り込む" hidden>
             <div class="grade-filter" id="gradeFilter" role="group" aria-label="学年で絞り込む">
+              <button type="button" data-grade="0" aria-pressed="false" aria-label="全学年の漢字2136字"><span class="sort-check" aria-hidden="true"></span>全て<small>2136字</small></button>
               <button type="button" data-grade="1" class="on" aria-pressed="true" aria-label="小1の漢字80字"><span class="sort-check" aria-hidden="true">✓</span>小1<small>80字</small></button>
               <button type="button" data-grade="2" aria-pressed="false" aria-label="小2の漢字160字"><span class="sort-check" aria-hidden="true"></span>小2<small>160字</small></button>
               <button type="button" data-grade="3" aria-pressed="false" aria-label="小3の漢字200字"><span class="sort-check" aria-hidden="true"></span>小3<small>200字</small></button>
@@ -3934,8 +4027,9 @@ body{position:fixed;inset:0;width:100%}
               <button type="button" data-grade="6" aria-pressed="false" aria-label="小6の漢字191字"><span class="sort-check" aria-hidden="true"></span>小6<small>191字</small></button>
               <button type="button" data-grade="7" aria-pressed="false" aria-label="中学生の漢字597字"><span class="sort-check" aria-hidden="true"></span>中学<small>597字</small></button>
               <button type="button" data-grade="8" aria-pressed="false" aria-label="高校生の漢字513字"><span class="sort-check" aria-hidden="true"></span>高校<small>513字</small></button>
-              <button type="button" data-grade="0" aria-pressed="false" aria-label="全学年の漢字2136字"><span class="sort-check" aria-hidden="true"></span>全て<small>2136字</small></button>
             </div>
+            <button type="button" class="filter-reset" id="kanjiFilterReset"
+              aria-label="学年・検索・所持のみの絞り込みをすべて外して、全ての漢字を表示する">絞り込みをすべて外す</button>
           </div>
         </div>
         <div class="sort-wrap">
@@ -6778,9 +6872,18 @@ els.grid.addEventListener("click", function(e){
   var t = e.target.closest(".tile");
   if(t) onTile(t.getAttribute("data-ch"));
 });
+/* 学年・ソートシートは上向きに開く。ボタンの上端から画面上部までの
+   高さに最大高さを合わせ、シートが画面外へはみ出さないようにする
+   （収まらない分はシート内スクロールで見る） */
+function fitToolPanel(panel, btn){
+  var room = btn.getBoundingClientRect().top - 70;
+  panel.style.maxHeight = Math.max(180, Math.min(440, room)) + "px";
+  panel.scrollTop = 0;
+}
 function setGradePanel(open){
   els.kanjiGradePanel.hidden = !open;
   els.kanjiGradeBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  if(open) fitToolPanel(els.kanjiGradePanel, els.kanjiGradeBtn);
 }
 els.kanjiGradeBtn.addEventListener("click", function(e){
   e.stopPropagation();
@@ -6794,6 +6897,21 @@ els.gradeFilter.addEventListener("click", function(e){
   var g = Number(btn.getAttribute("data-grade"));
   if(g === state.grade) return;
   state.grade = g;
+  els.gridWrap.scrollTop = 0;
+  renderAll();
+});
+/* 絞り込みをすべて外す：学年は「全て」、検索と「所持のみ」も解除して
+   全2136字を表示する（並び順は絞り込みではないので変えない） */
+$("kanjiFilterReset").addEventListener("click", function(){
+  if(state.busy) return;
+  setGradePanel(false);
+  state.grade = 0;
+  state.query = "";
+  els.kanjiSearch.value = "";
+  els.kanjiGradeBtn.classList.remove("is-bypassed");
+  state.ownedOnly = false;
+  els.ownedOnlyBtn.classList.remove("on");
+  els.ownedOnlyBtn.setAttribute("aria-pressed", "false");
   els.gridWrap.scrollTop = 0;
   renderAll();
 });
@@ -6831,6 +6949,7 @@ function renderSortBtn(){
 function setSortPanel(open){
   els.kanjiSortPanel.hidden = !open;
   els.kanjiSortBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  if(open) fitToolPanel(els.kanjiSortPanel, els.kanjiSortBtn);
 }
 els.kanjiSortBtn.addEventListener("click", function(e){
   e.stopPropagation();
@@ -8374,7 +8493,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-21";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-23";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -11932,7 +12051,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-21";
+  var VERSION = "2026.12.29-23";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
