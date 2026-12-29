@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-34">
+<meta name="app-version" content="2026.12.29-35">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3807,6 +3807,33 @@ body{position:fixed;inset:0;width:100%}
   color:var(--ink)}
 #scr-growth .gr-move-ok{background:var(--vermilion);color:#fff;
   border:1.5px solid #7e372b}
+/* ===== ホーム上部バーの被り（2026-12-29ユーザースクショ）=====
+   スタミナ100/100と字片115のように3桁同士が並ぶと、nowrapの
+   スタミナ欄が割り当て幅を超えて字片表示に被っていた。
+   区切りと字間を詰め、数字を少し小さくし、欄の伸縮を
+   「冒険者・字片は中身幅、スタミナが残り全部」にして収める。
+   字片が4桁になっても390pxに収まる寸法にしてある */
+#scr-home .topbar{padding-left:10px;padding-right:10px}
+#scr-home .stat + .stat{padding-left:9px;margin-left:9px}
+#scr-home .stat-level{flex:0 1 auto}
+#scr-home .stat-stamina{flex:1 1 auto}
+#scr-home .stat-shards{flex:0 1 auto}
+#scr-home .stat-line{gap:5px}
+#scr-home .stat-label{font-size:10px;letter-spacing:.06em}
+#scr-home .stat-num{font-size:22px}
+#scr-home .stat-num .max{font-size:13px}
+#scr-home .shard-seal{width:21px;height:21px;font-size:13px}
+@media (max-height:600px){
+#scr-home .stat-num{font-size:21px}}
+@media (max-width:360px){
+#scr-home .topbar{padding-left:8px;padding-right:8px}
+#scr-home .stat + .stat{padding-left:7px;margin-left:7px}
+#scr-home .stat-line{gap:4px}
+#scr-home .stat-label{font-size:9px;letter-spacing:.03em}
+#scr-home .stat-num{font-size:20px}
+#scr-home .stat-num small{font-size:11px}
+#scr-home .stat-num .max{font-size:11px}
+#scr-home .shard-seal{width:19px;height:19px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -6629,15 +6656,16 @@ function renderAction(){
        失敗したように見える表示を出さない（2026-12-29監査） */
     els.costAfter.innerHTML = "研究中…";
     btn.disabled = true; els.researchLabel.textContent = "研究中…";
+  }else if(!selStockEnough()){
+    /* 消費済みの字が選択に残っていても研究はできない */
+    els.costAfter.innerHTML = "漢字が足りない";
+    btn.disabled = true; els.researchLabel.textContent = "漢字不足";
   }else if(discoveredForKey(key)){
     els.costAfter.innerHTML = "消費なし";
     btn.disabled = true; els.researchLabel.textContent = "発見済み";
   }else if(state.tried[key]){
     els.costAfter.innerHTML = "消費なし";
     btn.disabled = true; els.researchLabel.textContent = "試行済み";
-  }else if(!selStockEnough()){
-    els.costAfter.innerHTML = "漢字が足りない";
-    btn.disabled = true; els.researchLabel.textContent = "漢字不足";
   }else if(state.material < cost){
     els.costPlate.classList.add("short");
     els.costAfter.innerHTML = ""; /* 不足分は示さない。ボタン「字片不足」だけ */
@@ -6815,7 +6843,24 @@ function renderGrid(force){
   tileEls.forEach(function(el, ch){ if(state.stock[ch] > 0) ownedNow++; });
   updateKanjiCount(tileEls.size, ownedNow);
 }
+/* 選択は所持枚数の範囲内に保つ。研究の消費（成功・失敗とも）や
+   変換・文字強化で所持が減ったら、足りなくなった選択は自動で外す。
+   失敗後に選択が残ったまま別の字と組み合わせて、消費済みの字を
+   そのまま研究に使えてしまう抜け道を塞ぐ（2026-12-29ユーザー指摘）。
+   研究の演出中（busy）は枠の字を見せるため外さない */
+function pruneSelections(){
+  if(state.busy || !state.ready) return;
+  [2,3,4].forEach(function(len){
+    var counts = {};
+    state.selByLen[len] = state.selByLen[len].map(function(c){
+      if(!c) return null;
+      counts[c] = (counts[c] || 0) + 1;
+      return counts[c] <= (state.stock[c] || 0) ? c : null;
+    });
+  });
+}
 function renderAll(glowSide){
+  pruneSelections();
   if(els.auraBtn){
     els.auraBtn.classList.toggle("on", state.aura);
     els.auraBtn.setAttribute("aria-pressed", state.aura ? "true" : "false");
@@ -6845,7 +6890,8 @@ function onTile(ch){
     sel[pos] = ch;
     if(selFull()){
       var key = pairKey();
-      if(discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
+      if(!selStockEnough()) setMessage("漢字が足りない。研究で消費した字は戻らない。", true);
+      else if(discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
       else if(state.tried[key]) setMessage("「" + key + "」は試行済みで、言葉にならなかった。", true);
       else setMessage("「" + key + "」で研究する？　漢字と字片は成功しても失敗しても戻らない。");
     }else{
@@ -7142,6 +7188,7 @@ function finishFusion(){
   fusionWord = null;
   $("fusion").classList.remove("open");
   state.busy = false;
+  renderAll(); /* 消費で足りなくなった選択を発見カードの裏でも外しておく */
   showDiscovery(w);
 }
 $("fusion").addEventListener("click", finishFusion);
@@ -7547,7 +7594,8 @@ els.slots.addEventListener("click", function(e){
   if(e.target.closest("#swapBtn")){
     var t = sel[0]; sel[0] = sel[1]; sel[1] = t;
     var key = pairKey();
-    if(discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
+    if(!selStockEnough()) setMessage("漢字が足りない。研究で消費した字は戻らない。", true);
+    else if(discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
     else if(state.tried[key]) setMessage("「" + key + "」は試行済みで、言葉にならなかった。", true);
     else setMessage("順序を入れ替えた。「" + key + "」で研究する？");
     renderAll();
@@ -7578,7 +7626,8 @@ els.lenTabs.addEventListener("click", function(e){
   state.len = len;
   if(state.mode === "research"){
     var key = pairKey();
-    if(selFull() && discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
+    if(selFull() && !selStockEnough()) setMessage("漢字が足りない。研究で消費した字は戻らない。", true);
+    else if(selFull() && discoveredForKey(key)) setMessage("「" + key + "」は発見済みだ。別の組み合わせを考えよう。", true);
     else if(selFull() && state.tried[key]) setMessage("「" + key + "」は試行済みで、言葉にならなかった。", true);
     else if(selFull()) setMessage("「" + key + "」で研究する？　漢字と字片は成功しても失敗しても戻らない。");
     else setMessage(len + "字を選んで、言葉になるか考えよう。失敗しても漢字と字片は戻らない。");
@@ -9239,7 +9288,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-34";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-35";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -13545,7 +13594,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-34";
+  var VERSION = "2026.12.29-35";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
