@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-20">
+<meta name="app-version" content="2026.12.29-21">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3394,6 +3394,123 @@ body{position:fixed;inset:0;width:100%}
 #scr-research .grade-filter{flex:1;min-width:0;margin-top:0}
 #scr-research .grade-filter button{border-radius:999px;min-height:34px}
 #scr-research .grade-filter.is-bypassed{opacity:.5}
+
+/* ===== 研究画面のスペース確保とはみ出し修正（2026-12-29 ユーザースクショ）=====
+   見える漢字が1行半しかなくストレス。学年チップ行を絞り込み行の
+   ボタン＋ゲーム内シートへ移し、未選択時の説明文を消し、机・操作域を
+   詰めて漢字欄を最低3行見える高さにする。あわせて説明文の下切れ、
+   研究コスト文の被り、タイル下部（読み・学年・字目）の重なり、
+   研究ヘッダーの発見ピルと字片プレートの被りを直す。 */
+/* ヘッダー：発見ピルが字片プレートへ被らないよう詰める */
+#scr-research header{gap:4px;padding-left:10px;padding-right:10px}
+#scr-research .title-plate{padding:6px 7px;gap:4px}
+#scr-research .title-plate img{width:18px;height:18px}
+#scr-research .title-plate h1{font-size:16px;letter-spacing:.1em}
+#scr-research .level-plate{padding:5px 7px 6px;overflow:hidden}
+#scr-research .level-top{gap:3px;min-width:0}
+#scr-research .level-top .found{padding:3px 4px 3px 6px;font-size:10px}
+#scr-research .res-plate{padding:6px 7px;gap:4px;font-size:16px}
+#scr-research .res-plate img{width:18px;height:18px}
+@media (max-width:374px){
+  #scr-research .level-top .lab{display:none}
+  #scr-research .res-plate small{display:none}
+}
+/* 机：枠と字霊を少し詰め、説明文は3行ちょうどで止めてタップで広げる */
+#scr-research .len-tabs button{min-height:40px;padding:4px 4px 3px}
+#scr-research .desk{margin-top:5px;padding:9px 11px 8px}
+#scr-research .slot{height:84px}
+#scr-research .desk[data-len="3"] .slot{height:82px}
+#scr-research .desk[data-len="4"] .slot{height:78px}
+#scr-research .spirit-wrap{width:104px}
+#scr-research .spirit-wrap img{width:104px}
+#scr-research .desk[data-len="3"] .spirit-wrap{width:90px}
+#scr-research .desk[data-len="3"] .spirit-wrap img{width:90px}
+#scr-research .desk[data-len="4"] .spirit-wrap{width:76px}
+#scr-research .desk[data-len="4"] .spirit-wrap img{width:76px}
+#scr-research .slot .rd{max-width:100%;padding:0 3px;box-sizing:border-box;
+  overflow:hidden;text-overflow:ellipsis}
+#scr-research .detail{margin-top:7px;min-height:0;font-size:12px;line-height:1.45;
+  max-height:calc(7px + 3 * 1.45em);overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:none;cursor:pointer}
+#scr-research .detail::-webkit-scrollbar{display:none}
+#scr-research .detail.is-empty{display:none}
+#scr-research .detail.is-open{max-height:132px}
+/* 操作行：コスト文は折り返してプレート内に収める */
+#scr-research .action{margin-top:7px;gap:8px}
+#scr-research .cost-plate{min-width:0;overflow:hidden;padding:6px 9px}
+#scr-research .cost-plate .after{white-space:normal;overflow-wrap:anywhere;
+  max-width:100%;line-height:1.35}
+#scr-research .cost-plate .after:empty{display:none}
+#scr-research .research-btn{min-height:56px;min-width:0}
+/* 絞り込み：見出し行と学年チップ行を消し、1行に集約する */
+#scr-research .controls{margin-top:7px;padding:8px 10px 7px}
+#scr-research .segmented button{min-height:36px;padding:7px 16px}
+#scr-research .kanji-filters{margin-top:7px;padding-top:7px}
+#scr-research .kanji-tools{gap:5px}
+#scr-research .kanji-tools input{min-height:40px;padding:6px 8px}
+#scr-research .kanji-tools button{min-height:40px;padding:6px 7px;font-size:12.5px}
+#scr-research .grade-wrap{position:relative;flex:none}
+#scr-research .grade-btn{display:flex;align-items:center;gap:3px;white-space:nowrap}
+#scr-research .grade-btn .sort-caret{font-size:10px;color:#8a6a1e}
+#scr-research .grade-btn.is-bypassed{opacity:.5}
+#scr-research .grade-panel{position:absolute;left:0;top:calc(100% + 6px);z-index:40;
+  width:168px;padding:6px;border-radius:14px 6px 14px 6px;
+  background:linear-gradient(180deg,#fffaf0,#f4ead2);
+  border:2px solid var(--ink);box-shadow:0 12px 28px rgba(24,20,14,.4)}
+#scr-research .grade-panel[hidden]{display:none!important}
+#scr-research .grade-panel .grade-filter{display:flex;flex-direction:column;gap:2px;margin:0}
+#scr-research .grade-panel .grade-filter button{display:flex;align-items:center;gap:7px;
+  width:100%;min-height:40px;padding:6px 10px;border:0;border-radius:9px;background:none;
+  font-size:14px;font-weight:900;color:#5c564c;text-align:left;box-shadow:none}
+#scr-research .grade-panel .grade-filter button .sort-check{flex:none;width:16px;
+  text-align:center;color:#b03a2a;font-size:13px}
+#scr-research .grade-panel .grade-filter button small{margin-left:auto;
+  font-size:11px;font-weight:700;color:#857a63}
+#scr-research .grade-panel .grade-filter button.on{background:rgba(38,34,28,.92);color:var(--ivory)}
+#scr-research .grade-panel .grade-filter button.on small{color:var(--gold)}
+#scr-research .grade-panel .grade-filter button:active{transform:translateY(1px)}
+/* 件数は読み上げ用に残し、画面ではモード注記に寄せる */
+#scr-research .kanji-count{position:absolute;width:1px;height:1px;margin:0;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* 漢字欄：上余白は変換バッジが切れない分だけ。タイルは少し低くして行数を稼ぐ */
+#scr-research .grid-wrap{padding-top:8px}
+#scr-research .tile{aspect-ratio:.92;min-height:50px}
+/* 背の低い画面では机と操作域をさらに詰め、漢字欄の行数を守る */
+@media (max-height:740px){
+  #scr-research header{padding-top:calc(var(--safe-top) + 12px)}
+  #scr-research .len-tabs button{min-height:36px}
+  #scr-research .desk{padding:7px 11px 6px}
+  #scr-research .slot{height:74px}
+  #scr-research .desk[data-len="3"] .slot{height:72px}
+  #scr-research .desk[data-len="4"] .slot{height:70px}
+  #scr-research .spirit-wrap{width:88px}
+  #scr-research .spirit-wrap img{width:88px}
+  #scr-research .detail{max-height:calc(7px + 2 * 1.45em)}
+  #scr-research .detail.is-open{max-height:110px}
+  #scr-research .research-btn{min-height:48px}
+  #scr-research .segmented button{min-height:32px;padding:5px 14px}
+  #scr-research .kanji-tools input,#scr-research .kanji-tools button{min-height:36px}
+}
+/* タイル下部：選択中は読みと学年を消し、字目だけを中央に出す */
+#scr-research .tile .rd{max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#scr-research .tile.sel .rd{visibility:hidden}
+#scr-research .grid.show-grade .tile.sel::after{content:none}
+#scr-research .tile.sel .order{left:50%;right:auto;bottom:3px;
+  transform:translateX(-50%);white-space:nowrap;font-size:10.5px}
+#scr-research .tile .stock{padding:0 3px;border-radius:999px;
+  background:rgba(251,247,236,.88);z-index:1}
+#scr-research .tile.sel .stock{background:rgba(41,45,48,.88)}
+#scr-research .tile .conv-badge{top:-5px;right:-2px;max-width:calc(100% + 4px);
+  white-space:nowrap}
+/* 他画面の同じ形：動的な長い文が入る場所は折り返すか省略記号で止める */
+#scr-battle .ctiles .cname{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#advOverlay .adv-floorcard .fc-enemy{white-space:normal;overflow-wrap:anywhere;
+  text-align:center;line-height:1.3}
+#scr-research .disc-read{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#scr-inventory .inv-tile .rd{width:100%;box-sizing:border-box;
+  padding:0 22px 0 4px;text-overflow:ellipsis}
+#scr-growth .gr-current{flex-wrap:wrap;white-space:normal}
+#scr-growth .gr-pick .tag{max-width:96px;white-space:normal;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -3800,13 +3917,27 @@ body{position:fixed;inset:0;width:100%}
       <p class="mode-note" id="modeNote">小1の80字から2字選ぶ。同じ字も重ねられる。</p>
     </div>
     <div class="kanji-filters" aria-label="漢字の絞り込み">
-      <div class="filter-head">
-        <p class="filter-label">絞り込み</p>
-        <p class="kanji-count" id="kanjiCount" aria-live="polite"></p>
-      </div>
       <div class="kanji-tools">
-        <input type="search" id="kanjiSearch" placeholder="漢字・読みで探す"
+        <input type="search" id="kanjiSearch" placeholder="読みで探す"
           aria-label="漢字を漢字・読みで探す。検索中は全学年から探す" autocomplete="off">
+        <div class="grade-wrap">
+          <button type="button" class="grade-btn" id="kanjiGradeBtn" aria-haspopup="listbox"
+            aria-expanded="false" aria-controls="kanjiGradePanel"
+            aria-label="学年の絞り込み：小1。タップで変える"><span id="kanjiGradeLabel">小1</span><span class="sort-caret" aria-hidden="true">▾</span></button>
+          <div class="grade-panel" id="kanjiGradePanel" role="listbox" aria-label="学年で絞り込む" hidden>
+            <div class="grade-filter" id="gradeFilter" role="group" aria-label="学年で絞り込む">
+              <button type="button" data-grade="1" class="on" aria-pressed="true" aria-label="小1の漢字80字"><span class="sort-check" aria-hidden="true">✓</span>小1<small>80字</small></button>
+              <button type="button" data-grade="2" aria-pressed="false" aria-label="小2の漢字160字"><span class="sort-check" aria-hidden="true"></span>小2<small>160字</small></button>
+              <button type="button" data-grade="3" aria-pressed="false" aria-label="小3の漢字200字"><span class="sort-check" aria-hidden="true"></span>小3<small>200字</small></button>
+              <button type="button" data-grade="4" aria-pressed="false" aria-label="小4の漢字202字"><span class="sort-check" aria-hidden="true"></span>小4<small>202字</small></button>
+              <button type="button" data-grade="5" aria-pressed="false" aria-label="小5の漢字193字"><span class="sort-check" aria-hidden="true"></span>小5<small>193字</small></button>
+              <button type="button" data-grade="6" aria-pressed="false" aria-label="小6の漢字191字"><span class="sort-check" aria-hidden="true"></span>小6<small>191字</small></button>
+              <button type="button" data-grade="7" aria-pressed="false" aria-label="中学生の漢字597字"><span class="sort-check" aria-hidden="true"></span>中学<small>597字</small></button>
+              <button type="button" data-grade="8" aria-pressed="false" aria-label="高校生の漢字513字"><span class="sort-check" aria-hidden="true"></span>高校<small>513字</small></button>
+              <button type="button" data-grade="0" aria-pressed="false" aria-label="全学年の漢字2136字"><span class="sort-check" aria-hidden="true"></span>全て<small>2136字</small></button>
+            </div>
+          </div>
+        </div>
         <div class="sort-wrap">
           <button type="button" class="sort-btn" id="kanjiSortBtn" aria-haspopup="listbox"
             aria-expanded="false" aria-controls="kanjiSortPanel"
@@ -3820,20 +3951,7 @@ body{position:fixed;inset:0;width:100%}
         </div>
         <button type="button" id="ownedOnlyBtn" aria-pressed="false">所持のみ</button>
       </div>
-      <div class="grade-row">
-        <span class="grade-label" aria-hidden="true">学年</span>
-        <div class="grade-filter" id="gradeFilter" role="group" aria-label="学年で絞り込む">
-          <button type="button" data-grade="1" class="on" aria-pressed="true" aria-label="小1の漢字80字">小1</button>
-          <button type="button" data-grade="2" aria-pressed="false" aria-label="小2の漢字160字">小2</button>
-          <button type="button" data-grade="3" aria-pressed="false" aria-label="小3の漢字200字">小3</button>
-          <button type="button" data-grade="4" aria-pressed="false" aria-label="小4の漢字202字">小4</button>
-          <button type="button" data-grade="5" aria-pressed="false" aria-label="小5の漢字193字">小5</button>
-          <button type="button" data-grade="6" aria-pressed="false" aria-label="小6の漢字191字">小6</button>
-          <button type="button" data-grade="7" aria-pressed="false" aria-label="中学生の漢字597字">中学</button>
-          <button type="button" data-grade="8" aria-pressed="false" aria-label="高校生の漢字513字">高校</button>
-          <button type="button" data-grade="0" aria-pressed="false" aria-label="全学年の漢字2136字">全て</button>
-        </div>
-      </div>
+      <p class="kanji-count" id="kanjiCount" aria-live="polite"></p>
     </div>
   </div>
 
@@ -5346,7 +5464,9 @@ var els = {
   costPlate: $("costPlate"), costLab: $("costLab"), costVal: $("costVal"), costAfter: $("costAfter"),
   research: $("researchBtn"), researchLabel: $("researchLabel"),
   grid: $("grid"), gridWrap: $("gridWrap"), gradeFilter: $("gradeFilter"),
-  kanjiSearch: $("kanjiSearch"), kanjiSortBtn: $("kanjiSortBtn"),
+  kanjiSearch: $("kanjiSearch"), kanjiGradeBtn: $("kanjiGradeBtn"),
+  kanjiGradeLabel: $("kanjiGradeLabel"), kanjiGradePanel: $("kanjiGradePanel"),
+  kanjiSortBtn: $("kanjiSortBtn"),
   kanjiSortLabel: $("kanjiSortLabel"), kanjiSortPanel: $("kanjiSortPanel"),
   ownedOnlyBtn: $("ownedOnlyBtn"), kanjiCount: $("kanjiCount"),
   modeResearch: $("modeResearch"), modeConvert: $("modeConvert"), modeNote: $("modeNote"),
@@ -5831,7 +5951,15 @@ function renderGradeFilter(){
     var on = g === state.grade;
     btn.classList.toggle("on", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
+    var chk = btn.querySelector(".sort-check");
+    if(chk) chk.textContent = on ? "✓" : "";
   });
+  if(els.kanjiGradeLabel){
+    var lab = state.grade === 0 ? "全て" : gradeShort(state.grade);
+    els.kanjiGradeLabel.textContent = lab;
+    els.kanjiGradeBtn.setAttribute("aria-label",
+      "学年の絞り込み：" + lab + "。タップで変える");
+  }
 }
 function updateModeNote(){
   if(state.mode === "convert"){
@@ -5894,6 +6022,9 @@ function renderSlots(glowSide){
   }
   els.slots.innerHTML = html;
   var picked = sel.filter(function(c){ return !!c; });
+  els.detail.classList.remove("is-open");
+  els.detail.classList.toggle("is-empty", state.ready && !picked.length);
+  els.detail.scrollTop = 0;
   if(!state.ready){
     els.detail.textContent = state.loadError
       ? "漢字データを読み込めなかった。下のボタンからもう一度試そう。"
@@ -5902,9 +6033,9 @@ function renderSlots(glowSide){
     els.detail.innerHTML = picked.map(function(c){
       return "<b>" + c + "</b>（" + gradeShort(K[c].grade) + "・" + esc(fullRead(K[c])) + "）" + esc(K[c].mean);
     }).join('<span class="sep">＋</span>') +
-      "　―― 言葉になるだろうか。漢字は成功しても失敗しても消費する。" +
+      "　漢字は成功・失敗とも消費。" +
       (state.discoveredList.length >= 1 && state.discoveredList.length < 10
-        ? "発見10語までは、失敗しても字片が半分戻る。" : "");
+        ? "失敗で字片半分返却（発見10語まで）。" : "");
   }else if(picked.length){
     var partnerText = "";
     if(picked.length === 1){
@@ -5919,7 +6050,8 @@ function renderSlots(glowSide){
       "　―― あと" + (state.len - picked.length) + "字、意味のつながる字を考えよう。" +
       partnerText;
   }else{
-    els.detail.textContent = "漢字を" + state.len + "字選ぼう。意味のつながりを考えてから試すのが研究だ。";
+    /* 未選択時の説明文は置かない（漢字欄のスペースを優先する） */
+    els.detail.textContent = "";
   }
   renderAction();
 }
@@ -5954,11 +6086,11 @@ function renderAction(){
     els.costAfter.innerHTML = "消費なし";
     btn.disabled = true; els.researchLabel.textContent = "試行済み";
   }else if(!selStockEnough()){
-    els.costAfter.innerHTML = "漢字が足りない（研究で消費する）";
+    els.costAfter.innerHTML = "漢字が足りない";
     btn.disabled = true; els.researchLabel.textContent = "漢字不足";
   }else if(state.material < cost){
     els.costPlate.classList.add("short");
-    els.costAfter.innerHTML = "字片が足りない（残り <b>" + state.material + "</b>）";
+    els.costAfter.innerHTML = ""; /* 不足分は示さない。ボタン「字片不足」だけ */
     btn.disabled = true; els.researchLabel.textContent = "字片不足";
   }else{
     els.costAfter.innerHTML = "残り <b>" + state.material + "</b> → <b>" + (state.material - cost) + "</b>";
@@ -6034,6 +6166,9 @@ function updateKanjiCount(total, owned){
   if(!els.kanjiCount) return;
   els.kanjiCount.textContent = (normSearch(state.query) ? "全学年から " : "") +
     total + "字（所持 " + owned + "字）";
+  /* 検索中は件数をモード注記に出す（件数行を置くスペースがないため） */
+  if(normSearch(state.query) && els.modeNote)
+    els.modeNote.textContent = "全学年から " + total + "字（所持 " + owned + "字）";
 }
 function renderGrid(force){
   if(!state.ready){
@@ -6643,19 +6778,40 @@ els.grid.addEventListener("click", function(e){
   var t = e.target.closest(".tile");
   if(t) onTile(t.getAttribute("data-ch"));
 });
+function setGradePanel(open){
+  els.kanjiGradePanel.hidden = !open;
+  els.kanjiGradeBtn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+els.kanjiGradeBtn.addEventListener("click", function(e){
+  e.stopPropagation();
+  setSortPanel(false);
+  setGradePanel(els.kanjiGradePanel.hidden);
+});
 els.gradeFilter.addEventListener("click", function(e){
   var btn = e.target.closest("button[data-grade]");
   if(!btn || state.busy) return;
+  setGradePanel(false);
   var g = Number(btn.getAttribute("data-grade"));
   if(g === state.grade) return;
   state.grade = g;
   els.gridWrap.scrollTop = 0;
   renderAll();
 });
+document.addEventListener("click", function(e){
+  if(!els.kanjiGradePanel.hidden && !e.target.closest(".grade-wrap"))
+    setGradePanel(false);
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && !els.kanjiGradePanel.hidden){
+    setGradePanel(false);
+    els.kanjiGradeBtn.focus();
+  }
+});
 els.kanjiSearch.addEventListener("input", function(){
   state.query = this.value;
-  /* 検索中は学年の絞り込みを外して全学年から探すので、学年行は薄くする */
-  els.gradeFilter.classList.toggle("is-bypassed", !!normSearch(state.query));
+  if(!normSearch(state.query)) updateModeNote();
+  /* 検索中は学年の絞り込みを外して全学年から探すので、学年ボタンは薄くする */
+  els.kanjiGradeBtn.classList.toggle("is-bypassed", !!normSearch(state.query));
   els.gridWrap.scrollTop = 0;
   renderGrid(false);
 });
@@ -6678,6 +6834,7 @@ function setSortPanel(open){
 }
 els.kanjiSortBtn.addEventListener("click", function(e){
   e.stopPropagation();
+  setGradePanel(false);
   setSortPanel(els.kanjiSortPanel.hidden);
 });
 els.kanjiSortPanel.addEventListener("click", function(e){
@@ -6706,6 +6863,10 @@ els.ownedOnlyBtn.addEventListener("click", function(){
   this.setAttribute("aria-pressed", state.ownedOnly ? "true" : "false");
   els.gridWrap.scrollTop = 0;
   renderGrid(false);
+});
+els.detail.addEventListener("click", function(){
+  /* 説明が3行を超える時はタップで広げて読める */
+  els.detail.classList.toggle("is-open");
 });
 els.slots.addEventListener("click", function(e){
   if(state.busy) return;
@@ -8213,7 +8374,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-20";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-21";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -11771,7 +11932,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-20";
+  var VERSION = "2026.12.29-21";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
