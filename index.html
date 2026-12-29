@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-16">
+<meta name="app-version" content="2026.12.29-17">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3283,6 +3283,26 @@ body{position:fixed;inset:0;width:100%}
   white-space:normal;text-align:center;line-height:1.45;border-radius:20px}
 #scr-inventory .inv-toast{max-width:calc(100vw - 32px);box-sizing:border-box;
   white-space:normal;text-align:center;line-height:1.45;border-radius:20px}
+
+/* ===== 監査修正（2026-12-29）=====
+   合体奥義が灰のとき「あと35」の最小表示を戻す（理由が読めないため）。
+   育成シートの装備中技に文字強化を置く（初期装備・単漢字も強化できる）。 */
+#scr-battle .combocard .ureason{font-size:11.5px;font-weight:900;color:#7a2f22}
+#scr-battle .combonone .ureason{font-size:11.5px;font-weight:900;color:#7a2f22}
+#scr-growth .gr-enhance{margin-top:8px;padding:8px 10px;border-radius:12px;
+  background:rgba(253,248,234,.85);
+  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.65);
+  display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#scr-growth .gr-enh-lab{font-size:11.5px;font-weight:900;color:#8a6a1e;white-space:nowrap}
+#scr-growth .gr-enh-note{font-size:11px;font-weight:700;color:#6d6350}
+#scr-growth .gr-enh-btn{min-height:38px;padding:5px 12px;border-radius:999px;
+  background:linear-gradient(180deg,#fffaf0,#f1e6cb);color:var(--ink);
+  border:1.5px solid rgba(169,143,87,.85);font-size:12px;font-weight:900;
+  line-height:1.3;box-shadow:0 2px 5px rgba(60,40,20,.18)}
+#scr-growth .gr-enh-btn:active:not(:disabled){transform:translateY(1px)}
+#scr-growth .gr-enh-btn:disabled{opacity:.45;filter:grayscale(.8)}
+#scr-growth .gr-enh-btn.armed{background:linear-gradient(180deg,#b8432f,#9c3222);
+  color:#f7efe0;border-color:#d1a84a}
 </style>
 </head>
 <body>
@@ -4348,7 +4368,7 @@ window.SpiritUnlock = (function(){
      note:"回復の熟語技「安心」で仲間を支えてくれる。"},
     {key:"base_dragon_1", name:"つのだま", lineage:"竜", origin:"角だま", originNote:"小さな角がのび始めた子",
      cond:"ステージ1-5クリア（第1章クリア）", condShort:"1-5クリアで加入",
-     note:"4体そろった。発見した三字・四字熟語の成分を別々の字霊に装備すると「合体奥義」が使える。"},
+     note:"4体そろった。発見した三字・四字熟語の成分を別々の字霊に装備すると「合体奥義」が使える（2人なら各ゲージ75、3人なら各65、4人なら各55）。"},
     {key:"base_rock_1", name:"いしだま", lineage:"岩", origin:"石だま", originNote:"ころんとした石の子",
      cond:"第2章クリア（ステージ2-5）", condShort:"2章クリアで加入",
      note:"編成は4体まで。字霊一覧で字霊をタップすると、編成を入れ替えられるよ。"},
@@ -4813,14 +4833,14 @@ window.WordEnhance = (function(){
   return {
     MAX: MAX, RATE: RATE, levels: levels, version: 0, norm: norm,
     levelOf: function(word){
-      if (!word || String(word).length < 2) return 0;
+      if (!word || String(word).length < 1) return 0;
       return levels[norm(word)] || 0;
     },
     mulOf: function(word){ return 1 + RATE * this.levelOf(word); },
-    /* 次の段階の字片コスト。二字16〜48／三字24〜72／四字32〜96 */
+    /* 次の段階の字片コスト。単漢字12〜36／二字16〜48／三字24〜72／四字32〜96 */
     shardCost: function(word){
       var len = String(word || "").length;
-      var base = len >= 4 ? 16 : len === 3 ? 12 : 8;
+      var base = len >= 4 ? 16 : len === 3 ? 12 : len === 2 ? 8 : 6;
       return base * (this.levelOf(word) + 2);
     }
   };
@@ -4899,12 +4919,18 @@ window.SkillForge = (function(){
     var elem = hand && hand.elem ? hand.elem : elemOf(name);
     var aoe = hand ? !!hand.aoe
       : len >= 2 && (type === "attack" || type === "element") && has(name, AOE);
+    /* 威力の丸めは整数まで。5刻みに丸めると文字強化1段階（威力+6%）が
+       全体技・妨害技で実効果ゼロになる段階が出るため（2026-12-29監査） */
     var dmgP = power;
-    if (type === "attack") dmgP = Math.round(power * 1.15 / 5) * 5;
-    if (type === "debuff") dmgP = Math.round(power * 0.5 / 5) * 5;
-    if (aoe) dmgP = Math.round(dmgP * 0.6 / 5) * 5;
-    /* 支援・妨害の割合：威力80で10%、216で27%（上限30%） */
-    var pct = Math.min(30, 10 + Math.round(Math.max(0, power - 80) / 8));
+    if (type === "attack") dmgP = Math.round(power * 1.15);
+    if (type === "debuff") dmgP = Math.round(power * 0.5);
+    if (aoe) dmgP = Math.round(dmgP * 0.6);
+    /* 支援・妨害の割合：威力80で10%、216で27%。小数1桁まで持たせ、
+       文字強化の1段階ごとに必ず割合が上がるようにする（整数に丸めると
+       払っても効果ゼロの段階が出る）。上限は強化+5（威力281で35.1%）を
+       切らない40% */
+    var pct = Math.min(40,
+      Math.round((10 + (power - 80) / 8) * 10) / 10);
     return {
       name:name, len:len, grade:grade || null,
       c: len <= 1 ? 1 : costOf(baseP),   /* 単漢字は文字力1。強化でコストは上がらない */
@@ -5015,7 +5041,7 @@ window.EvoForge = (function(){
     var mul = level === 2 ? 1.15 : 1.10;
     out.p = Math.round(def.p * mul);
     out.dmgP = Math.round(def.dmgP * mul);
-    out.pct = Math.min(35, Math.round(def.pct * mul));
+    out.pct = Math.min(45, Math.round(def.pct * mul * 10) / 10);
     if (level === 2) out.c = Math.max(1, def.c - 1);
     out.affinity = level;
     return out;
@@ -5522,9 +5548,21 @@ window.ResearchBridge = {
   },
   discoveredCount: function(){ return state.discoveredList.length; },
   /* 文字強化：発見済み熟語の段階・次コスト・構成漢字の所持を返す。
-     強化は構成漢字のどれか1枚（最後の1枚も可）と字片を消費する */
+     強化は構成漢字のどれか1枚（最後の1枚も可）と字片を消費する。
+     初期装備の熟語（現行・旧とも）は未発見でも強化できる。旧初期装備の
+     風刃・竜炎・山崩・地響・霊火は熟語DBに無く発見できないため、
+     発見済みだけに限ると永久に強化できず上限が他より低くなる
+     （2026-12-29監査）。単漢字スキルも同じく強化できる */
   enhanceInfo: function(word){
-    if (!state.ready || !word || !discoveredForKey(normWord(word)))
+    if (!state.ready || !word) return null;
+    var nw = normWord(String(word));
+    var INITIAL = ["羽音","青空","日光","飛行","足音","火矢","毛皮",
+      "草花","安心","花園","青葉","山川","山風","大地",
+      "石山","土手","山道","勇気","夜空","星空","月夜","幻影",
+      "風花","花火","火山","疾風","風刃","迅雷","治癒","樹海","海風",
+      "竜炎","拡散","岩壁","山崩","地響","霊火","闇夜","幻惑"];
+    if (!(nw.length === 1 || discoveredForKey(nw) ||
+          INITIAL.indexOf(nw) >= 0))
       return null;
     var we = window.WordEnhance;
     var level = we ? we.levelOf(word) : 0;
@@ -5763,7 +5801,12 @@ function renderAction(){
     return;
   }
   els.costVal.textContent = "×" + cost;
-  if(discoveredForKey(key)){
+  if(state.busy){
+    /* 研究中は消費済みの漢字で「漢字不足」に化けないよう先に判定する。
+       失敗したように見える表示を出さない（2026-12-29監査） */
+    els.costAfter.innerHTML = "研究中…";
+    btn.disabled = true; els.researchLabel.textContent = "研究中…";
+  }else if(discoveredForKey(key)){
     els.costAfter.innerHTML = "消費なし";
     btn.disabled = true; els.researchLabel.textContent = "発見済み";
   }else if(state.tried[key]){
@@ -6025,6 +6068,9 @@ function doResearch(){
   /* 判定と失敗ヒントは消費前の所持で決める（消費で手がかりが変わらないよう） */
   var indices = MATCH.get(key);
   var failHintText = indices ? null : failHint(sel);
+  /* 判定結果は消費と同じ処理で確定・保存する。演出（0.42秒）の途中で
+     閉じても、消費だけ保存されて発見・半額返却が消える二重払いに
+     ならない（2026-12-29監査）。演出は結果表示だけを遅らせる */
   state.busy = true;
   state.material -= cost;
   /* 使用した漢字は全部消費する。発見成功でも失敗でも、最後の1枚も戻らない。
@@ -6033,7 +6079,39 @@ function doResearch(){
     state.stock[ch] = Math.max(0, (state.stock[ch] || 0) - 1);
     dirtyTiles.add(ch);
   });
-  renderAll(); /* 所持・字片の反映と保存（消費を確定させる） */
+  var entry = null, lvBefore = researcher().lv, lvAfter = lvBefore;
+  var refund = 0;
+  if(indices){
+    var entryIdx = indices.filter(function(i){ return WORDS[i].indexOf("々") >= 0; })[0];
+    if(entryIdx === undefined) entryIdx = indices[0];
+    entry = entryOf(entryIdx);
+    var advGain = 0;
+    indices.forEach(function(i){
+      if(state.discovered[i]) return;
+      state.discovered[i] = true;
+      state.discoveredList.push(i);
+      state.foundByLen[WORDS[i].length]++;
+      state.xp += XP_GAIN[WORDS[i].length];
+      advGain += ADV_XP_GAIN[WORDS[i].length];
+      var head = NORMS[i].charAt(0);
+      FIRST_REMAINING.set(head, (FIRST_REMAINING.get(head) || 1) - 1);
+    });
+    state.tried[key] = {ok:true};
+    lastAdvGain = advGain;
+    lastAdvResult = window.Adventurer ? window.Adventurer.gain(advGain) : null;
+    state.records.unshift({pair:entry.word, ok:true, cost:cost, note:"「" + entry.read + "」" + entry.mean});
+    lvAfter = researcher().lv;
+    lastResearcherLeveled = lvAfter > lvBefore;
+  }else{
+    /* 発見10語までは失敗コスト半額返却。序盤の試行を罰にしない */
+    refund = state.discoveredList.length < 10
+      ? Math.floor(cost / 2) : 0;
+    if(refund > 0) state.material += refund;
+    state.tried[key] = {ok:false, hint:failHintText.text};
+    state.records.unshift({pair:key, ok:false, cost:cost - refund, note:failHintText.text.replace("言葉にはならなかった。","")});
+  }
+  renderAll(); /* 消費と判定結果を一緒に保存する */
+  if(window.GameSave) window.GameSave.flush(); /* 演出中に閉じても確定済みにする */
   floatNum(els.resPlate, "-" + cost, "#ae5042");
   var slotsEl = $("slots");
   slotsEl.classList.remove("charging"); void slotsEl.offsetWidth;
@@ -6044,29 +6122,8 @@ function doResearch(){
     slotsEl.classList.remove("charging");
     els.spirit.classList.remove("charging");
     if(indices){
-      var entryIdx = indices.filter(function(i){ return WORDS[i].indexOf("々") >= 0; })[0];
-      if(entryIdx === undefined) entryIdx = indices[0];
-      var entry = entryOf(entryIdx);
-      var lvBefore = researcher().lv;
-      var advGain = 0;
-      indices.forEach(function(i){
-        if(state.discovered[i]) return;
-        state.discovered[i] = true;
-        state.discoveredList.push(i);
-        state.foundByLen[WORDS[i].length]++;
-        state.xp += XP_GAIN[WORDS[i].length];
-        advGain += ADV_XP_GAIN[WORDS[i].length];
-        var head = NORMS[i].charAt(0);
-        FIRST_REMAINING.set(head, (FIRST_REMAINING.get(head) || 1) - 1);
-      });
-      state.tried[key] = {ok:true};
-      lastAdvGain = advGain;
-      lastAdvResult = window.Adventurer ? window.Adventurer.gain(advGain) : null;
-      state.records.unshift({pair:entry.word, ok:true, cost:cost, note:"「" + entry.read + "」" + entry.mean});
       els.spirit.classList.remove("happy"); void els.spirit.offsetWidth;
       els.spirit.classList.add("happy");
-      var lvAfter = researcher().lv;
-      lastResearcherLeveled = lvAfter > lvBefore;
       setMessage("成立！　「" + entry.word + "（" + entry.read + "）」を発見した。" +
         (lvAfter > lvBefore ? "　研究者Lv." + lvAfter + "に上がった！" : ""));
       renderAll();
@@ -6076,12 +6133,6 @@ function doResearch(){
       state.busy = false;
       if(window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9}); /* 不成立 */
       var hint = failHintText;
-      /* 発見10語までは失敗コスト半額返却。序盤の試行を罰にしない */
-      var refund = state.discoveredList.length < 10
-        ? Math.floor(cost / 2) : 0;
-      if(refund > 0) state.material += refund;
-      state.tried[key] = {ok:false, hint:hint.text};
-      state.records.unshift({pair:key, ok:false, cost:cost - refund, note:hint.text.replace("言葉にはならなかった。","")});
       slotsShake();
       els.spirit.classList.add("tilt");
       setTimeout(function(){ els.spirit.classList.remove("tilt"); }, 1400);
@@ -7099,12 +7150,12 @@ function act(unit, cmd, skillName, combo){
         var utargets = ultHeal(uh, udef.all);
         usummary = (udef.all ? "味方全体" : utargets[0].name) + "を" + uh + "回復";
       } else if (udef && udef.type === "support"){
-        var upct = Math.min(35, udef.pct + 5);
+        var upct = Math.min(45, udef.pct + 5);
         ultBuff(upct);
         var ud = ultDamage(ustat, Math.round(upower / 2), udef, t, uphys);
         usummary = "味方全体 攻・術+" + upct + "%・" + t.name + "に" + ud + "ダメージ";
       } else if (udef && udef.type === "debuff"){
-        var upct2 = Math.min(35, udef.pct + 5);
+        var upct2 = Math.min(45, udef.pct + 5);
         var ud2 = ultDamage(ustat, Math.round(upower / 2), udef, t, uphys);
         ultDebuff(t, upct2);
         usummary = t.name + "に" + ud2 + "ダメージ・攻-" + upct2 + "%";
@@ -7134,12 +7185,12 @@ function act(unit, cmd, skillName, combo){
         ultHeal(ch, true);
         csummary = "味方全体を" + ch + "回復";
       } else if (cdef.type === "support"){
-        var cpct = Math.min(35, cdef.pct + (combo.n - 2) * 5);
+        var cpct = Math.min(45, cdef.pct + (combo.n - 2) * 5);
         ultBuff(cpct);
         var cd = ultDamage(cavg, Math.round(combo.power / 2), cdef, t, cphys);
         csummary = "味方全体 攻・術+" + cpct + "%・" + t.name + "に" + cd + "ダメージ";
       } else if (cdef.type === "debuff"){
-        var cpct2 = Math.min(35, cdef.pct + (combo.n - 2) * 5);
+        var cpct2 = Math.min(45, cdef.pct + (combo.n - 2) * 5);
         var cd2 = ultDamage(cavg, Math.round(combo.power / 2), cdef, t, cphys);
         ultDebuff(t, cpct2);
         csummary = t.name + "に" + cd2 + "ダメージ・攻-" + cpct2 + "%";
@@ -7696,7 +7747,8 @@ function render(){
     if (!cands.length){
       var none = document.createElement("div");
       none.className = "combonone";
-      none.innerHTML = '<span class="uname">合体奥義</span>';
+      none.innerHTML = '<span class="uname">合体奥義</span>' +
+        '<span class="ureason">候補なし</span>';
       col.appendChild(none);
     }
     cands.forEach(function(c){
@@ -7705,7 +7757,10 @@ function render(){
       var b = document.createElement("button");
       b.type = "button";
       b.className = "combocard" + (ready ? " ready" : "");
-      b.innerHTML = '<span class="cword">' + esc(c.word) + "</span>";
+      /* 灰のときだけ不足ゲージを最小表示する（理由が読めないため）。
+         使用可能時は技名だけ（色で判断） */
+      b.innerHTML = '<span class="cword">' + esc(c.word) + "</span>" +
+        (ready ? "" : '<span class="ureason">あと' + shortage + "</span>");
       b.setAttribute("aria-label", "合体奥義 " + c.word + "（" +
         c.parts.map(function(p){ return p.word; }).join("＋") + "・" +
         c.units.map(function(x){ return x.name; }).join("・") +
@@ -9988,7 +10043,66 @@ reset();
     var g = grState(byKey[grTarget]);
     return grPickerSlot === "ult" ? g.ult : g.skills[grPickerSlot];
   }
+  /* 装備中技の文字強化（育成シート内）。図鑑は発見済み熟語だけなので、
+     初期装備・単漢字・旧初期装備はここから強化する（2026-12-29監査）。
+     2タップ確認は図鑑と同じ */
+  var grEnhArm = null;
+  function grRenderEnhance(word){
+    var box = $("grEnhance");
+    if (!box) return;
+    var bridge = window.ResearchBridge;
+    var info = word && bridge && bridge.enhanceInfo
+      ? bridge.enhanceInfo(word) : null;
+    if (!info){ box.innerHTML = ""; return; }
+    if (info.shardCost === null){
+      box.innerHTML = '<div class="gr-enhance"><span class="gr-enh-lab">' +
+        '文字強化 +' + info.level + "／" + info.max + '</span>' +
+        '<span class="gr-enh-note">最大まで強化した</span></div>';
+      return;
+    }
+    box.innerHTML = '<div class="gr-enhance"><span class="gr-enh-lab">' +
+      '文字強化 +' + info.level + "／" + info.max + '</span>' +
+      '<span class="gr-enh-note">威力+6%・構成漢字1枚＋字片' +
+        info.shardCost + "</span>" +
+      info.chars.map(function(c){
+        var armKey = word + "|" + c.ch;
+        var dis = c.stock < 1 || info.material < info.shardCost;
+        return '<button type="button" class="gr-enh-btn' +
+          (grEnhArm === armKey ? " armed" : "") +
+          '" data-gr-enhance-ch="' + esc(c.ch) + '"' +
+          (dis ? " disabled" : "") +
+          ' aria-label="「' + esc(word) + "」を文字強化する。「" +
+            esc(c.ch) + "」1枚と字片" + info.shardCost + "を消費" +
+            (c.stock < 1 ? "（「" + esc(c.ch) + "」を持っていない）"
+              : info.material < info.shardCost ? "（字片が足りない）" : "") +
+          '">' + (grEnhArm === armKey
+            ? "本当に強化？「" + esc(c.ch) + "」1枚＋字片" + info.shardCost + "消費"
+            : "「" + esc(c.ch) + "」で強化（所持×" + c.stock + "）") +
+          "</button>";
+      }).join("") + "</div>";
+    Array.prototype.forEach.call(
+      box.querySelectorAll("[data-gr-enhance-ch]"), function(btn){
+        btn.addEventListener("click", function(){
+          var ch = btn.getAttribute("data-gr-enhance-ch");
+          var armKey = word + "|" + ch;
+          if (grEnhArm !== armKey){
+            grEnhArm = armKey;
+            grRenderEnhance(word);
+            return;
+          }
+          grEnhArm = null;
+          var res = bridge.enhance ? bridge.enhance(word, ch) : null;
+          if (!res){ grRenderEnhance(word); return; }
+          if (window.GameAudio) window.GameAudio.se("research_ok", {gain:.7});
+          renderGrowth();
+          openPicker(grPickerSlot);
+          grToast("「" + word + "」文字強化+" + res.level + "・" +
+            grSkillLabel(word) + "・文字力" + grSkillCost(word));
+        });
+      });
+  }
   function openPicker(slot){
+    grEnhArm = null;
     grPickerSlot = slot === "ult" ? "ult" : Number(slot);
     var s = byKey[grTarget];
     /* 解放前の枠：装備はできない。既に装備されている技は消えずに残り、
@@ -10006,13 +10120,15 @@ reset();
         '<button type="button" class="gr-close" id="grSheetClose" aria-label="閉じる">✕</button></div>' +
         (cur ? '<div class="gr-current"><span>装備中</span><span class="w">' +
           esc(cur) + '</span><span class="cost">解放まで使用不可</span>' +
-          '<button type="button" class="unequip" id="grUnequip">外す</button></div>' : "");
+          '<button type="button" class="unequip" id="grUnequip">外す</button></div>' +
+          '<div id="grEnhance"></div>' : "");
       $("grScrim").classList.add("open");
       $("grSheet").scrollTop = 0;
       $("grSheetClose").addEventListener("click", closePicker);
       var unequipLocked = $("grUnequip");
       if (unequipLocked)
         unequipLocked.addEventListener("click", function(){ equip(null); });
+      grRenderEnhance(cur);
       return;
     }
     var isUlt = grPickerSlot === "ult";
@@ -10039,7 +10155,8 @@ reset();
         ? '<div class="gr-current"><span>装備中</span><span class="w">' + esc(current) + '</span>' +
           '<span class="cost">' + esc(grSkillLabel(current)) +
             '・文字力' + grSkillCost(current) + '</span>' +
-          '<button type="button" class="unequip" id="grUnequip">外す</button></div>'
+          '<button type="button" class="unequip" id="grUnequip">外す</button></div>' +
+          '<div id="grEnhance"></div>'
         : "") +
       '<div id="grPickBody"></div>';
     $("grScrim").classList.add("open");
@@ -10047,6 +10164,7 @@ reset();
     $("grSheetClose").addEventListener("click", closePicker);
     var unequip = $("grUnequip");
     if (unequip) unequip.addEventListener("click", function(){ equip(null); });
+    grRenderEnhance(current);
     renderPickBody();
   }
   function renderPickBody(){
@@ -11341,7 +11459,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-16";
+  var VERSION = "2026.12.29-17";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
