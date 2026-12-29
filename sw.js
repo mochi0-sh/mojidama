@@ -11,8 +11,12 @@
    階層（ルート）に置き、登録パスを "sw.js" に変えるだけでよい。 */
 "use strict";
 
-var VERSION = "2026.12.29-17";
+var VERSION = "2026.12.29-18";
 var CACHE = "mojidama-" + VERSION;
+/* 素材キャッシュは版数をまたいで残す（2026-12-29）。
+   版数更新のたびに全消しすると、初見の章の敵画像などが再取得待ちで
+   空白に見える。assets は stale-while-revalidate で裏で差し替わる */
+var ASSET_CACHE = "mojidama-assets-v1";
 
 /* scope ルート基準のコアファイル（起動に必要な最小限） */
 var CORE = [
@@ -49,7 +53,7 @@ self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(
-        keys.filter(function (k) { return k !== CACHE; })
+        keys.filter(function (k) { return k !== CACHE && k !== ASSET_CACHE; })
             .map(function (k) { return caches.delete(k); })
       );
     }).then(function () { return self.clients.claim(); })
@@ -80,17 +84,16 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  /* assets 等: stale-while-revalidate */
+  /* assets 等: stale-while-revalidate（素材キャッシュに残す） */
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      var network = fetch(req).then(function (res) {
-        if (res && res.status === 200) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
-        }
-        return res;
-      }).catch(function () { return hit; });
-      return hit || network;
+    caches.open(ASSET_CACHE).then(function (cache) {
+      return cache.match(req, { ignoreSearch: true }).then(function (hit) {
+        var network = fetch(req).then(function (res) {
+          if (res && res.status === 200) cache.put(req, res.clone());
+          return res;
+        }).catch(function () { return hit; });
+        return hit || network;
+      });
     })
   );
 });

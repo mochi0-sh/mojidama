@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-17">
+<meta name="app-version" content="2026.12.29-18">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -819,6 +819,26 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-research .grade-filter button.on{background:var(--ink);color:var(--ivory);border-color:var(--gold);
   box-shadow:0 2px 0 rgba(41,45,48,.6),inset 0 0 0 2px rgba(181,167,140,.45)}
 #scr-research .grade-filter button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+#scr-research .kanji-tools{display:flex;gap:6px;margin-top:8px}
+#scr-research .kanji-tools input{
+  flex:1;min-width:0;min-height:42px;padding:6px 10px;font-size:16px;font-weight:700;
+  background:#fbf7ec;color:var(--ink);border:1.5px solid rgba(41,45,48,.65);
+  border-radius:4px 10px 4px 10px;box-shadow:0 2px 0 rgba(41,45,48,.35);
+}
+#scr-research .kanji-tools select{
+  flex:none;min-height:42px;padding:6px 4px;font-size:13px;font-weight:900;
+  background:#fbf7ec;color:#5c564c;border:1.5px solid rgba(41,45,48,.65);
+  border-radius:4px 10px 4px 10px;box-shadow:0 2px 0 rgba(41,45,48,.35);
+}
+#scr-research .kanji-tools button{
+  flex:none;min-height:42px;padding:6px 10px;font-size:13px;font-weight:900;
+  background:#fbf7ec;color:#5c564c;border:1.5px solid rgba(41,45,48,.65);
+  border-radius:4px 10px 4px 10px;box-shadow:0 2px 0 rgba(41,45,48,.35);
+}
+#scr-research .kanji-tools button.on{background:var(--ink);color:var(--ivory);border-color:var(--gold)}
+#scr-research .kanji-tools input:focus-visible,#scr-research .kanji-tools select:focus-visible,
+#scr-research .kanji-tools button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+#scr-research .kanji-count{margin:6px 2px 0;font-size:11px;font-weight:700;color:#6d6350}
 #scr-research .grid.show-grade .tile::after{
   content:attr(data-grade);position:absolute;right:4px;bottom:2px;
   font-size:8.5px;font-weight:900;color:#857a63;
@@ -3709,6 +3729,18 @@ body{position:fixed;inset:0;width:100%}
       <button type="button" data-grade="8" aria-pressed="false" aria-label="高校生の漢字513字">高校</button>
       <button type="button" data-grade="0" aria-pressed="false" aria-label="全学年の漢字2136字">全て</button>
     </div>
+    <div class="kanji-tools">
+      <input type="search" id="kanjiSearch" placeholder="漢字・読みで探す（全学年）"
+        aria-label="漢字を漢字・読みで探す。検索中は全学年から探す" autocomplete="off">
+      <select id="kanjiSort" aria-label="漢字の並び順">
+        <option value="owned" selected>所持を上</option>
+        <option value="grade">学年順</option>
+        <option value="stock">所持数順</option>
+        <option value="read">読み順</option>
+      </select>
+      <button type="button" id="ownedOnlyBtn" aria-pressed="false">所持のみ</button>
+    </div>
+    <p class="kanji-count" id="kanjiCount" aria-live="polite"></p>
   </div>
 
   <div class="grid-wrap" id="gridWrap">
@@ -5147,10 +5179,14 @@ var RAR_COLOR = {1:"#b5a78c", 2:"#537b76", 3:"#ae5042"};
    大半がDB側で除外済みだが、「良行」「末行」と正規化で当たる「一々」「八々花」が
    残るため、ゲーム側でも弾く。 */
 var EXCLUDED_WORDS = new Set(("八角形 三言 真直 増成 天山 中店 通教 前道 南入 宿根 手結 下土 音形 生馬 下行 見知 東館 上宿 中物 火取 両下 丁石 岩倉 留木 一八 八町 二女 森立 八八花 上線 園池 新船 正楽 時中 車地 高工 下書 行道 月神 神作 有文 身神 清美 香子 保衛 新史 留職 二穴 空処 散銭 一一 正朝 内名 出回線 当木 島名 木葉 酒米 区画線 大根葉 末年 室積 精一 色値 山名 生口 水名 早牛 食入 当前 下物 酒名 輪子 温製 三国 小公子 星界 老松 熱血児 橋本文法 松下文法 山田文法 快手 時枝文法 就業条件明示書 鈍感力 坑夫 剣鬼 白痴 赤頭巾 銃夢 大烏 大鴉 哭声 相合袴 火蜥蜴 良行 末行").split(" "));
-/* 数字だけの組み合わせ（一七・十一・二十・三百・七五三など）は熟語の発見として
-   弱いため研究判定から除外する。数字の字だけで構成される語を一律に弾く
-   （「々」表記は正規化後の形で判定するので万々・三々五々なども含まれる）。 */
+/* 数字だけの組み合わせ（一七・十一・二十・三百など）は熟語の発見として
+   弱いため研究判定から除外する。ただし行事・慣用句など固有の意味を持つ
+   語は例外として発見可能に戻す（2026-12-29、七五三がはじかれた指摘）。
+   例外は表記そのもので判定する（一々は正規化すると除外語「一一」に
+   当たるため、例外判定を除外判定より先に行う）。 */
 var NUMERIC_WORD = /^[一二三四五六七八九十百千万億兆零〇]+$/;
+var NUMERIC_EXCEPTION = new Set(("七五三 一五一十 万一 万々一 万万一 三々五々 三三五五 " +
+  "九九 九々 五七五 八百万 一々 万々 万万 千々 千千").split(" "));
 /* 読み修正2件（無中生有・配達日）はDB側で修正済み。念のため残す */
 var READ_FIX = {"無中生有":"むちゅうしょうゆう", "配達日":"はいたつび"};
 var skippedWords = 0;
@@ -5190,6 +5226,7 @@ var state;
 function resetState(){
   state = {
     material: 0, stock: {}, len: 2, grade: 1,
+    query: "", sort: "owned", ownedOnly: false,
     selByLen: {2:[null,null], 3:[null,null,null], 4:[null,null,null,null]},
     mode: "research",
     discovered: {}, discoveredList: [], foundByLen: {2:0,3:0,4:0}, xp: 0,
@@ -5215,6 +5252,8 @@ var els = {
   costPlate: $("costPlate"), costLab: $("costLab"), costVal: $("costVal"), costAfter: $("costAfter"),
   research: $("researchBtn"), researchLabel: $("researchLabel"),
   grid: $("grid"), gridWrap: $("gridWrap"), gradeFilter: $("gradeFilter"),
+  kanjiSearch: $("kanjiSearch"), kanjiSort: $("kanjiSort"),
+  ownedOnlyBtn: $("ownedOnlyBtn"), kanjiCount: $("kanjiCount"),
   modeResearch: $("modeResearch"), modeConvert: $("modeConvert"), modeNote: $("modeNote"),
   desk: $("desk")
 };
@@ -5271,7 +5310,10 @@ function addKanji(f){
 }
 function addWord(f){
   var i = WORDS.length, w = f[0], norm = normWord(w);
-  if(EXCLUDED_WORDS.has(w) || EXCLUDED_WORDS.has(norm) || NUMERIC_WORD.test(norm)){ skippedWords++; return; }
+  if(!NUMERIC_EXCEPTION.has(w) &&
+     (EXCLUDED_WORDS.has(w) || EXCLUDED_WORDS.has(norm) || NUMERIC_WORD.test(norm))){
+    skippedWords++; return;
+  }
   WORDS.push(w); READS.push(READ_FIX[w] || f[1]); MEANS.push(f[2]); GRADES.push(Number(f[3])); NORMS.push(norm);
   var list = MATCH.get(norm);
   if(list) list.push(i); else MATCH.set(norm, [i]);
@@ -5826,7 +5868,6 @@ function renderAction(){
 }
 /* 漢字タイルは学年フィルタの分だけ描く。「全て」の2136字でも、
    選択や所持数の変化では関係するタイルだけを更新する */
-var tileEls = new Map(), gridGrade = -1, gridMode = "", prevSel = [], dirtyTiles = new Set();
 function tileInner(k){
   var ch = k.ch, positions = [];
   curSel().forEach(function(c, i){ if(c === ch) positions.push(i + 1); });
@@ -5855,30 +5896,81 @@ function updateTile(ch){
   el.innerHTML = tileInner(k);
   el.setAttribute("aria-label", ch + " " + fullRead(k) + " 所持" + state.stock[ch]);
 }
+var tileEls = new Map(), gridGrade = -1, gridMode = "", gridKey = "",
+    prevSel = [], dirtyTiles = new Set();
+/* 検索・ソート・絞り込み（2026-12-29ユーザー要望）。
+   既定は所持漢字を上に集める。検索中は学年フィルタを外して全学年から
+   探す（探している字が別学年で見つからない、を避ける）。
+   学年フィルタ・相手数ヒントの判定は従来どおりで競合しない */
+function normSearch(t){
+  return String(t || "").replace(/[ァ-ヶ]/g, function(c){
+      return String.fromCharCode(c.charCodeAt(0) - 0x60);
+    }).replace(/[・（）()\s]/g, "").toLowerCase();
+}
+function kanjiList(){
+  var q = normSearch(state.query);
+  var list = (q ? KANJI_BY_GRADE[0] : KANJI_BY_GRADE[state.grade]).filter(function(k){
+    if(state.ownedOnly && !(state.stock[k.ch] > 0)) return false;
+    if(!q) return true;
+    return k.ch.indexOf(state.query.trim()) >= 0 ||
+      normSearch(k.on).indexOf(q) >= 0 || normSearch(k.kun).indexOf(q) >= 0 ||
+      normSearch(k.read).indexOf(q) >= 0 || normSearch(k.mean).indexOf(q) >= 0;
+  });
+  var byRead = function(a, b){
+    return a.read < b.read ? -1 : a.read > b.read ? 1 : a.grade - b.grade;
+  };
+  var byGrade = function(a, b){ return a.grade - b.grade || byRead(a, b); };
+  if(state.sort === "grade") list.sort(byGrade);
+  else if(state.sort === "read") list.sort(byRead);
+  else if(state.sort === "stock") list.sort(function(a, b){
+    return (state.stock[b.ch] || 0) - (state.stock[a.ch] || 0) || byGrade(a, b);
+  });
+  else list.sort(function(a, b){ /* 所持を上 */
+    var ao = state.stock[a.ch] > 0 ? 0 : 1, bo = state.stock[b.ch] > 0 ? 0 : 1;
+    return ao - bo || (state.stock[b.ch] || 0) - (state.stock[a.ch] || 0) || byGrade(a, b);
+  });
+  return list;
+}
 function renderGrid(force){
   if(!state.ready){
-    tileEls = new Map(); gridGrade = -1;
+    tileEls = new Map(); gridGrade = -1; gridKey = "";
     els.grid.classList.remove("show-grade");
     els.grid.innerHTML = state.loadError
       ? '<div class="grid-loading"><p>漢字データを読み込めなかった。</p>' +
         '<button type="button" class="retry-btn" id="retryLoad">もう一度読み込む</button></div>'
       : '<div class="grid-loading"><p id="loadNote">漢字データを読み込んでいます… ' + state.loadPct + '%</p></div>';
+    if(els.kanjiCount) els.kanjiCount.textContent = "";
     return;
   }
-  if(force || gridGrade !== state.grade || gridMode !== state.mode){
-    var list = KANJI_BY_GRADE[state.grade];
-    els.grid.classList.toggle("show-grade", state.grade === 0);
-    els.grid.innerHTML = list.map(function(k){
+  var key = [state.grade, state.mode, state.query, state.sort,
+             state.ownedOnly ? 1 : 0].join("|");
+  /* 所持数が変わると並び・絞り込みが変わるので、その時は組み直す */
+  var stockDirty = dirtyTiles.size > 0 &&
+    (state.ownedOnly || state.sort === "owned" || state.sort === "stock");
+  if(force || gridKey !== key || stockDirty){
+    var scrollTop = els.gridWrap ? els.gridWrap.scrollTop : 0;
+    var list = kanjiList();
+    var ownedShown = list.filter(function(k){ return state.stock[k.ch] > 0; }).length;
+    els.grid.classList.toggle("show-grade",
+      state.grade === 0 || !!normSearch(state.query));
+    els.grid.innerHTML = list.length ? list.map(function(k){
       return '<button class="' + tileClass(k) + '" data-ch="' + k.ch + '" data-grade="' + gradeShort(k.grade) +
         '" aria-label="' + k.ch + " " + esc(fullRead(k)) + " 所持" + state.stock[k.ch] + '">' +
         tileInner(k) + '</button>';
-    }).join("");
+    }).join("")
+      : '<div class="grid-loading"><p>見つからない。検索のことばや「所持のみ」を変えてみよう。</p></div>';
+    if(els.kanjiCount){
+      els.kanjiCount.textContent = (normSearch(state.query) ? "全学年から " : "") +
+        list.length + "字を表示（うち所持 " + ownedShown + "字）" +
+        (state.sort === "owned" && !state.ownedOnly ? "。所持漢字を上に集めている" : "");
+    }
     tileEls = new Map();
     els.grid.querySelectorAll(".tile").forEach(function(el){
       tileEls.set(el.getAttribute("data-ch"), el);
     });
-    gridGrade = state.grade; gridMode = state.mode;
+    gridGrade = state.grade; gridMode = state.mode; gridKey = key;
     prevSel = curSel().slice(); dirtyTiles.clear();
+    if(stockDirty && els.gridWrap) els.gridWrap.scrollTop = scrollTop;
     return;
   }
   var sel = curSel(), changed = new Set(dirtyTiles);
@@ -6449,6 +6541,23 @@ els.gradeFilter.addEventListener("click", function(e){
   state.grade = g;
   els.gridWrap.scrollTop = 0;
   renderAll();
+});
+els.kanjiSearch.addEventListener("input", function(){
+  state.query = this.value;
+  els.gridWrap.scrollTop = 0;
+  renderGrid(false);
+});
+els.kanjiSort.addEventListener("change", function(){
+  state.sort = this.value;
+  els.gridWrap.scrollTop = 0;
+  renderGrid(false);
+});
+els.ownedOnlyBtn.addEventListener("click", function(){
+  state.ownedOnly = !state.ownedOnly;
+  this.classList.toggle("on", state.ownedOnly);
+  this.setAttribute("aria-pressed", state.ownedOnly ? "true" : "false");
+  els.gridWrap.scrollTop = 0;
+  renderGrid(false);
 });
 els.slots.addEventListener("click", function(e){
   if(state.busy) return;
@@ -7938,6 +8047,30 @@ reset();
      倍率は緩やかにしてある（育成が戦闘数値に接続したら再調整する）。
      ステージは順次解放（前のステージクリアで次が解放されるので、
      第2章以降は前の章の最終ステージクリアで章ごと解放される）。 */
+  /* 敵画像（2026-12-29、2章の敵が空白になる指摘）：
+     ファイルと参照は全36体とも合っているが、版数更新でキャッシュが
+     消えた直後は初見の章の敵が再取得待ちで空白に見える。
+     全章の敵を裏で先読みしてキャッシュに載せ、読み込みに失敗した
+     画像は版数付きで一度だけ取り直す */
+  document.addEventListener("error", function(e){
+    var img = e.target;
+    if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
+    if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
+    img.dataset.retried = "1";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-18";
+  }, true);
+  window.addEventListener("load", function(){
+    var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
+    for(var ch = 1; ch <= 6; ch++)
+      roles.forEach(function(r){ queue.push("assets/battle/chara/enemy_ch" + ch + "_" + r + ".webp"); });
+    (function next(){
+      var src = queue.shift();
+      if(!src) return;
+      var im = new Image();
+      im.onload = im.onerror = function(){ setTimeout(next, 60); };
+      im.src = src;
+    })();
+  });
   var CHAPTERS = [
     {no:1, name:"ことばの森"},
     {no:2, name:"四季の郷"},
@@ -11459,7 +11592,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-17";
+  var VERSION = "2026.12.29-18";
   var CACHE = "mojidama-" + VERSION;
   var CORE = [
     "./", "index.html",
