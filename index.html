@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.29-32">
+<meta name="app-version" content="2026.12.29-33">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2721,6 +2721,22 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-settings .set-rows>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 2px;border-top:1px solid rgba(169,143,87,.45)}
 #scr-settings .set-rows dt{font-size:13px;font-weight:900;letter-spacing:.06em;white-space:nowrap}
 #scr-settings .set-rows dd{margin:0;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+#scr-settings .set-io-btns{display:flex;gap:8px;margin-top:12px}
+#scr-settings .set-io-btn{flex:1;min-height:48px;border-radius:13px;
+  background:linear-gradient(180deg,#fdf8ea,#f3e8cc);color:var(--ink);
+  font-size:14px;font-weight:900;letter-spacing:.06em;
+  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.8),0 2px 8px rgba(60,30,16,.18)}
+#scr-settings .set-io-btn:active{transform:translateY(1px)}
+#scr-settings .set-io-btn:disabled{opacity:.45}
+#scr-settings .set-io-area{display:block;width:100%;margin-top:10px;
+  min-height:84px;max-height:150px;resize:vertical;border-radius:12px;
+  border:1.5px solid rgba(169,143,87,.8);background:#fdf8ea;color:var(--ink);
+  font-family:ui-monospace,Menlo,monospace;font-size:16px;line-height:1.5;
+  padding:10px;word-break:break-all}
+#scr-settings .set-io-area:focus-visible{outline:3px solid var(--gold-bright);outline-offset:2px}
+#scr-settings .set-io-msg{margin:10px 2px 0;font-size:12.5px;font-weight:900;
+  line-height:1.7;color:#3d6b66}
+#scr-settings .set-io-msg.err{color:var(--vermilion)}
 #scr-settings .set-reset{
   width:100%;min-height:52px;margin-top:16px;border-radius:14px;
   background:linear-gradient(180deg,#fdf8ea,#f3e8cc);color:var(--vermilion);
@@ -3602,6 +3618,24 @@ body{position:fixed;inset:0;width:100%}
 #scr-research .tile .stock{top:1px;right:2px;line-height:1.1;padding:0 4px;
   background:rgba(251,247,236,.94);border:1px solid rgba(41,45,48,.3);
   font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 気配トグルと種別印：回復・支援・妨害の言葉に連なる字へ印を付ける */
+#scr-research .aura-btn{flex:none;min-height:38px;padding:0 13px;border-radius:999px;
+  border:1.5px solid rgba(41,45,48,.55);background:rgba(251,247,236,.85);
+  font-size:13px;font-weight:900;letter-spacing:.1em;color:#5c564c;
+  box-shadow:0 2px 0 rgba(41,45,48,.3)}
+#scr-research .aura-btn.on{background:var(--teal-d);color:var(--ivory);
+  border-color:var(--gold)}
+#scr-research .aura-btn:disabled{opacity:.4}
+#scr-research .aura-btn:active{transform:translateY(1px)}
+#scr-research .tile .aura-marks{position:absolute;left:14px;top:1px;
+  display:flex;gap:1px;z-index:1}
+#scr-research .tile .aura-mark{width:13px;height:13px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-family:"Noto Serif JP",serif;font-weight:900;font-size:9px;line-height:1;
+  color:#f7efe0;box-shadow:inset 0 0 0 1px rgba(255,244,214,.65)}
+#scr-research .tile .aura-mark.heal{background:#2e7d5b}
+#scr-research .tile .aura-mark.support{background:#8a6a1e}
+#scr-research .tile .aura-mark.debuff{background:#5e4a8a}
 #scr-research .tile.sel .stock{background:rgba(41,45,48,.94);
   border-color:rgba(181,167,140,.55)}
 #scr-research .tile .rar{top:3px}
@@ -3997,9 +4031,35 @@ body{position:fixed;inset:0;width:100%}
         <div><dt>クリアしたステージ</dt><dd id="setCleared">―</dd></div>
         <div><dt>所持している字霊</dt><dd id="setOwned">―</dd></div>
       </dl>
+      <div class="set-io-btns">
+        <button type="button" class="set-io-btn" id="setExportBtn">引き継ぎ文字列を書き出す</button>
+        <button type="button" class="set-io-btn" id="setExportFileBtn">ファイルに保存</button>
+      </div>
+      <textarea class="set-io-area" id="setIoArea" rows="4" spellcheck="false"
+        aria-label="引き継ぎ文字列。書き出しではここに表示され、読み込みではここへ貼り付ける"
+        placeholder="書き出すとここに引き継ぎ文字列が出る。別の端末では、ここへ貼り付けて読み込む。"></textarea>
+      <div class="set-io-btns">
+        <button type="button" class="set-io-btn" id="setImportBtn">貼り付けた文字列を読み込む</button>
+        <button type="button" class="set-io-btn" id="setImportFileBtn">ファイルから読み込む</button>
+      </div>
+      <input type="file" id="setImportFile" accept=".txt,text/plain" hidden
+        aria-label="引き継ぎファイルを選ぶ">
+      <p class="set-io-msg" id="setIoMsg" role="status" aria-live="polite"></p>
+      <p class="set-warn-note"><span class="nb">機種変更やブラウザ変更の前に書き出して、</span><span class="nb">メモなどに残しておく。</span><span class="nb">読み込むと今の進行は置き換わる。</span></p>
       <button type="button" class="set-reset" id="setResetBtn">データをリセットする</button>
       <p class="set-warn-note"><span class="nb">字片・スタミナ・冒険者レベル・</span><span class="nb">発見した熟語・</span><span class="nb">所持漢字・字霊の育成・</span><span class="nb">クリア状況など、</span><span class="nb">すべての進行が最初の状態に戻る。</span></p>
     </section>
+  </div>
+  <div class="set-scrim" id="setImportScrim">
+    <div class="set-confirm" role="dialog" aria-modal="true" aria-labelledby="setImportTitle">
+      <h2 id="setImportTitle">このデータを読み込みますか？</h2>
+      <p id="setImportSummary"></p>
+      <p><span class="nb">今の進行はこのデータに置き換わり、</span><span class="nb">取り消せない。</span><span class="nb">心配なら先に今のデータを書き出しておく。</span></p>
+      <div class="set-confirm-btns">
+        <button type="button" class="set-btn set-btn-plain" id="setImportCancel">やめる</button>
+        <button type="button" class="set-btn set-btn-danger" id="setImportOk">読み込む</button>
+      </div>
+    </div>
   </div>
   <div class="set-scrim" id="setScrim">
     <div class="set-confirm" role="dialog" aria-modal="true" aria-labelledby="setConfirmTitle">
@@ -4161,6 +4221,8 @@ body{position:fixed;inset:0;width:100%}
         <button id="modeResearch" class="on">研究</button>
         <button id="modeConvert">変換</button>
       </div>
+      <button type="button" class="aura-btn" id="auraBtn" aria-pressed="false"
+        aria-label="気配。回復・支援・妨害の言葉に連なる漢字へ印を付ける">気配</button>
       <p class="mode-note" id="modeNote">小1の80字から2字選ぶ。同じ字も重ねられる。</p>
     </div>
     <div class="kanji-filters" aria-label="漢字の絞り込み">
@@ -4207,7 +4269,7 @@ body{position:fixed;inset:0;width:100%}
 
   <div class="grid-wrap" id="gridWrap">
     <div class="grid" id="grid"><div class="grid-loading"><p id="loadNote">漢字データを読み込んでいます… 0%</p></div></div>
-    <p class="legend"><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#537b76"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span> <span class="nb">珍しい字ほど</span><span class="nb">研究コストも変換量も大きい。</span> <span class="nb">右上は所持数。</span><span class="nb">外すときは上の枠をタップ。</span> <span class="nb">学年で絞っても、</span><span class="nb">研究判定は全学年の</span><span class="nb">全熟語で行う。</span> <span class="nb">下の読みは</span><span class="nb">ひらがなが訓読み、</span><span class="nb">カタカナが音読み。</span></p>
+    <p class="legend"><span class="nb">点の色は字の珍しさ</span><span class="nb"><span class="dot" style="background:#b5a78c"></span>ふつう</span><span class="nb"><span class="dot" style="background:#537b76"></span>やや珍しい</span><span class="nb"><span class="dot" style="background:#ae5042"></span>珍しい。</span> <span class="nb">珍しい字ほど</span><span class="nb">研究コストも変換量も大きい。</span> <span class="nb">右上は所持数。</span><span class="nb">外すときは上の枠をタップ。</span> <span class="nb">学年で絞っても、</span><span class="nb">研究判定は全学年の</span><span class="nb">全熟語で行う。</span> <span class="nb">「気配」を付けると</span><span class="nb">回復・支援・妨害の言葉に</span><span class="nb">連なる字へ印が付く。</span> <span class="nb">下の読みは</span><span class="nb">ひらがなが訓読み、</span><span class="nb">カタカナが音読み。</span></p>
   </div>
 
 </div>
@@ -4469,6 +4531,30 @@ window.GameSave = (function(){
       var expPct = a && isFinite(a.expPct)
         ? Math.min(100, Math.max(0, Math.round(a.expPct))) : 0;
       return {lv: lv, exp: exp, expPct: expPct};
+    },
+    /* 引き継ぎ用：保存内容の複製を渡す／検証済み内容で置き換える。
+       置き換えは即座に書き切り、失敗したら元の保存を触らない */
+    exportData: function(){
+      flush();
+      return JSON.parse(JSON.stringify(load()));
+    },
+    importData: function(next){
+      if (!next || typeof next !== "object" || Array.isArray(next) ||
+          next.version !== 1) return false;
+      var clean = {version: 1,
+        savedAt: isFinite(next.savedAt) ? next.savedAt : null};
+      var sections = ["title","story","adventurer","research",
+                      "adventure","spirits","playstats"];
+      for (var i = 0; i < sections.length; i++){
+        var v = next[sections[i]];
+        if (v === undefined) continue;
+        if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+        clean[sections[i]] = v;
+      }
+      if (timer) { clearTimeout(timer); timer = null; }
+      data = clean; loaded = true; dirty = false;
+      write();
+      return true;
     },
     reset: function(){
       if (timer) { clearTimeout(timer); timer = null; }
@@ -5735,7 +5821,7 @@ var state;
 function resetState(){
   state = {
     material: 0, stock: {}, len: 2, grade: 1,
-    query: "", sort: "owned", ownedOnly: false,
+    query: "", sort: "owned", ownedOnly: false, aura: false,
     selByLen: {2:[null,null], 3:[null,null,null], 4:[null,null,null,null]},
     mode: "research",
     discovered: {}, discoveredList: [], foundByLen: {2:0,3:0,4:0}, xp: 0,
@@ -5767,6 +5853,7 @@ var els = {
   kanjiSortLabel: $("kanjiSortLabel"), kanjiSortPanel: $("kanjiSortPanel"),
   ownedOnlyBtn: $("ownedOnlyBtn"), kanjiCount: $("kanjiCount"),
   modeResearch: $("modeResearch"), modeConvert: $("modeConvert"), modeNote: $("modeNote"),
+  auraBtn: $("auraBtn"),
   desk: $("desk")
 };
 
@@ -6294,7 +6381,10 @@ function renderGradeFilter(){
   }
 }
 function updateModeNote(){
-  if(state.mode === "convert"){
+  if(state.mode === "research" && state.aura){
+    els.modeNote.textContent =
+      "印の字は回復・支援・妨害の言葉に連なる。";
+  }else if(state.mode === "convert"){
     els.modeNote.textContent = "余りの漢字1枚→字片。最後の1枚は残す。";
   }else{
     var owned = KANJI_BY_GRADE[state.grade].filter(function(k){
@@ -6312,12 +6402,49 @@ function updateModeNote(){
    手がかりにする（2026-12-29 ユーザー承認）。作れない語（相手の字を
    持っていない語）では種別をほのめかさない（誤誘導防止） */
 var HINT_TYPES = ["heal", "support", "debuff"];
+var AURA_MARK = {heal:"癒", support:"援", debuff:"妨"};
+/* 「気配」：いまの所持漢字で実際に作れる未発見の回復・支援・妨害語に
+   連なる字と、その種別。該当語は全体の数%しかなく、字の候補を
+   絞らないと狙って発見できないため、印で候補だけを示す。
+   相手の字と順序は明かさないので、考える過程は残る。
+   所持・発見・字数が変わるたびに数え直す（キャッシュキーで判定） */
+var auraCache = {key:"", map:new Map()};
+function auraChars(){
+  if(!state.ready || !window.SkillForge) return new Map();
+  var h = state.len * 1000003 + state.discoveredList.length;
+  for(var i = 0; i < KANJI.length; i++)
+    h = (h * 31 + (state.stock[KANJI[i].ch] || 0)) >>> 0;
+  var key = state.len + "|" + state.discoveredList.length + "|" + h;
+  if(auraCache.key === key) return auraCache.map;
+  var map = new Map();
+  for(var w = 0; w < WORDS.length; w++){
+    var nw = NORMS[w];
+    if(nw.length !== state.len || state.discovered[w]) continue;
+    var counts = {}, craftable = true;
+    for(var q = 0; q < nw.length; q++){
+      var c = nw.charAt(q);
+      counts[c] = (counts[c] || 0) + 1;
+      if((state.stock[c] || 0) < counts[c]){ craftable = false; break; }
+    }
+    if(!craftable) continue;
+    var t = window.SkillForge.typeOf(WORDS[w]);
+    if(HINT_TYPES.indexOf(t) < 0) continue;
+    for(var q2 = 0; q2 < nw.length; q2++){
+      var ch = nw.charAt(q2);
+      if(!map.has(ch)) map.set(ch, new Set());
+      map.get(ch).add(t);
+    }
+  }
+  auraCache = {key:key, map:map};
+  return map;
+}
 function partnerHint(sel){
   var picked = [];
   sel.forEach(function(c, i){ if(c) picked.push(i); });
   var partners = new Set(), types = new Set();
+  var typePartners = {heal:new Set(), support:new Set(), debuff:new Set()};
   if(!picked.length || picked.length >= state.len)
-    return {count:0, types:[]};
+    return {count:0, types:[], typeCounts:{}};
   function craftable(nw){
     var counts = {};
     for(var q = 0; q < nw.length; q++){
@@ -6327,10 +6454,12 @@ function partnerHint(sel){
     }
     return true;
   }
-  function noteType(i){
-    if(types.size >= HINT_TYPES.length || !window.SkillForge) return;
+  function noteType(i, partnerChars){
+    if(!window.SkillForge) return;
     var t = window.SkillForge.typeOf(WORDS[i]);
-    if(HINT_TYPES.indexOf(t) >= 0) types.add(t);
+    if(HINT_TYPES.indexOf(t) < 0) return;
+    types.add(t);
+    (partnerChars || []).forEach(function(c){ typePartners[t].add(c); });
   }
   if(state.len === 2){
     var pos = picked[0], ch = sel[pos];
@@ -6343,7 +6472,7 @@ function partnerHint(sel){
       list.forEach(function(i){
         if(state.discovered[i]) return;
         found = true;
-        if(craftable(NORMS[i])) noteType(i);
+        if(craftable(NORMS[i])) noteType(i, [other]);
       });
       if(found) partners.add(other);
     });
@@ -6356,16 +6485,23 @@ function partnerHint(sel){
       if(nw.length !== state.len) return;
       for(var p = 0; p < picked.length; p++)
         if(nw.charAt(picked[p]) !== sel[picked[p]]) return;
+      var rest = [];
       for(var q = 0; q < nw.length; q++){
         if(sel[q]) continue;
         var other = nw.charAt(q);
+        rest.push(other);
         if(state.stock[other] > 0) partners.add(other);
       }
-      if(craftable(nw)) noteType(i);
+      if(craftable(nw)) noteType(i, rest);
     });
   }
+  var typeCounts = {};
+  HINT_TYPES.forEach(function(t){
+    if(typePartners[t].size) typeCounts[t] = typePartners[t].size;
+  });
   return {count:partners.size,
-          types:HINT_TYPES.filter(function(t){ return types.has(t); })};
+          types:HINT_TYPES.filter(function(t){ return types.has(t); }),
+          typeCounts:typeCounts};
 }
 function partnerCount(sel){ return partnerHint(sel).count; }
 function renderSlots(glowSide){
@@ -6411,8 +6547,9 @@ function renderSlots(glowSide){
         : "所持漢字の中に、相手になる字はまだない。冒険で漢字を集めよう。";
       if(hint.types.length && window.SkillForge){
         partnerText += hint.types.map(function(t){
-          return window.SkillForge.TYPE_LABEL[t]; }).join("・") +
-          "系の言葉の気配もある。";
+          return window.SkillForge.TYPE_LABEL[t] + "系の相手が" +
+            hint.typeCounts[t] + "字";
+        }).join("、") + "いる。";
       }
     }
     els.detail.innerHTML = picked.map(function(c){
@@ -6470,6 +6607,17 @@ function renderAction(){
 }
 /* 漢字タイルは学年フィルタの分だけ描く。「全て」の2136字でも、
    選択や所持数の変化では関係するタイルだけを更新する */
+function tileAria(k){
+  var label = k.ch + " " + fullRead(k) + " 所持" + state.stock[k.ch];
+  if(state.aura && state.mode === "research"){
+    var types = auraChars().get(k.ch);
+    if(types && types.size)
+      label += " " + HINT_TYPES.filter(function(t){ return types.has(t); })
+        .map(function(t){ return window.SkillForge.TYPE_LABEL[t]; })
+        .join("・") + "系の言葉に連なる気配";
+  }
+  return label;
+}
 function tileInner(k){
   var ch = k.ch, positions = [];
   curSel().forEach(function(c, i){ if(c === ch) positions.push(i + 1); });
@@ -6477,7 +6625,16 @@ function tileInner(k){
   if(state.mode === "convert" && state.stock[ch] >= 2){
     conv = '<span class="conv-badge">字片+' + CONV[k.rar] + '</span>';
   }
-  return conv +
+  var aura = "";
+  if(state.aura && state.mode === "research"){
+    var types = auraChars().get(ch);
+    if(types && types.size)
+      aura = '<span class="aura-marks" aria-hidden="true">' +
+        HINT_TYPES.filter(function(t){ return types.has(t); }).map(function(t){
+          return '<span class="aura-mark ' + t + '">' + AURA_MARK[t] + '</span>';
+        }).join("") + '</span>';
+  }
+  return conv + aura +
     '<span class="rar" style="background:' + RAR_COLOR[k.rar] + '"></span>' +
     '<span class="kj">' + ch + '</span>' +
     tileReadHtml(k) +
@@ -6496,7 +6653,7 @@ function updateTile(ch){
   if(!el || !k) return;
   el.className = tileClass(k);
   el.innerHTML = tileInner(k);
-  el.setAttribute("aria-label", ch + " " + fullRead(k) + " 所持" + state.stock[ch]);
+  el.setAttribute("aria-label", tileAria(k));
 }
 var tileEls = new Map(), gridGrade = -1, gridMode = "", gridKey = "",
     prevSel = [], dirtyTiles = new Set();
@@ -6569,21 +6726,24 @@ function renderGrid(force){
     return;
   }
   var key = [state.grade, state.mode, state.query, state.sort,
-             state.ownedOnly ? 1 : 0].join("|");
+             state.ownedOnly ? 1 : 0,
+             state.aura && state.mode === "research" ? "a" + state.len : ""]
+             .join("|");
   /* 所持数が変わると並び・絞り込みが変わるので、その時は組み直す。
      ただし変換モードでは並びを固定する：連打中にタイルが移動すると
      指の下に来た別の漢字を変換してしまう（取り消し不可）。
      変換は最後の1枚を残すので「所持のみ」の顔ぶれも変わらない。
      並び直しはモード・ソート・検索を変えた時に行う（2026-12-29監査） */
   var stockDirty = dirtyTiles.size > 0 && state.mode !== "convert" &&
-    (state.ownedOnly || state.sort === "owned" || state.sort === "stock");
+    (state.ownedOnly || state.sort === "owned" || state.sort === "stock" ||
+     state.aura);
   if(force || gridKey !== key || stockDirty){
     var scrollTop = els.gridWrap ? els.gridWrap.scrollTop : 0;
     var list = kanjiList();
     var ownedShown = list.filter(function(k){ return state.stock[k.ch] > 0; }).length;
     els.grid.innerHTML = list.length ? list.map(function(k){
       return '<button class="' + tileClass(k) + '" data-ch="' + k.ch +
-        '" aria-label="' + k.ch + " " + esc(fullRead(k)) + " 所持" + state.stock[k.ch] + '">' +
+        '" aria-label="' + esc(tileAria(k)) + '">' +
         tileInner(k) + '</button>';
     }).join("")
       : '<div class="grid-loading"><p>見つからない。検索のことばや「所持のみ」を変えてみよう。</p></div>';
@@ -6594,7 +6754,7 @@ function renderGrid(force){
     });
     gridGrade = state.grade; gridMode = state.mode; gridKey = key;
     prevSel = curSel().slice(); dirtyTiles.clear();
-    if(stockDirty && els.gridWrap) els.gridWrap.scrollTop = scrollTop;
+    if(els.gridWrap) els.gridWrap.scrollTop = scrollTop;
     return;
   }
   var sel = curSel(), changed = new Set(dirtyTiles);
@@ -6614,6 +6774,11 @@ function renderGrid(force){
   updateKanjiCount(tileEls.size, ownedNow);
 }
 function renderAll(glowSide){
+  if(els.auraBtn){
+    els.auraBtn.classList.toggle("on", state.aura);
+    els.auraBtn.setAttribute("aria-pressed", state.aura ? "true" : "false");
+    els.auraBtn.disabled = state.mode !== "research";
+  }
   renderHeader(); renderTabs(); renderGradeFilter(); updateModeNote();
   renderSlots(glowSide); renderGrid(false);
   saveResearch(); /* 消費・発見・変換・報酬のたびに進行を保存する */
@@ -6701,7 +6866,26 @@ function partnersOf(ch, pos){
   });
   return found;
 }
+/* 失敗時も種別の近さだけは伝える：選んだ字の中に、所持漢字で作れる
+   回復・支援・妨害語へ連なる字が混じっていれば、その種別を添える。
+   どの字か・相手は言わない（払った分だけ手がかりは増える） */
 function failHint(sel){
+  var hint = failHintBase(sel);
+  if(window.SkillForge){
+    var map = auraChars(), types = new Set();
+    sel.forEach(function(c){
+      var ts = map.get(c);
+      if(ts) ts.forEach(function(t){ types.add(t); });
+    });
+    if(types.size)
+      hint.text += "選んだ字の中に、" +
+        HINT_TYPES.filter(function(t){ return types.has(t); })
+          .map(function(t){ return window.SkillForge.TYPE_LABEL[t]; })
+          .join("・") + "系の言葉に連なる字が混じっている。";
+  }
+  return hint;
+}
+function failHintBase(sel){
   var a = sel[0], b = sel[1];
   if(sel.length > 2){
     var key = sel.join("");
@@ -7279,6 +7463,14 @@ document.addEventListener("keydown", function(e){
   }
 });
 renderSortBtn();
+els.auraBtn.addEventListener("click", function(){
+  if(state.busy || state.mode !== "research") return;
+  state.aura = !state.aura;
+  setMessage(state.aura
+    ? "気配を付けた。印の字は、回復・支援・妨害の言葉に連なる。"
+    : "気配を消した。", true);
+  renderAll();
+});
 els.ownedOnlyBtn.addEventListener("click", function(){
   state.ownedOnly = !state.ownedOnly;
   this.classList.toggle("on", state.ownedOnly);
@@ -8806,7 +8998,7 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-32";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.29-33";
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -11867,6 +12059,190 @@ reset();
     window.GameSave.reset();
     window.location.reload(); /* 最初の状態で開き直す */
   });
+
+  /* ===== セーブの引き継ぎ（書き出し／読み込み） =====
+     機種変更・ブラウザ変更で進行を移せるよう、保存内容を
+     チェックサム付きの文字列にする。読み込みは検証してから
+     内容の要約を見せて確認を挟み、不正データは弾く。
+     音量設定も一緒に運ぶ（無くても読み込める） */
+  var AUDIO_KEY = "zi-ling-audio-v1";
+  var ioArea = $("setIoArea"), ioMsg = $("setIoMsg");
+  function ioSay(text, err){
+    ioMsg.textContent = text;
+    ioMsg.classList.toggle("err", !!err);
+  }
+  function checksum(str){
+    var h = 5381;
+    for (var i = 0; i < str.length; i++)
+      h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
+  function b64encode(str){
+    var bytes = new TextEncoder().encode(str), bin = "";
+    for (var i = 0; i < bytes.length; i += 0x8000)
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function b64decode(b64){
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function makeExportText(){
+    var audio = null;
+    try { audio = JSON.parse(window.localStorage.getItem(AUDIO_KEY) || "null"); }
+    catch (e) { audio = null; }
+    var payload = JSON.stringify({
+      app: "mojidama", format: 1, exportedAt: Date.now(),
+      data: window.GameSave.exportData(), audio: audio
+    });
+    var body = b64encode(payload);
+    return "MOJIDAMA1." + body + "." + checksum(body);
+  }
+  function parseImportText(text){
+    text = String(text || "").trim().replace(/\s+/g, "");
+    if (!text) return {error: "文字列が空だ。引き継ぎ文字列を貼り付けてから読み込もう。"};
+    if (text.length > 2000000)
+      return {error: "文字列が長すぎる。字霊の引き継ぎ文字列ではないようだ。"};
+    var payload = null;
+    var m = text.match(/^MOJIDAMA1\.([A-Za-z0-9+/=]+)\.([0-9a-f]{8})$/);
+    if (m){
+      if (checksum(m[1]) !== m[2])
+        return {error: "文字列が途中で切れているか、書き換わっている。もう一度コピーし直そう。"};
+      try { payload = JSON.parse(b64decode(m[1])); }
+      catch (e) { return {error: "文字列を読み取れなかった。コピーの範囲を確認しよう。"}; }
+    } else {
+      try { payload = JSON.parse(text); }
+      catch (e) {
+        return {error: "字霊の引き継ぎ文字列として読み取れなかった。先頭から末尾までコピーできているか確認しよう。"};
+      }
+      if (payload && payload.version === 1 && !payload.app)
+        payload = {app: "mojidama", format: 1, data: payload};
+    }
+    if (!payload || payload.app !== "mojidama" || payload.format !== 1 ||
+        !payload.data || payload.data.version !== 1)
+      return {error: "字霊の引き継ぎデータではないようだ。今の進行はそのまま残っている。"};
+    var sections = ["title","story","adventurer","research",
+                    "adventure","spirits","playstats"], has = false;
+    for (var i = 0; i < sections.length; i++){
+      var v = payload.data[sections[i]];
+      if (v === undefined) continue;
+      if (!v || typeof v !== "object" || Array.isArray(v))
+        return {error: "データの中身が壊れている。今の進行はそのまま残っている。"};
+      has = true;
+    }
+    if (!has)
+      return {error: "進行データが入っていない。今の進行はそのまま残っている。"};
+    return {payload: payload};
+  }
+  function importSummary(payload){
+    var d = payload.data, parts = [];
+    parts.push("書き出し日時：" +
+      fmtDate(payload.exportedAt || d.savedAt));
+    var adv = d.adventurer;
+    if (adv && isFinite(adv.lv)) parts.push("冒険者レベル：Lv." + adv.lv);
+    var res = d.research;
+    if (res && Array.isArray(res.discovered))
+      parts.push("発見した熟語：" + res.discovered.length + "語");
+    var advn = d.adventure;
+    if (advn && advn.cleared && typeof advn.cleared === "object")
+      parts.push("クリアしたステージ：" + Object.keys(advn.cleared).length);
+    var sp = d.spirits;
+    if (sp && Array.isArray(sp.owned))
+      parts.push("所持している字霊：" + sp.owned.length + "体");
+    return parts.join("／");
+  }
+  $("setExportBtn").addEventListener("click", function(){
+    var text = makeExportText();
+    ioArea.value = text;
+    ioArea.focus(); ioArea.select();
+    function done(ok){
+      ioSay(ok
+        ? "引き継ぎ文字列をコピーした。メモなどに貼って残しておこう。"
+        : "引き継ぎ文字列を表示した。長押しで全て選択してコピーしよう。");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(
+        function(){ done(true); }, function(){ done(false); });
+    else done(false);
+    renderSettings();
+  });
+  $("setExportFileBtn").addEventListener("click", function(){
+    var text = makeExportText();
+    ioArea.value = text;
+    try {
+      var blob = new Blob([text], {type: "text/plain"});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      var d = new Date();
+      function pad(n){ return (n < 10 ? "0" : "") + n; }
+      a.href = url;
+      a.download = "mojidama-save-" + d.getFullYear() + pad(d.getMonth() + 1) +
+        pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".txt";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      ioSay("引き継ぎファイルを保存した。文字列も上に表示している。");
+    } catch (e) {
+      ioSay("ファイル保存ができなかった。上の文字列をコピーして残そう。", true);
+    }
+    renderSettings();
+  });
+  var pendingImport = null;
+  var importScrim = $("setImportScrim");
+  function closeImport(){ importScrim.classList.remove("open"); pendingImport = null; }
+  function askImport(text){
+    var r = parseImportText(text);
+    if (r.error){ ioSay(r.error, true); return; }
+    pendingImport = r.payload;
+    $("setImportSummary").textContent = importSummary(r.payload);
+    ioSay("");
+    importScrim.classList.add("open");
+    $("setImportCancel").focus();
+  }
+  $("setImportBtn").addEventListener("click", function(){ askImport(ioArea.value); });
+  $("setImportFileBtn").addEventListener("click", function(){
+    $("setImportFile").click();
+  });
+  $("setImportFile").addEventListener("change", function(){
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (!f) return;
+    if (f.size > 2000000){
+      ioSay("ファイルが大きすぎる。字霊の引き継ぎファイルではないようだ。", true);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(){
+      ioArea.value = String(reader.result || "");
+      askImport(ioArea.value);
+    };
+    reader.onerror = function(){
+      ioSay("ファイルを読めなかった。今の進行はそのまま残っている。", true);
+    };
+    reader.readAsText(f);
+  });
+  $("setImportCancel").addEventListener("click", closeImport);
+  importScrim.addEventListener("click", function(ev){
+    if (ev.target === importScrim) closeImport();
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape" && importScrim.classList.contains("open")) closeImport();
+  });
+  $("setImportOk").addEventListener("click", function(){
+    if (!pendingImport) return;
+    var payload = pendingImport;
+    if (!window.GameSave.importData(payload.data)){
+      closeImport();
+      ioSay("データの中身が壊れている。今の進行はそのまま残っている。", true);
+      return;
+    }
+    if (payload.audio && typeof payload.audio === "object" &&
+        !Array.isArray(payload.audio)){
+      try { window.localStorage.setItem(AUDIO_KEY, JSON.stringify(payload.audio)); }
+      catch (e) {}
+    }
+    window.location.reload(); /* 読み込んだ進行で開き直す */
+  });
 })();
 /* ===== codex / inventory（図鑑・所持品） =====
    図鑑：発見した熟語だけを二字・三字・四字タブと検索で引く。
@@ -11958,9 +12334,16 @@ reset();
       return a.read.localeCompare(b.read, "ja") ||
              a.word.localeCompare(b.word, "ja");
     });
+    var typeCounts = {heal:0, support:0, debuff:0};
+    if (window.SkillForge) all.forEach(function(e){
+      var t = window.SkillForge.typeOf(e.word);
+      if (t in typeCounts) typeCounts[t]++;
+    });
     meta.textContent = (q
       ? LEN_LABEL[cxLen] + "熟語で「" + cxQuery.trim() + "」に合うもの " + rows.length + "語"
       : LEN_LABEL[cxLen] + "熟語を発見 " + inTab.length + "語（読みの順）") +
+      "・回復" + typeCounts.heal + "／支援" + typeCounts.support +
+      "／妨害" + typeCounts.debuff + "語" +
       "・字片 " + bridge().material();
     if (!rows.length){
       list.innerHTML = '<div class="lb-empty">' + (q
@@ -12892,7 +13275,7 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.29-32";
+  var VERSION = "2026.12.29-33";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
