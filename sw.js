@@ -11,16 +11,16 @@
    階層（ルート）に置き、登録パスを "sw.js" に変えるだけでよい。 */
 "use strict";
 
-var VERSION = "2026.12.30-6";
+var VERSION = "2026.12.30-7";
 var CACHE = "mojidama-" + VERSION;
 /* 素材キャッシュは版数をまたいで残す（2026-12-29）。
    版数更新のたびに全消しすると、初見の章の敵画像などが再取得待ちで
    空白に見える。assets は stale-while-revalidate で裏で差し替わる */
 var ASSET_CACHE = "mojidama-assets-v1";
-/* 素材キャッシュの上限（件数）。現行素材は約390件なので、旧版の
+/* 素材キャッシュの上限（件数）。現行素材は約580件（第22章まで＋研究データ）なので、旧版の
    ハッシュ付き素材が溜まっても古い順に整理して膨らみ続けないようにする
    （2026-12-29監査）。整理は有効化時と、保存のたびではなく時々行う */
-var MAX_ASSET_ENTRIES = 450;
+var MAX_ASSET_ENTRIES = 650;
 var putsSincePrune = 0;
 function pruneAssetCache(cache) {
   return cache.keys().then(function (keys) {
