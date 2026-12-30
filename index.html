@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.30-7">
+<meta name="app-version" content="2026.12.30-8">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2564,7 +2564,17 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   box-shadow:inset 0 0 0 1px rgba(247,239,224,.35);
 }
 #scr-codex .lb-controls,#scr-inventory .lb-controls{flex:none;padding:2px 14px 10px}
-#scr-codex .lb-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#scr-codex .lb-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+/* 種別の道しるべ（2026-12-30 第5段） */
+#scr-codex .gd-sec{margin:0 0 18px}
+#scr-codex .gd-sec h2{font-family:var(--serif);font-size:17px;font-weight:900;color:var(--ivory,#f2ead6);margin:0 0 4px}
+#scr-codex .gd-sec .gd-sub{font-size:11.5px;color:#cbbd97;margin:0 0 8px}
+#scr-codex .gd-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(248,241,222,.06);border:1px solid rgba(203,189,151,.35);border-radius:10px;padding:8px 12px;margin:0 0 6px;color:inherit;cursor:pointer}
+#scr-codex .gd-row .gd-ch{font-family:var(--serif);font-size:26px;font-weight:900;line-height:1}
+#scr-codex .gd-row .gd-cnt{font-size:13px;font-weight:700}
+#scr-codex .gd-row .gd-state{font-size:11px;color:#cbbd97}
+#scr-codex .gd-row.none{opacity:.45;cursor:default}
+#scr-codex .gd-row:active{transform:translateY(1px)}
 #scr-codex .lb-tab{
   min-height:46px;padding:5px 4px;border-radius:12px;
   background:rgba(30,32,28,.72);color:#e8ddc2;
@@ -3470,6 +3480,7 @@ body{position:fixed;inset:0;width:100%}
 #scr-battle .skillcard .typemark.heal{background:#2e7d5b}
 #scr-battle .skillcard .typemark.support{background:#8a6a1e}
 #scr-battle .skillcard .typemark.debuff{background:#5e4a8a}
+#scr-battle .skillcard .typemark.range{background:#8a6d3b}
 #scr-battle .skillcard:disabled .typemark{filter:grayscale(.9);opacity:.55}
 /* 4) 戦闘カードの縦線・連鎖バッジ（2026-12-29 ユーザースクショ）
    筆枠画像に焼き込まれていた中央右の縦線は、線なし版素材
@@ -3709,6 +3720,7 @@ body{position:fixed;inset:0;width:100%}
 #scr-research .tile .aura-mark.heal{background:#2e7d5b}
 #scr-research .tile .aura-mark.support{background:#8a6a1e}
 #scr-research .tile .aura-mark.debuff{background:#5e4a8a}
+#scr-research .tile.guide{box-shadow:0 0 0 2px #e8c87a,0 0 12px rgba(232,200,122,.85);z-index:2}
 #scr-research .tile.sel .stock{background:rgba(41,45,48,.94);
   border-color:rgba(181,167,140,.55)}
 #scr-research .tile .rar{top:3px}
@@ -4282,6 +4294,7 @@ body{position:fixed;inset:0;width:100%}
       <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="4"><b>四字</b><small id="cxCnt4">0語</small></button>
       <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="5"><b>合体</b><small id="cxCnt5">0語</small></button>
       <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="dict" aria-label="逆引き事典（四字熟語を意味から探す）"><b>逆引き</b><small>事典・四字</small></button>
+      <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="guide" aria-label="種別の道しるべ（決め手の字から種別を狙う）"><b>種別</b><small>道しるべ</small></button>
     </div>
     <div class="lb-search" id="cxSearchWrap">
       <input type="search" id="cxSearch" placeholder="熟語・読み・意味で検索" aria-label="発見した熟語を検索" autocomplete="off" enterkeyhint="search">
@@ -5773,6 +5786,33 @@ window.SkillForge = (function(){
   var ATTACK = "炎火雷斬撃破砕爆裂刃剣槍弓矢弾衝突貫刺射打拳蹴爪牙角猛烈激震崩壊滅殺討伐圧砲疾迅戦闘武血";
   var PHYS = "斬撃破砕刃剣槍弓矢弾衝突貫刺射打拳蹴爪牙角砲疾迅";
   var AOE = "拡散波嵐響";
+  /* 妨害の状態異常は決め手の字で分化する（2026-12-30 第5段・設計書
+     design-type-coverage §4案1）。判定は表の順（先に当たった字が状態を決める）。
+     弱は最後に置く：弱＋他の決め手字の語は、もう一方の状態を優先する */
+  var STATE_TABLE = [
+    ["眠睡", "sleep", "睡眠"], ["凍", "freeze", "凍結"],
+    ["封", "seal", "スキル封じ"], ["縛", "bind", "行動封じ"],
+    ["呪", "curse", "呪い"], ["腐", "corrosion", "腐食"],
+    ["痺麻", "paralysis", "麻痺"], ["幻惑乱", "confusion", "混乱"],
+    ["鈍", "slow", "速度低下"], ["衰", "alldown", "全能力低下"],
+    ["弱", "weak", "攻撃低下"], ["毒", "poison", "毒"]
+  ];
+  var STATE_LABEL = {};
+  STATE_TABLE.forEach(function(row){ STATE_LABEL[row[1]] = row[2]; });
+  function stateOf(name){
+    name = String(name || "");
+    for (var i = 0; i < STATE_TABLE.length; i++)
+      if (has(name, STATE_TABLE[i][0])) return STATE_TABLE[i][1];
+    return "weak";
+  }
+  /* 道しるべ（図鑑の種別タブ）に出す「本物の決め手字」。
+     回復は生・回を出さない（学生・一年生のような誤判定語への誘導を避ける。
+     設計書 §1-4）。支援・妨害は typeOf の決め手字をそのまま出す */
+  var GUIDE_DECISIVE = {
+    heal: "薬安医養治復救癒穏寧",
+    support: "強防速守助護福祝勇奮壁堅恵援励盾祈硬",
+    debuff: "弱乱封腐凍幻惑眠鈍衰縛麻呪睡痺"
+  };
   /* 属性は優先順に判定する（海風→風、樹海→木、山風→風） */
   var ELEM = [
     ["炎","炎火熱焼燃爆熾焔"],
@@ -5875,6 +5915,21 @@ window.SkillForge = (function(){
     var elem = hand && hand.elem ? hand.elem : elemOf(name);
     var aoe = hand ? !!hand.aoe
       : len >= 2 && (type === "attack" || type === "element") && has(name, AOE);
+    /* 範囲は字数のルールで付ける（2026-12-30 第5段・設計書 §3-3）。
+       回復：二字＝味方1体／三字＝味方全体（効果は約6割。戦闘側で all を見る）。
+       妨害：二字＝敵1体／三字＝敵全体（allFoes。効果は約6割）。
+       支援：二字＝味方1体に濃く（割合×1.6）／三字以上＝味方全体（現行どおり）。
+       四字は現行どおり（手調整の全・単を壊さない）。攻撃は現行AOE字のまま。
+       damp は全体スキルの減衰率で、相性で緩和される（EvoForge.applyAffinity） */
+    var all = !!(hand && hand.all);
+    var allFoes = false, single = false;
+    if (!hand){
+      if (type === "heal" && len === 3) all = true;
+      if (type === "debuff" && len === 3) allFoes = true;
+      if (type === "support" && len === 2) single = true;
+    }
+    var damp = aoe || all || allFoes ? 0.6 : 1;
+    var state = type === "debuff" ? stateOf(name) : null;
     /* 威力の丸めは整数まで。5刻みに丸めると文字強化1段階（威力+6%）が
        全体技・妨害技で実効果ゼロになる段階が出るため（2026-12-29監査） */
     var dmgP = power;
@@ -5887,6 +5942,8 @@ window.SkillForge = (function(){
        切らない40% */
     var pct = Math.min(40,
       Math.round((10 + (power - 80) / 8) * 10) / 10);
+    /* 単体支援は濃く：割合×1.6（上限は相性込みの上限45に合わせる） */
+    if (single) pct = Math.min(45, Math.round(pct * 1.6 * 10) / 10);
     return {
       name:name, len:len, grade:grade || null,
       c: len <= 1 ? 1 : costOf(baseP),   /* 単漢字は文字力1。強化でコストは上がらない */
@@ -5895,7 +5952,11 @@ window.SkillForge = (function(){
         : (hand && hand.phys) || has(name, PHYS) ? "phys" : "magic",
       type:type, typeLabel:TYPE_LABEL[type], e:elem,
       burn: elem === "炎" && (type === "attack" || type === "element") ? 1 : 0,
-      aoe:aoe, all:!!(hand && hand.all), pct:pct
+      aoe:aoe, all:all, allFoes:allFoes, single:single,
+      range: type === "support" ? (single ? "single" : "all")
+        : (aoe || all || allFoes) ? "all" : "single",
+      damp:damp, state:state,
+      stateLabel: state ? STATE_LABEL[state] : null, pct:pct
     };
   }
   function label(d){
@@ -5904,13 +5965,17 @@ window.SkillForge = (function(){
     if (d.type === "heal")
       return "回復・威力" + d.p + (d.all ? "・味方全体" : "・味方1体") + enh;
     if (d.type === "support")
-      return "支援・威力" + d.p + "・味方全体 攻・術+" + d.pct + "%" + enh;
+      return "支援・威力" + d.p + (d.single ? "・味方1体" : "・味方全体") +
+        " 攻・術+" + d.pct + "%" + enh;
     if (d.type === "debuff")
-      return "妨害・威力" + d.p + "・敵の攻-" + d.pct + "%" + enh;
+      return "妨害・威力" + d.p + (d.allFoes ? "・敵全体" : "・敵1体") +
+        "・" + (d.stateLabel || "攻撃低下") + enh;
     return d.typeLabel + "・威力" + d.dmgP + "・" + d.e + "属性" +
       (d.aoe ? "・敵全体" : "") + (d.burn ? "・燃焼" : "") + enh;
   }
-  return {def:def, label:label, typeOf:typeOf, TYPE_LABEL:TYPE_LABEL};
+  return {def:def, label:label, typeOf:typeOf, TYPE_LABEL:TYPE_LABEL,
+          stateOf:stateOf, STATE_LABEL:STATE_LABEL,
+          GUIDE_DECISIVE:GUIDE_DECISIVE};
 })();
 
 /* ===== 進化分岐・スキル相性（EvoForge）／遊び方カウンタ（PlayStats） =====
@@ -5969,6 +6034,33 @@ window.EvoForge = (function(){
   }
   var LINEAGE_ELEMS = {"獣":["炎","風"], "竜":["雷","地"], "岩":["地","金"],
                        "鳥":["風","光"], "草木":["木","水"], "霊":["闇","氷"]};
+  /* 装備可否（2026-12-30 第5段・設計書 design-affinity-equip §2）。
+     軸は系統ではなく「自分で選んだ進化の役割」。不可は回復と妨害だけに
+     発生する（打ち手系＋妨害役割は回復不可、回復役割は妨害不可）。
+     攻撃・属性攻撃・支援は全役割で装備できる。基本形態と特殊形態は免除し、
+     奥義枠・合体奥義はこの判定の対象外（呼び出し側で通常枠だけに適用する）。
+     範囲（単体／全体）と状態の種類には可否を下ろさない */
+  var FORBIDDEN = {attack:"heal", magic:"heal", speed:"heal", ult:"heal",
+                   counter:"heal", debuff:"heal", heal:"debuff"};
+  function canEquip(sp, type){
+    if (!sp || !type) return true;
+    if (sp.stage === "基本" || sp.stage === "特殊形態") return true;
+    return FORBIDDEN[roleOf(sp)] !== type;
+  }
+  function forbiddenType(sp){
+    if (!sp || sp.stage === "基本" || sp.stage === "特殊形態") return null;
+    return FORBIDDEN[roleOf(sp)] || null;
+  }
+  /* 妨害の得意状態（系統で寄せる。設計書 §3-2）。debuff役割の字霊が
+     得意状態を使うと持続+1ラウンド */
+  var FAVORED_STATES = {
+    "霊":["sleep", "curse", "seal"], "鳥":["confusion"],
+    "岩":["bind", "slow", "freeze"], "草木":["poison", "corrosion"],
+    "獣":["weak", "alldown"], "竜":["paralysis"]
+  };
+  function favoredStates(sp){
+    return (sp && FAVORED_STATES[sp.lineage]) || [];
+  }
   var ROLE_TYPES = {attack:["attack"], magic:["element"], heal:["heal"],
     support:["support"], debuff:["debuff"], chain:["attack","element"],
     speed:["attack"], ult:["attack","element"], counter:["attack"],
@@ -6002,6 +6094,15 @@ window.EvoForge = (function(){
     out.dmgP = Math.round(def.dmgP * mul);
     out.pct = Math.min(45, Math.round(def.pct * mul * 10) / 10);
     out.affinity = level;
+    /* 全体スキルの減衰緩和（設計書 §3-1）：全体技の減衰（×0.6）は
+       相性○で×0.65、◎で×0.75まで緩む。◎でも単体（×1.0）には届かない。
+       ダメージは dmgP へ倍率差分を掛け、回復・妨害の全体効果は
+       effectMul として戦闘側が読む。文字力コストは変えない */
+    if (def.damp && def.damp < 1){
+      var factor = level === 2 ? 0.75 : 0.65;
+      out.dmgP = Math.round(out.dmgP * factor / def.damp);
+      out.effectMul = factor;
+    }
     return out;
   }
   /* 進化条件の「遊び方」。分岐ごとに種類を変える（重さの格付けはしない）。
@@ -6052,7 +6153,9 @@ window.EvoForge = (function(){
   }
   return {roleOf:roleOf, adjustStats:adjustStats, affinityOf:affinityOf,
           affinityLabel:affinityLabel, applyAffinity:applyAffinity,
-          conditionOf:conditionOf};
+          conditionOf:conditionOf, canEquip:canEquip,
+          forbiddenType:forbiddenType, favoredStates:favoredStates,
+          ROLE_LABEL:ROLE_LABEL};
 })();
 
 /* 遊び方カウンタ：字霊（姿）ごとに戦闘での行動を数え、進化条件に使う。
@@ -6690,6 +6793,82 @@ window.ResearchBridge = {
                 len:ge.word.length, skill:sk, enhance:sk.enhance || 0, gattai:true});
     });
     return out;
+  },
+  /* 種別の道しるべ（2026-12-30 第5段）：種別ごとに「本物の決め手字」と、
+     その字を含む「未発見で今の所持漢字で作れる」語の数を返す。
+     語そのものは出さない（どの語を作るかの悩みは残す）。
+     所持・発見が変わるまでキャッシュする（ホーム目標からも呼ばれる） */
+  guideData: function(){
+    if (!state.ready || !window.SkillForge) return null;
+    var sig = state.discoveredList.length * 1000003;
+    for (var ci = 0; ci < KANJI.length; ci++)
+      sig = (sig * 31 + (state.stock[KANJI[ci].ch] || 0)) >>> 0;
+    if (window.__guideCache && window.__guideCache.sig === sig)
+      return window.__guideCache.data;
+    var decisive = window.SkillForge.GUIDE_DECISIVE;
+    var out = {};
+    ["heal", "support", "debuff"].forEach(function(t){
+      out[t] = {chars:{}, discovered:0};
+      decisive[t].split("").forEach(function(ch){ out[t].chars[ch] = 0; });
+    });
+    state.discoveredList.forEach(function(i){
+      var t = window.SkillForge.typeOf(WORDS[i]);
+      if (out[t]) out[t].discovered++;
+    });
+    for (var w = 0; w < WORDS.length; w++){
+      if (state.discovered[w]) continue;
+      var nw = NORMS[w];
+      if (nw.length < 2 || nw.length > 3) continue;
+      var t2 = window.SkillForge.typeOf(WORDS[w]);
+      if (!out[t2]) continue;
+      var counts = {}, ok = true;
+      for (var q = 0; q < nw.length; q++){
+        var c = nw.charAt(q);
+        counts[c] = (counts[c] || 0) + 1;
+        if ((state.stock[c] || 0) < counts[c]){ ok = false; break; }
+      }
+      if (!ok) continue;
+      for (var ch2 in counts)
+        if (ch2 in out[t2].chars) out[t2].chars[ch2]++;
+    }
+    window.__guideCache = {sig:sig, data:out};
+    return out;
+  },
+  /* 道しるべから研究へ：決め手字を選んだ状態で研究画面の準備をする。
+     字は、実際に作れる語の中での位置（先頭とは限らない）に置く */
+  focusChar: function(ch){
+    if (!state.ready || !ch) return false;
+    function findSpot(len){
+      for (var w = 0; w < WORDS.length; w++){
+        if (state.discovered[w]) continue;
+        var nw = NORMS[w];
+        if (nw.length !== len) continue;
+        var pos = nw.indexOf(ch);
+        if (pos < 0) continue;
+        var counts = {}, ok = true;
+        for (var q = 0; q < nw.length; q++){
+          var c = nw.charAt(q);
+          counts[c] = (counts[c] || 0) + 1;
+          if ((state.stock[c] || 0) < counts[c]){ ok = false; break; }
+        }
+        if (ok) return pos;
+      }
+      return -1;
+    }
+    var len = 2, pos = findSpot(2);
+    if (pos < 0){ len = 3; pos = findSpot(3); }
+    if (pos < 0){ len = 2; pos = 0; }
+    state.mode = "research";
+    state.query = "";
+    state.grade = 0; /* 学年フィルタを外してその字が見えるようにする */
+    state.len = len;
+    var sel = state.selByLen[len].map(function(){ return null; });
+    sel[pos] = ch;
+    state.selByLen[len] = sel;
+    window.__guideChar = ch;
+    gridKey = ""; /* タイルを作り直して強調を反映する */
+    renderAll();
+    return true;
   },
   /* 合体奥義の成分検出用：その語を研究で発見済みか（表記違いも同一視） */
   isDiscovered: function(word){
@@ -7344,6 +7523,7 @@ function tileInner(k){
 }
 function tileClass(k){
   var cls = "tile";
+  if(window.__guideChar && k.ch === window.__guideChar) cls += " guide";
   if(curSel().indexOf(k.ch) >= 0) cls += " sel";
   if(state.stock[k.ch] <= 0) cls += " no-stock";
   if(state.mode === "convert" && state.stock[k.ch] >= 2) cls += " conv-ok";
@@ -7514,6 +7694,7 @@ function renderAll(glowSide){
 
 function onTile(ch){
   if(state.busy || !state.ready) return;
+  if(window.__guideChar){ window.__guideChar = null; gridKey = ""; }
   if(state.mode === "convert"){ convert(ch); return; }
   var sel = curSel();
   if(state.stock[ch] <= 0){
@@ -8507,7 +8688,77 @@ function buffMul(u){
   return u.buffUntil >= round ? 1 + (u.buffPct || 0) / 100 : 1;
 }
 function debuffMul(e){
-  return e.debuffUntil >= round ? 1 - (e.debuffPct || 0) / 100 : 1;
+  var pct = e.debuffUntil >= round ? (e.debuffPct || 0) : 0;
+  /* 状態異常の攻撃低下（弱・衰）も同じ土俵で見る。重ねがけは強い方だけ */
+  statusList(e).forEach(function(st){
+    if ((st.kind === "weak" || st.kind === "alldown") &&
+        st.until >= round && (st.pct || 0) > pct) pct = st.pct;
+  });
+  return 1 - pct / 100;
+}
+/* ===== 妨害の状態異常（2026-12-30 第5段・決め手字で分化） =====
+   状態は敵ごとに {kind, pct, dot, until} の配列で持つ。同種は強い方を
+   残して持続を更新し、別種は共存する。標準の持続は3ラウンド
+   （until = round+2、既存の攻低下と同じ数え方）。
+   効果：睡眠・凍結・行動封じ・麻痺＝行動を止める（麻痺は1回おき）、
+   スキル封じ＝特殊行動（全体小技・吸収・封じ・溜め）を通常攻撃にする、
+   混乱＝対象がランダムになる、呪い・毒＝ラウンド開始時に継続ダメージ、
+   腐食・全低下＝防御・抵抗が下がる、速度低下＝行動順が遅くなる、
+   攻撃低下・全低下＝攻撃が下がる（debuffMul）。
+   表示は数値を出さず、状態が分かる短い記号だけ（記号化原則） */
+var STATE_MARK = {sleep:"眠", freeze:"凍", seal:"封", bind:"縛",
+  curse:"呪", corrosion:"腐", paralysis:"痺", confusion:"乱",
+  slow:"速▼", alldown:"全▼", weak:"攻▼", poison:"毒"};
+function statusList(e){
+  if (!e.statuses) e.statuses = [];
+  return e.statuses;
+}
+function statusActive(e, kind){
+  return statusList(e).some(function(st){
+    return st.kind === kind && st.until >= round;
+  });
+}
+function statusPct(e, kinds){
+  var pct = 0;
+  statusList(e).forEach(function(st){
+    if (kinds.indexOf(st.kind) >= 0 && st.until >= round &&
+        (st.pct || 0) > pct) pct = st.pct;
+  });
+  return pct;
+}
+/* 腐食・全低下で下がった防御・抵抗の実効値 */
+function effDef(e, base){
+  var pct = statusPct(e, ["corrosion", "alldown"]);
+  return pct ? Math.max(1, Math.round(base * (1 - pct / 100))) : base;
+}
+/* 状態を付ける。得意状態（系統）×debuff役割なら持続+1（設計書 §3-2。
+   成功率は「基本必中」の原則と衝突するので入れない） */
+function addStatus(e, kind, opts, unit){
+  opts = opts || {};
+  var rounds = 3;
+  if (unit && window.EvoForge &&
+      window.EvoForge.roleOf(unit) === "debuff" &&
+      window.EvoForge.favoredStates(unit).indexOf(kind) >= 0) rounds += 1;
+  var until = round + rounds - 1;
+  var list = statusList(e), found = null;
+  list.forEach(function(st){ if (st.kind === kind) found = st; });
+  if (found){
+    found.pct = Math.max(found.pct || 0, opts.pct || 0);
+    found.dot = Math.max(found.dot || 0, opts.dot || 0);
+    found.until = Math.max(found.until, until);
+  } else {
+    list.push({kind:kind, pct:opts.pct || 0, dot:opts.dot || 0, until:until});
+  }
+  if (e.alive && e.hp > 0)
+    setFxStatus(e, STATE_MARK[kind] || "妨", kind === "poison" || kind === "curse"
+      ? "burn_ivory" : "guard_ivory");
+}
+/* この敵が状態で次の行動を止められるか（予告表示と enemyAct で共用） */
+function statusBlocks(e){
+  if (statusActive(e, "sleep") || statusActive(e, "freeze") ||
+      statusActive(e, "bind")) return true;
+  if (statusActive(e, "paralysis") && e.actCount % 2 === 0) return true;
+  return false;
 }
 var BASE = [
   {key:"base_bird_1", lineage:"鳥", stage:"基本", type:"", name:"はねだま",  hp:140, atk:50, mag:45, dfn:35, res:50, spd:85, elem:"風",
@@ -8834,8 +9085,17 @@ function decideIntent(e){
   else if (e.big && (e.main ? e.actCount % 3 === 0 : e.actCount % 3 === 1))
     kind = "big";
   else kind = "attack";
+  /* スキル封じ：特殊行動（全体小技・吸収・封じ・溜め）は通常攻撃になる */
+  if (statusActive(e, "seal") &&
+      ["aoe", "drain", "seal", "charge"].indexOf(kind) >= 0) kind = "attack";
   var t = kind === "aoe" || kind === "charge" || kind === "charge2"
     ? null : pickTarget(e);
+  /* 混乱：予告の対象がランダムになる（性格の狙いは効かない） */
+  if (t && statusActive(e, "confusion")){
+    var aliveAllies = party.filter(function(u){ return u.alive; });
+    if (aliveAllies.length)
+      t = aliveAllies[Math.floor(Math.random() * aliveAllies.length)];
+  }
   e.intent = {kind:kind, big:(kind === "big" || kind === "charged"),
               target:t ? t.name : null};
 }
@@ -8921,9 +9181,25 @@ function nextRound(){
       log('<img class="fxicon" src="assets/inline/4e81978ad2.png" alt="">' + e.name + "は燃焼で" + d + "ダメージ");
       checkEnemy(e);
     }
+    /* 呪い・毒の継続ダメージ（ラウンド開始時） */
+    if (e.alive) statusList(e).forEach(function(st){
+      if ((st.kind === "curse" || st.kind === "poison") &&
+          st.until >= round && st.dot > 0 && e.alive){
+        e.hp -= st.dot;
+        setFxDmg(e, st.dot, "burntick", 0.45);
+        log(e.name + "は" + (st.kind === "curse" ? "呪い" : "毒") +
+            "で" + st.dot + "ダメージ");
+        checkEnemy(e);
+      }
+    });
   });
   queue = party.filter(function(u){return u.alive;}).map(function(u){return {u:u,spd:u.spd};})
-    .concat(enemies.filter(function(e){return e.alive;}).map(function(e){return {e:e,spd:e.spd};}))
+    .concat(enemies.filter(function(e){return e.alive;}).map(function(e){
+      /* 速度低下の状態は行動順を遅らせる */
+      var slow = statusPct(e, ["slow"]);
+      return {e:e, spd: slow ? Math.max(1, Math.round(e.spd * (1 - slow / 100)))
+                             : e.spd};
+    }))
     .sort(function(a,b){return b.spd-a.spd;});
   log("― ラウンド" + round + " ―");
   advance();
@@ -8964,6 +9240,18 @@ function hurtAlly(u, d, guarded, big){
   if (u.hp <= 0){ u.hp = 0; u.alive = false; log("<b>" + u.name + "は倒れた</b>"); }
 }
 function enemyAct(e){
+  /* 状態異常で行動が止まる（睡眠・凍結・行動封じ・麻痺）。
+     行動封じは1回止めたら解ける。溜めもここで止まる */
+  if (e.alive && statusBlocks(e)){
+    var blockedBy = statusActive(e, "bind") ? "縛られて"
+      : statusActive(e, "sleep") ? "眠っていて"
+      : statusActive(e, "freeze") ? "凍っていて" : "痺れて";
+    if (statusActive(e, "bind"))
+      e.statuses = statusList(e).filter(function(st){
+        return st.kind !== "bind"; });
+    log(e.name + "は" + blockedBy + "動けない");
+    e.actCount++; decideIntent(e); return;
+  }
   if (e.skipNext){
     /* ブレイクは次の敵行動を1回潰す。溜めもここで止まる */
     e.skipNext = false; e.chargeStage = 0;
@@ -9026,6 +9314,8 @@ function enemyAct(e){
 }
 function postureHit(e, amt, unit){
   if (!e.alive || e.brokenUntil >= round) return;
+  /* 凍結中の敵は体勢が崩れやすい（凍結と睡眠の差別化） */
+  if (statusActive(e, "freeze")) amt = Math.round(amt * 1.5);
   e.posture -= amt;
   if (e.posture <= 0){
     var wasCharging = e.chargeStage > 0 ||
@@ -9258,7 +9548,25 @@ function setFxAlly(u, text, cls, delay, icon){
   fx = fx || {}; fx.allyFloats = fx.allyFloats || [];
   fx.allyFloats.push({name:u.name, text:text, cls:cls||"", delay:delay||0, icon:icon||""});
 }
-function act(unit, cmd, skillName, combo){
+/* 妨害スキルの状態を敵へ付ける。scale は全体妨害の効果率（約6割、
+   相性で緩和）。呪い・毒は継続ダメージ量を持たせる */
+function applyDebuffState(e, s, unit, scale){
+  var kind = s.state || "weak";
+  var opts = {pct: Math.round(s.pct * (scale || 1) * 10) / 10};
+  if (kind === "curse" || kind === "poison")
+    opts.dot = Math.max(1, Math.round(
+      (unit ? unit.mag * buffMul(unit) : 50) * s.p / 100 * 0.25 * (scale || 1)));
+  addStatus(e, kind, opts, unit);
+}
+/* 睡眠はダメージを受けると解ける（凍結との差別化） */
+function wakeCheck(e, d){
+  if (d > 0 && statusActive(e, "sleep")){
+    e.statuses = statusList(e).filter(function(st){
+      return st.kind !== "sleep"; });
+    log(e.name + "は目を覚ました");
+  }
+}
+function act(unit, cmd, skillName, combo, allyTarget){
   if (over || busy || unit !== activeUnit) return;
   fx = null;
   var t = target();
@@ -9293,7 +9601,7 @@ function act(unit, cmd, skillName, combo){
       var usummary;
       if (udef && udef.type === "heal"){
         var uh = Math.round(unit.mag * buffMul(unit) * upower / 100 *
-          (udef.all ? 0.6 : 1));
+          (udef.all ? (udef.effectMul || 0.6) : 1));
         var utargets = ultHeal(uh, udef.all);
         usummary = (udef.all ? "味方全体" : utargets[0].name) + "を" + uh + "回復";
       } else if (udef && udef.type === "support"){
@@ -9304,8 +9612,23 @@ function act(unit, cmd, skillName, combo){
       } else if (udef && udef.type === "debuff"){
         var upct2 = Math.min(45, udef.pct + 5);
         var ud2 = ultDamage(ustat, Math.round(upower / 2), udef, t, uphys);
-        ultDebuff(t, upct2);
-        usummary = t.name + "に" + ud2 + "ダメージ・攻▼";
+        if (udef.state && udef.state !== "weak"){
+          if (udef.allFoes){
+            enemies.filter(function(e){ return e.alive; }).forEach(function(e){
+              if (e.hp > 0) applyDebuffState(e, udef, unit,
+                udef.effectMul || 0.6);
+            });
+            usummary = t.name + "に" + ud2 + "ダメージ・敵全体に" +
+              (udef.stateLabel || "妨害");
+          } else {
+            if (t.hp > 0) applyDebuffState(t, udef, unit, 1);
+            usummary = t.name + "に" + ud2 + "ダメージ・" +
+              (udef.stateLabel || "攻▼");
+          }
+        } else {
+          ultDebuff(t, upct2);
+          usummary = t.name + "に" + ud2 + "ダメージ・攻▼";
+        }
       } else {
         var ud3 = ultDamage(ustat, upower, udef, t, uphys);
         usummary = t.name + "に" + ud3 + "ダメージ";
@@ -9365,7 +9688,10 @@ function act(unit, cmd, skillName, combo){
         ? party.filter(function(u){return u.alive;})
         : [party.filter(function(u){return u.alive;})
              .sort(function(a,b){return a.hp/a.maxhp - b.hp/b.maxhp;})[0]];
-      var h = Math.round(unit.mag * buffMul(unit) * s.p / 100 * (s.all ? 0.6 : 1));
+      /* 全体回復の効果率は約6割。相性が合う字霊が使うと緩む
+         （○65%／◎75%。EvoForge.applyAffinity の effectMul） */
+      var h = Math.round(unit.mag * buffMul(unit) * s.p / 100 *
+        (s.all ? (s.effectMul || 0.6) : 1));
       targets.forEach(function(ally){
         var healed = Math.min(ally.maxhp, ally.hp + h) - ally.hp;
         ally.hp = Math.min(ally.maxhp, ally.hp + h);
@@ -9374,25 +9700,56 @@ function act(unit, cmd, skillName, combo){
       log(unit.name + "の" + skillName + " → " +
           (s.all ? "味方全体" : targets[0].name) + "を" + h + "回復");
     } else if (s.type === "support"){
-      /* 支援：味方全体の攻・術を3ラウンド上げる。連鎖は進む */
+      /* 支援：攻・術を3ラウンド上げる。連鎖は進む。
+         字数ルールで二字＝味方1体に濃く（割合×1.6は SkillForge 側）、
+         三字以上＝味方全体。単体は使うときに味方1体を選ぶ */
       if(window.GameAudio) window.GameAudio.se("research_ok", {gain:.7});
       chainUpdate(unit, skillName);
-      party.filter(function(u){return u.alive;}).forEach(function(u){
+      var supTargets = s.single
+        ? [allyTarget && allyTarget.alive ? allyTarget : unit]
+        : party.filter(function(u){return u.alive;});
+      supTargets.forEach(function(u){
         u.buffPct = u.buffUntil >= round ? Math.max(u.buffPct || 0, s.pct) : s.pct;
         u.buffUntil = round + 2;
         setFxAlly(u, "攻・術▲", "heal", 0);
       });
-      log(unit.name + "の" + skillName + " → 味方全体の攻・術▲（3ラウンド）");
+      log(unit.name + "の" + skillName + " → " +
+        (s.single ? supTargets[0].name : "味方全体") +
+        "の攻・術▲（3ラウンド）");
+    } else if (s.type === "debuff" && s.allFoes){
+      /* 全体妨害（三字）：全ての敵に小ダメージ＋状態異常（効果は約6割、
+         相性で緩む）。連鎖の追加分は主対象にだけ乗る（全体攻撃と同じ） */
+      if(window.GameAudio) window.GameAudio.se("attack");
+      var cbF = chainUpdate(unit, skillName);
+      enemies.filter(function(e){return e.alive;}).forEach(function(e){
+        var mF = (e.brokenUntil >= round ? 1.6 : 1) *
+          (s.e === e.weak ? 1.3 : 1) * cbF.mul;
+        var dF = dmg((s.k === "phys" ? unit.atk : unit.mag) * buffMul(unit),
+          s.dmgP, effDef(e, s.k === "phys" ? e.dfn : e.res), mF) +
+          (e === t ? cbF.flat : 0);
+        e.hp -= dF;
+        if (s.state === "sleep") wakeCheck(e, dF);
+        log(unit.name + "の" + skillName + " → " + e.name + "に" + dF);
+        setFxDmg(e, dF, "");
+        if (e.hp > 0) applyDebuffState(e, s, unit, s.effectMul || 0.6);
+        postureHit(e, 3 + (s.e === e.weak ? 4 : 0) +
+          (e === t ? cbF.posture : 0), unit);
+        checkEnemy(e);
+      });
     } else if (s.k === "aoe"){
       if(window.GameAudio) window.GameAudio.se("attack");
       var cbA = chainUpdate(unit, skillName);
       enemies.filter(function(e){return e.alive;}).forEach(function(e){
         var m = (e.brokenUntil >= round ? 1.6 : 1) * (s.e === e.weak ? 1.3 : 1) * cbA.mul;
-        var dd = dmg(unit.mag * buffMul(unit), s.dmgP, e.res, m) + (e === t ? cbA.flat : 0); e.hp -= dd;
+        var dd = dmg(unit.mag * buffMul(unit), s.dmgP, effDef(e, e.res), m) + (e === t ? cbA.flat : 0); e.hp -= dd;
+        if (s.state === "sleep") wakeCheck(e, dd);
         log(unit.name + "の" + skillName + " → " + e.name + "に" + dd +
             (cbA.count >= 2 && e === t ? "（" + cbA.count + "連鎖 +" + cbA.flat + "）" : ""));
         setFxDmg(e, dd, cbA.count >= 3 && e === t ? "big" : "");
         if (s.burn){ if (e.burn <= 0 && e.hp > 0) setFxStatus(e, "燃焼", "burn_ivory"); e.burn = 2; }
+        /* 全体になる妨害字（波・嵐など）も状態は全員に付ける（効果は約6割） */
+        if (s.type === "debuff" && e.hp > 0)
+          applyDebuffState(e, s, unit, s.effectMul || 0.6);
         postureHit(e, 3 + (s.e === e.weak ? 4 : 0) + (e === t ? cbA.posture : 0), unit);
         checkEnemy(e);
       });
@@ -9401,20 +9758,19 @@ function act(unit, cmd, skillName, combo){
       if(window.GameAudio) window.GameAudio.se("attack");
       var cb = chainUpdate(unit, skillName);
       var stat = (s.k === "phys" ? unit.atk : unit.mag) * buffMul(unit);
-      var def  = s.k === "phys" ? t.dfn : t.res;
+      var def  = effDef(t, s.k === "phys" ? t.dfn : t.res);
       var mm = (t.brokenUntil >= round ? 1.6 : 1) * (s.e === t.weak ? 1.3 : 1) * cb.mul;
       var d2 = dmg(stat, s.dmgP, def, mm) + cb.flat; t.hp -= d2;
+      if (s.type === "debuff" && s.state === "sleep") wakeCheck(t, d2);
       log(unit.name + "の" + skillName + " → " + t.name + "に" + d2 +
           (cb.count >= 2 ? "（" + cb.count + "連鎖 +" + cb.flat + "）" : ""));
       setFxDmg(t, d2, cb.count >= 3 ? "big" : "");
       var post = 4 + (s.e === t.weak ? 4 : 0) + cb.posture;
       if (s.type === "debuff" && t.hp > 0){
-        t.debuffPct = t.debuffUntil >= round
-          ? Math.max(t.debuffPct || 0, s.pct) : s.pct;
-        t.debuffUntil = round + 2;
-        setFxStatus(t, "攻▼", "guard_ivory");
+        /* 状態は決め手の字で決まる（弱＝攻撃低下が従来の姿） */
+        applyDebuffState(t, s, unit, 1);
         post += 2;
-        log(t.name + "の攻▼（3ラウンド）");
+        log(t.name + "に" + (s.stateLabel || "攻撃低下") + "（3ラウンド）");
       }
       if (s.e === "風" && t.burn > 0){
         var r = 1; /* 延焼倍率は現行（1倍）固定 */
@@ -9449,6 +9805,8 @@ function teleParts(e){
   var t = teleObj(e);
   if (!e.alive) return {action:"撃破", target:"", danger:"", cls:"", icon:"attack_disabled"};
   if (e.skipNext)
+    return {action:"行動不能", target:"", danger:"好機", cls:"chance", icon:"attack_disabled"};
+  if (typeof statusBlocks === "function" && statusBlocks(e))
     return {action:"行動不能", target:"", danger:"好機", cls:"chance", icon:"attack_disabled"};
   return {action:t.action || "攻撃", target:t.targetName || "",
           danger:t.danger, cls:t.high ? "high" : "", icon:"attack_ivory",
@@ -9560,6 +9918,12 @@ function enemyStatus(e, size){
       : "") +
     (e.alive && e.debuffUntil >= round
       ? '<span class="statchip debuff">攻▼</span>' : "") +
+    (e.alive ? statusList(e).filter(function(st){
+        return st.until >= round;
+      }).map(function(st){
+        return '<span class="statchip debuff">' +
+          (STATE_MARK_CHIP[st.kind] || "妨") + "</span>";
+      }).join("") : "") +
     (broken ? '<span class="statchip break">ブレイク</span>' : "") +
     "</div>" +
     egauge("hp", e, mini) +
@@ -9572,6 +9936,7 @@ function enemyStatus(e, size){
       esc(dangerText) + "</span>" : "") +
     "</div></div>";
 }
+var STATE_MARK_CHIP = (typeof STATE_MARK !== "undefined") ? STATE_MARK : {};
 /* 敵の足元の落ち影（2026-12-29 ユーザー指摘：接地感がない）。
    旧影は敵カラム最下部に固定で、イラストの足元（透過余白ぶん上）から
    離れ、明るい水面背景ではほぼ見えなかった。敵画像36体＋プリセット4点の
@@ -10036,13 +10401,17 @@ function render(){
         : s.type === "support" ? "連鎖" : "連鎖 +" + flat;
       /* 回復・支援・妨害は一字の印で見分ける（攻撃・属性攻撃は印なし） */
       var typeMark = {heal:"癒", support:"援", debuff:"妨"}[s.type] || "";
+      /* 範囲の表記：全体の時だけ「全」の印を足す（単体は無印） */
+      var rangeMark = s.range === "all" ? "全" : "";
       b.innerHTML =
         (chainBadge ? '<span class="chainbadge">' + chainBadge + "</span>" : "") +
         (s.affinity ? '<span class="affmark aff' + s.affinity +
           '" aria-hidden="true"></span>' : "") +
         '<span class="krow"><span class="kname">' + kname + "</span>" +
         (typeMark ? '<span class="typemark ' + s.type + '" aria-hidden="true">' +
-          typeMark + "</span>" : "") + "</span>" +
+          typeMark + "</span>" : "") +
+        (rangeMark ? '<span class="typemark range" aria-hidden="true">' +
+          rangeMark + "</span>" : "") + "</span>" +
         '<span class="cost"><b>' + s.c + "</b></span>";
       b.disabled = dis || busy;
       b.setAttribute("aria-label", n +
@@ -10051,7 +10420,11 @@ function render(){
         sub + " 文字力" + s.c + "消費" + (dis ? "（文字力不足）" : ""));
       b.onclick = function(){
         allyDetail = null;
-        if (selSkill === n) act(u, "skill", n);
+        if (selSkill === n){
+          /* 単体支援は使うときに味方1体を選ぶ */
+          if (s.type === "support" && s.single){ cmdStage = "ally"; render(); }
+          else act(u, "skill", n);
+        }
         else { selSkill = n; render(); }
       };
       grid.appendChild(b);
@@ -10131,18 +10504,46 @@ function render(){
     return;
   }
   var u = activeUnit;
-  if (cmdStage === "skill") renderSkills(u);
+  if (cmdStage === "ally" && selSkill){
+    /* 単体支援の対象選択：生きている味方を並べ、タップで発動する */
+    var ahead = cmdHead("誰に使う？", null, "skillhead");
+    ahead.appendChild(mpPlate(u));
+    var agrid = document.createElement("div");
+    agrid.className = "cmdgrid";
+    agrid.dataset.renderKey = "allypick";
+    party.filter(function(a){ return a.alive; }).forEach(function(a){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "rootbtn";
+      b.dataset.renderKey = "ally:" + a.name;
+      b.innerHTML = '<span class="rtitle">' + esc(a.name) + "</span>" +
+        '<span class="chainbadge">' + Math.max(0, a.hp) + "/" + a.maxhp + "</span>";
+      b.setAttribute("aria-label", a.name + "に" + selSkill + "を使う");
+      b.disabled = busy;
+      b.onclick = function(){
+        allyDetail = null;
+        act(u, "skill", selSkill, null, a);
+      };
+      agrid.appendChild(b);
+    });
+    czNext.appendChild(agrid);
+  }
+  else if (cmdStage === "skill") renderSkills(u);
   else if (cmdStage === "ult") renderUlt(u);
   else renderRoot(u);
 
-  if (selSkill){
+  if (selSkill && cmdStage !== "ally"){
     /* 詳細バーは出さず、小さな「発動」ボタンだけ（もう一度技をタップでも発動） */
     var goBtn = document.createElement("button");
     goBtn.className = "go"; goBtn.id = "goBtn"; goBtn.type = "button";
     goBtn.dataset.renderKey = "go";
     goBtn.setAttribute("aria-label", selSkill + "を発動");
     goBtn.innerHTML = '<img src="assets/inline/fcee588953.png" alt="">発動';
-    goBtn.onclick = function(){ act(u, "skill", selSkill); };
+    goBtn.onclick = function(){
+      var sd = skillDef(selSkill, u);
+      if (sd.type === "support" && sd.single){ cmdStage = "ally"; render(); }
+      else act(u, "skill", selSkill);
+    };
     dtNext.appendChild(goBtn);
   } else showAllyDetail();
   flushCmd();
@@ -10688,6 +11089,22 @@ reset();
     var title = window.GameSave.section("title");
     if(!(title && title.tutorialDone) && !cleared["1-1"])
       return "ステージ1-1をクリアしよう";
+    /* 道しるべ導線（補助）：第2章解放後、まだ1語も発見していない種別が
+       あり、今の所持漢字で作れるなら、図鑑の道しるべを促す */
+    if(window.ChapterFeatures && window.ChapterFeatures.chapterUnlocked(2) &&
+       window.ResearchBridge && window.ResearchBridge.guideData){
+      var gd2 = window.ResearchBridge.guideData();
+      if(gd2){
+        var miss = [["heal", "回復"], ["support", "支援"], ["debuff", "妨害"]]
+          .filter(function(p){
+            if(gd2[p[0]].discovered > 0) return false;
+            return Object.keys(gd2[p[0]].chars).some(function(ch){
+              return gd2[p[0]].chars[ch] > 0; });
+          });
+        if(miss.length)
+          return "図鑑の道しるべで" + miss[0][1] + "の言葉を探そう";
+      }
+    }
     for(var i = 0; i < STAGES.length; i++){
       var st = STAGES[i];
       if(cleared[st.id]) continue;
@@ -11763,6 +12180,41 @@ reset();
     if (!word) return null;
     return equipHolderMap()[equipNorm(word)] || null;
   }
+  /* 役割による装備可否（2026-12-30 第5段）：その字霊がその語（種別）を
+     通常枠に装備できないなら、装備できない種別を返す。装備可なら null。
+     基本形態・特殊形態は免除、奥義枠は対象外（呼び出し側で通常枠だけ見る） */
+  function roleForbiddenWord(sp, word){
+    if (!sp || !word || !window.EvoForge || !window.SkillForge) return null;
+    var t = window.SkillForge.typeOf(word);
+    return window.EvoForge.canEquip(sp, t) ? null : t;
+  }
+  /* 装備中の技が役割の不可に触れていたら外す（既存セーブの移行と
+     進化時の自動解除を兼ねる）。発見記録・文字強化は残り、外れた語は
+     すぐ別の字霊へ付け替えられる。黙って消さず通知する */
+  function stripForbiddenEquipment(quiet){
+    if (!growth) return [];
+    var removed = [];
+    equipOrder().forEach(function(sp){
+      var g = grState(sp);
+      g.skills.forEach(function(w, i){
+        if (w && roleForbiddenWord(sp, w)){
+          removed.push({word:w, fromName:sp.name,
+            type:window.SkillForge.TYPE_LABEL[roleForbiddenWord(sp, w)]});
+          g.skills[i] = null;
+        }
+      });
+    });
+    if (removed.length && !quiet){
+      showEquipNotice("役割では装備できない技を外した。" +
+        removed.slice(0, 3).map(function(r){
+          return "「" + r.word + "」（" + r.type + "）は" + r.fromName +
+            "から外した";
+        }).join("。") +
+        (removed.length > 3 ? "。ほか" + (removed.length - 3) + "件" : "") +
+        "。装備できる字霊に付け替えよう");
+    }
+    return removed;
+  }
   var equipNoticeTimer = null;
   function showEquipNotice(text){
     var toast = document.getElementById("soonToast");
@@ -11809,6 +12261,8 @@ reset();
         (removed.length > 3 ? "。ほか" + (removed.length - 3) + "件" : "") +
         "。同じ語は1体だけ装備できる");
     }
+    /* 役割の不可に触れる装備もあわせて整理する（既存セーブ移行） */
+    stripForbiddenEquipment(quiet);
     return removed;
   }
   /* 語を字霊の枠へ装備する。他の字霊（または同じ字霊の別の枠）が
@@ -11817,6 +12271,8 @@ reset();
   function moveEquip(key, word, slot){
     var sp = byKey[key];
     if (!isCurrent(sp) || !word) return null;
+    /* 役割の不可（奥義枠は対象外） */
+    if (slot !== "ult" && roleForbiddenWord(sp, word)) return null;
     var g = grState(sp);
     if (slot === "ult") {
       if (word.length < 3 || word.length > 4) return null;
@@ -12064,7 +12520,7 @@ reset();
             .map(function(x){ return x[0]; })
             .filter(function(w){
               var h = taken[equipNorm(w)];
-              return !h || h.key === k;
+              return (!h || h.key === k) && !roleForbiddenWord(s, w);
             });
           skills.forEach(function(w){
             taken[equipNorm(w)] = {key: k, name: s.name, slot: 0, word: w};
@@ -12128,6 +12584,8 @@ reset();
           slotUnlockLv: SLOT_UNLOCK_LV.slice(),
           affinity: aff.affinity || 0, power: aff.dmgP, cost: aff.c,
           label: window.SkillForge.label(aff), chain: notes,
+          forbidden: !!(window.EvoForge &&
+            !window.EvoForge.canEquip(sp, def.type)),
           equipped: !!holder && holder.key === sp.key,
           holderKey: holder ? holder.key : null,
           holderName: holder ? holder.name : null,
@@ -12848,6 +13306,21 @@ reset();
       '<p class="gr-evo-note">' + esc(branch.roleLabel) + 'の役割。' +
         esc(branch.affinityLabel) + '。ステータスの合計は他の分岐と同格で、' +
         '配分と得意な技が違う。進化に字片' + branch.shardCost + 'を使う。</p>' +
+      (function(){
+        /* 装備可否の事前表示：✕になる種別と、進化で外れる装備 */
+        var ft = window.EvoForge ? window.EvoForge.forbiddenType(next) : null;
+        if (!ft) return "";
+        var offs = g.skills.filter(function(w){
+          return w && roleForbiddenWord(next, w);
+        });
+        return '<p class="gr-evo-note">この進化先では' +
+          esc(window.SkillForge.TYPE_LABEL[ft]) + 'は装備できない（✕ ' +
+          esc(window.SkillForge.TYPE_LABEL[ft]) + '）。' +
+          (offs.length
+            ? '装備中の「' + offs.map(esc).join("」「") +
+              '」は進化で外れる（発見記録は残る）。'
+            : '') + '</p>';
+      })() +
       '<p class="gr-evo-note">レベル・経験値・装備スキルはそのまま引き継ぐ。' +
         (s.party ? '編成の枠も「' + esc(next.name) + '」に置き換わる。' : '') +
         '進化前の姿は字霊一覧の記録にだけ残り、' +
@@ -12883,6 +13356,13 @@ reset();
     }
     var g = grState(s);
     growth[newKey] = {lv: g.lv, exp: g.exp, skills: g.skills.slice(), ult: g.ult};
+    /* 進化先の役割で装備できない技は外す（発見記録・文字強化は残る。
+       外れた語は別の字霊へすぐ付け替えられる） */
+    var evoOffs = [];
+    growth[newKey].skills = growth[newKey].skills.map(function(w){
+      if (w && roleForbiddenWord(next, w)){ evoOffs.push(w); return null; }
+      return w;
+    });
     next.owned = true;
     /* 進化前の姿は記録として owned のまま残るが、編成に入っていたら
        同じ枠を進化後の姿に置き換える（育成・戦闘にも出さない） */
@@ -12907,6 +13387,9 @@ reset();
     renderList();
     renderGrowth({evolved: true, evolvedFrom: s.key});
     grToast(s.name + "が「" + next.name + "」に進化した");
+    if (evoOffs.length)
+      showEquipNotice("「" + evoOffs.join("」「") + "」は" + next.name +
+        "の役割では装備できないため外した。装備できる字霊に付け替えよう");
   }
 
   /* 装備変更シート：スキル枠＝単漢字（所持漢字）／二字熟語（発見）、奥義枠＝三字・四字熟語 */
@@ -13098,16 +13581,20 @@ reset();
         var holder = holders[equipNorm(e.word)] || null;
         var isCurrent = !!holder && holder.key === grTarget &&
           holder.slot === grPickerSlot;
+        /* 役割の不可は ✕ で示して選べなくする（奥義枠は対象外） */
+        var forb = !isUlt && !isCurrent &&
+          roleForbiddenWord(byKey[grTarget], e.word);
         /* 移し元は右端に出さない（縦に崩れる）。タップ後の確認で示す */
         return '<button type="button" class="gr-pick' + (isCurrent ? " is-current" : "") +
             '" data-gr-pick="' + esc(e.word) + '"' +
-            (isCurrent ? " disabled" : "") + '>' +
+            (isCurrent || forb ? " disabled" : "") + '>' +
           '<span class="w">' + esc(e.word) + '</span>' +
           '<span class="body"><span class="rd">' + esc(e.read) + '</span>　' +
             esc(grSkillLabel(e.word)) +
             '<br>' + esc(e.mean) + '</span>' +
-          '<span class="tag' + (isCurrent ? "" : " cost") + '">' +
-            (isCurrent ? "装備中" : "文字力" + grSkillCost(e.word)) + '</span>' +
+          '<span class="tag' + (isCurrent || forb ? "" : " cost") + '">' +
+            (isCurrent ? "装備中" : forb ? "✕ 装備できない"
+              : "文字力" + grSkillCost(e.word)) + '</span>' +
         '</button>';
       }).join("");
     }
@@ -13237,20 +13724,24 @@ reset();
               : holder.key === grTarget
                 ? (holder.slot === "ult" ? "奥義枠" : "枠" + (holder.slot + 1))
                 : holder.name;
+            var forbK = !isCurrent &&
+              roleForbiddenWord(byKey[grTarget], k.ch);
             return '<button type="button" class="gr-ktile' + (isCurrent ? " is-current" : "") +
                 '" data-gr-pick="' + esc(k.ch) + '"' +
-                (isCurrent ? " disabled" : "") +
+                (isCurrent || forbK ? " disabled" : "") +
                 ' aria-label="' + esc(k.ch) +
                 (k.kun ? ' 訓 ' + esc(k.kun) : "") + (k.on ? ' 音 ' + esc(k.on) : "") +
                 ' 所持' + k.stock +
                 (isCurrent ? ' 装備中'
+                  : forbK ? ' この役割では装備できない'
                   : moveFrom ? ' ' + esc(moveFrom) + 'から移して装備する'
                   : ' 装備する') + '">' +
               '<span class="rar" style="background:' + GR_RAR_COLOR[k.rar] + '" aria-hidden="true"></span>' +
               '<span class="stock">×' + k.stock + '</span>' +
               '<span class="kj">' + esc(k.ch) + '</span>' +
               window.KanjiTileRead(k) +
-              (isCurrent ? '<span class="tag">装備中</span>' : "") +
+              (isCurrent ? '<span class="tag">装備中</span>'
+                : forbK ? '<span class="tag">✕</span>' : "") +
             '</button>';
           }).join("") + '</div>'
         : '<p class="gr-empty"><span class="nb">見つからなかった。</span><br>' +
@@ -13782,11 +14273,62 @@ reset();
           return len === 5 ? e.len >= 5 : e.len === len; }).length + "語";
     });
     document.querySelectorAll("#cxTabs .lb-tab").forEach(function(tab){
-      var on = tab.dataset.len === "dict"
-        ? cxLen === "dict" : Number(tab.dataset.len) === cxLen;
+      var on = tab.dataset.len === "dict" ? cxLen === "dict"
+        : tab.dataset.len === "guide" ? cxLen === "guide"
+        : Number(tab.dataset.len) === cxLen;
       tab.classList.toggle("on", on);
       tab.setAttribute("aria-selected", on ? "true" : "false");
     });
+    if (cxLen === "guide"){
+      /* 種別の道しるべ：決め手の字と「今作れる未発見語の数」だけを示し、
+         語は伏せる。字をタップすると研究でその字が選ばれる（第2章で解放） */
+      $("cxSearchWrap").style.display = "none";
+      var goalsG = $("cxGoals");
+      goalsG.hidden = true; goalsG.innerHTML = "";
+      if (!window.ChapterFeatures || !window.ChapterFeatures.chapterUnlocked(2)){
+        meta.textContent = "種別の道しるべ：第2章で解放";
+        list.innerHTML = '<div class="lb-empty">第2章に進むと、種別の道しるべが開く。<br>回復・支援・妨害の言葉を、決め手の字から狙えるようになる。</div>';
+        return;
+      }
+      var gd = bridge().guideData ? bridge().guideData() : null;
+      if (!gd){
+        meta.textContent = "種別の道しるべ";
+        list.innerHTML = '<div class="lb-empty">漢字データを読み込んでいます…</div>';
+        return;
+      }
+      meta.textContent = "種別の道しるべ：決め手の字をタップすると研究で選ばれる";
+      var TYPE_TITLES = {heal:"回復", support:"支援", debuff:"妨害"};
+      list.innerHTML = ["heal", "support", "debuff"].map(function(t){
+        var rows = Object.keys(gd[t].chars).map(function(ch){
+          return {ch:ch, n:gd[t].chars[ch]};
+        }).sort(function(a, b){ return b.n - a.n; });
+        return '<section class="gd-sec"><h2>' + TYPE_TITLES[t] +
+          '（発見 ' + gd[t].discovered + '語）</h2>' +
+          '<p class="gd-sub">この字を含む' + TYPE_TITLES[t] +
+          'の言葉が作れる。言葉そのものは研究で探す。</p>' +
+          rows.map(function(r){
+            var stateNote = t === "debuff" && window.SkillForge
+              ? '<span class="gd-state">' +
+                esc(window.SkillForge.STATE_LABEL[
+                  window.SkillForge.stateOf(r.ch)] || "") + "</span>"
+              : "";
+            return '<button type="button" class="gd-row' +
+              (r.n ? "" : " none") + '"' +
+              (r.n ? ' data-guide-ch="' + esc(r.ch) + '"' : " disabled") +
+              '><span class="gd-ch">' + esc(r.ch) + "</span>" +
+              '<span class="gd-cnt">' + (r.n
+                ? "作れる未発見 " + r.n + "語"
+                : "今は作れない") + "</span>" + stateNote + "</button>";
+          }).join("") + "</section>";
+      }).join("");
+      list.querySelectorAll("[data-guide-ch]").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          if (bridge().focusChar) bridge().focusChar(btn.getAttribute("data-guide-ch"));
+          window.__goScreen("research");
+        });
+      });
+      return;
+    }
     if (cxLen === "dict"){
       /* 逆引き事典（四字）：発見一覧の検索欄と目標語は出さず、
          意味から探す事典を図鑑ページ内に描く */
@@ -13904,7 +14446,8 @@ reset();
   $("cxTabs").addEventListener("click", function(ev){
     var tab = ev.target.closest(".lb-tab");
     if (!tab) return;
-    cxLen = tab.dataset.len === "dict" ? "dict" : Number(tab.dataset.len);
+    cxLen = tab.dataset.len === "dict" ? "dict"
+      : tab.dataset.len === "guide" ? "guide" : Number(tab.dataset.len);
     cxArm = null;
     $("cxScroll").scrollTop = 0;
     renderCodex();
