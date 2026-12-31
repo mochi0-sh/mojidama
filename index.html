@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-20">
+<meta name="app-version" content="2026.12.31-21">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1574,6 +1574,14 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   box-shadow:inset 0 0 0 1.5px rgba(148,132,196,.8),0 4px 14px rgba(0,0,0,.45);
 }
 #scr-adventure .adv-event-card.is-trial .adv-event-badge{background:#4a3f78;color:#efe9ff}
+/* 曜日ダンジョン「部首めぐり」: 背景は曜日ステージの新素材を
+   カード側で差し込む（第21段）。縁は部首の緑で区別する */
+#scr-adventure .adv-event-card.is-weekday{
+  box-shadow:inset 0 0 0 1.5px rgba(140,190,140,.85),0 4px 14px rgba(0,0,0,.4);
+}
+#scr-adventure .adv-event-card.is-weekday .adv-event-badge{background:#3f6b4f;color:#eaf5e4}
+/* 薄墨・濃墨の素材アイコン（第21段。監督制作の新デザイン） */
+.mat-icon{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin-right:3px}
 #scr-adventure .adv-chapter-head{
   position:relative;display:flex;align-items:baseline;gap:10px;
   margin:6px 0 12px;padding:16px 16px 14px;border-radius:16px;overflow:hidden;
@@ -6011,7 +6019,18 @@ window.GameAudio = (function(){
     "ch21-battle":"assets/audio/bgm-ch21-battle.mp3",
     "ch21-boss":"assets/audio/bgm-ch21-boss.mp3",
     "ch22-battle":"assets/audio/bgm-ch22-battle.mp3",
-    "ch22-boss":"assets/audio/bgm-ch22-boss.mp3"
+    "ch22-boss":"assets/audio/bgm-ch22-boss.mp3",
+    /* 曜日ダンジョン（部首めぐり）・試練の間の専用曲
+       （2026-12-31 第21段・設計書 design-bgm-44 第4.5部） */
+    "week-mon":"assets/audio/bgm-week-mon.mp3",
+    "week-tue":"assets/audio/bgm-week-tue.mp3",
+    "week-wed":"assets/audio/bgm-week-wed.mp3",
+    "week-thu":"assets/audio/bgm-week-thu.mp3",
+    "week-fri":"assets/audio/bgm-week-fri.mp3",
+    "week-sat":"assets/audio/bgm-week-sat.mp3",
+    "week-sun":"assets/audio/bgm-week-sun.mp3",
+    "trial":"assets/audio/bgm-trial.mp3",
+    "trial-3":"assets/audio/bgm-trial-3.mp3"
   };
   var SE_FILES = {
     button:"assets/audio/button.mp3",
@@ -6100,10 +6119,15 @@ window.GameAudio = (function(){
   function dropChapterBuffers(keepKey){
     Object.keys(bgmBuffers).forEach(function(k){
       if (/^ch\d\d-(battle|boss)$/.test(k) && k !== keepKey) delete bgmBuffers[k];
+      /* 曜日曲も7曲あるため、章別曲と同じく直近の1曲だけ残す */
+      if (/^week-(mon|tue|wed|thu|fri|sat|sun)$/.test(k) && k !== keepKey)
+        delete bgmBuffers[k];
     });
   }
   function loadBgm(key){
-    if (/^ch\d\d-(battle|boss)$/.test(key)) dropChapterBuffers(key);
+    if (/^ch\d\d-(battle|boss)$/.test(key) ||
+        /^week-(mon|tue|wed|thu|fri|sat|sun)$/.test(key))
+      dropChapterBuffers(key);
     if (bgmBuffers[key]) return Promise.resolve(bgmBuffers[key]);
     if (!bgmLoading[key]) {
       bgmLoading[key] = loadBuffer(BGM_FILES[key]).then(function(buf){
@@ -7357,6 +7381,19 @@ function applyGrant(chars){
   if(got.length && window.StoryKana) window.StoryKana.note(got);
 }
 function pickDropKanji(spec){
+  /* 曜日ダンジョン（第21段）：部首プールの中から落とす。
+     アプリ内の漢字データに存在し、ブロック字でない字だけが対象で、
+     未所持優先（65%）は通常ドロップと揃える */
+  if(spec.pool){
+    var wkPool = Array.from(spec.pool).filter(function(ch){
+      return K[ch] && !BLOCKED_KANJI.has(ch);
+    });
+    if(wkPool.length){
+      var wkFresh = wkPool.filter(function(ch){ return !(state.stock[ch] > 0); });
+      var wkSrc = (wkFresh.length && Math.random() < 0.65) ? wkFresh : wkPool;
+      return wkSrc[Math.floor(Math.random() * wkSrc.length)];
+    }
+  }
   var grades = dropGrades(spec);
   /* ステージごとの「出やすい漢字」（テーマ）は抽選の25%を占める。
      各ステージ周回する理由を作るための差別化で、学年分けは崩さない
@@ -9497,7 +9534,8 @@ window.EnemyWordForge = (function(){
     return skType === slot;
   }
   function forFoe(e){
-    if (!e || !window.ResearchBridge || !window.SkillForge) return null;
+    /* 試練の間の新ボスは対象外（第21段。熟語スキルは持たせない） */
+    if (!e || e.trial || !window.ResearchBridge || !window.SkillForge) return null;
     if (!window.ResearchBridge.ready()) return null;
     var chapter = e.chapter || 1, role = e.role || "";
     var slots = slotsFor(chapter, role);
@@ -9891,6 +9929,7 @@ function startFloor(def, carry){
   var foeDefs = [def].concat(def.partner ? [def.partner] : []);
   enemies = foeDefs.map(function(d){
     return {name:d.name, short:d.short || d.name, elem:d.elem, img:d.img,
+      trial:!!d.trial,
       boss:!!d.boss, main:!!d.main, chapter:d.chapter || def.chapter || 1,
       role:d.role || "",
       hp:d.hp, maxhp:d.hp, atk:d.atk, mag:d.mag || d.atk,
@@ -11963,6 +12002,26 @@ reset();
     });
   });
 
+  /* 試練の間の新ボス3体（2026-12-31 第21段・監督制作の確定素材）：
+     数値・属性・弱点は解放章ボスのものをそのまま複製し、名前と姿
+     だけを差し替える。trial フラグは EnemyWordForge の対象外に
+     するために立てる（試練ボスに熟語スキルは持たせない。
+     第6章ボスの例外1語は「名のなき空白」専用の監督決定のため） */
+  var TRIAL_FOE_ART = {
+    trial1:{from:"6boss", name:"淡墨の大章魚",
+            img:"assets/battle/chara/enemy_trial_1.webp"},
+    trial2:{from:"12boss", name:"紙衣の門将",
+            img:"assets/battle/chara/enemy_trial_2.webp"},
+    trial3:{from:"22boss", name:"白澤",
+            img:"assets/battle/chara/enemy_trial_3.webp"}
+  };
+  Object.keys(TRIAL_FOE_ART).forEach(function(key){
+    var art = TRIAL_FOE_ART[key], src = FOES[art.from], e = {};
+    for(var k in src) e[k] = src[k];
+    e.name = art.name; e.img = art.img; e.trial = true;
+    FOES[key] = e;
+  });
+
   /* ステージ編成（章ごと）：1ステージ3〜5フロア、フロアごとに違う敵で、
      最終フロアに主（主が道中で再登場しない）。背景は正本30枚から
      ステージごとに1枚（bg_章_ステージ.webp）。 */
@@ -12173,20 +12232,20 @@ reset();
   var TRIAL_STAGES = [
     {id:"TRIAL1", name:"試練の間 I", event:true, eventKind:"trial", trial:1,
      trialChapter:6, unlockStage:"6-5",
-     boss:"6boss", floors:["6boss"], stamina:30,
-     bg:"assets/battle/bg/bg_6_5.webp",
+     boss:"trial1", floors:["trial1"], stamina:30,
+     bg:"assets/battle/bg/bg_trial_1.webp",
      trialMul:{hp:1.55, atk:1.35, def:6},
      reward:{exp:150, shards:100, theme:["樹","株","模","誕"]}},
     {id:"TRIAL2", name:"試練の間 II", event:true, eventKind:"trial", trial:2,
      trialChapter:12, unlockStage:"12-6",
-     boss:"12boss", floors:["12boss"], stamina:40,
-     bg:"assets/battle/bg/bg_12_6.webp",
+     boss:"trial2", floors:["trial2"], stamina:40,
+     bg:"assets/battle/bg/bg_trial_2.webp",
      trialMul:{hp:1.65, atk:1.45, def:10},
      reward:{exp:300, shards:200, theme:["璽","覇","顕","軟"]}},
     {id:"TRIAL3", name:"試練の間 III", event:true, eventKind:"trial", trial:3,
      trialChapter:22, unlockStage:"22-7",
-     boss:"22boss", floors:["22boss"], stamina:50,
-     bg:"assets/battle/bg/bg_22_7.webp",
+     boss:"trial3", floors:["trial3"], stamina:50,
+     bg:"assets/battle/bg/bg_trial_3.webp",
      trialMul:{hp:1.75, atk:1.50, def:10},
      reward:{exp:600, shards:400, theme:["丱","丞","丕","牌"]}}
   ];
@@ -12212,6 +12271,118 @@ reset();
     var tally = {usuzumi: 0, nouboku: 0};
     for (var i = 0; i < tier; i++) tally[rollTrialDropOne()]++;
     return tally;
+  }
+
+  /* ===== 曜日ダンジョン「部首めぐり」（2026-12-31 第21段） =====
+     設計の正本は design-devolution-mission-event-2026-12-31.md 第4部。
+     曜日ごとに部首の系列が変わる日替わりダンジョン。各曜日
+     3ステージ×5フロアで、ステージごとに難易度が上がる【監督決定】。
+     スタミナは段階消費 15／20／25（design-stamina の確定値）。
+     敵は対応章の既存敵を再利用し（今回の新素材の敵は試練の間のみ）、
+     背景とBGMは曜日専用の新素材を使う。ドロップとクリア報酬の漢字は
+     その曜日の部首群のプール（章別漢字セットの正本TSVから生成。
+     熟語ゼロ字は現行の線引きどおりドロップ対象から除く）から出る。
+     解放は第三編到達（第12章クリア）後。到達前はイベント一覧に
+     出さない（先を見せない方針）。各ステージは1日1回までで、
+     ステージは当日のうちに順番に開く（設計書の提案どおり） */
+  var WEEKDAY_DEFS = [
+    {key:"mon", day:1, name:"水の部首", chapters:[13], cond:"mpnoregen",
+     bgNames:["雨宿りの池","千丈の滝","大波の止まる岬"],
+     theme:["浩","淵","霞","淳"], pool:"冴凋凌汀汐汝汲沌沓沫洛洩洲浩涌涛涜淀淋淘淳淵渚渠渥湊湘湛溌溜溢漉漕漣潅澗澱濠濡瀕瀦灘舵賎賑贋雫霞魯鮎鮒鮪鮫鮭鯉鯖鯛鯵鰐鰭鰯鰹鰻鱈鱒鱗冰冲冽凛凜汞汪汾沁沐沒沛沮沱沽沾泄泛洌洒洟洵洶洸浙浚浣涅涎涕涵涸淆淙淤淦淪淬淺渙渟渣渫游渺渾湃湍湮湲溂溘溟溪溯溲溷溽滂滄滉滌滓滔滲滷滸滾滿漑漓漱漿潘潛潦潭潸潺澆澎澣澤澪澹濘濛濤濶濾瀁瀉瀏瀑瀚瀛瀝瀟瀰瀾灌灑舩舫舳艀艘艙艟艤艨艪艫貶貽賁賍賚賣賤賻賽贄贅贍贏贓贔贖雹霄霆霍霏霑霓霖霙霰霹霽靂靄靆靈靉鮃鮑鮓鮟鮠鮨鮴鯊鯒鯔鯡鯢鯣鯰鯱鰈鰉鰊鰌鰓鰡鰤鰥鰮鰺鰾鱇鱚鱠鱶鱸"},
+    {key:"tue", day:2, name:"火と日の部首", chapters:[15], cond:"allcharge",
+     bgNames:["暁の物見台","月待ちの湖","日輪の祭壇"],
+     theme:["智","煕","昌","旭"], pool:"旭昂昌昏晃晋晒晦智暢曙曝朋朔灸灼烏烹焔焚煉煤煽熔燈燐燕燦燭夥旱昴昵晏晤晨晰暈暉暹曠朦朧氛氣炒炙炬炮炯炳炸烙烝烟烱烽焉焙焜煌煕煖煢煥煦熄熏熕熙熨熬熾燎燒燔燗燠燧燵燹燻燼爛爨颪颯颱颶飄"},
+    {key:"wed", day:3, name:"木と草の部首", chapters:[14,16], cond:"chainseal",
+     bgNames:["苔の寝床","稲架の砦","千年杉の切り株"],
+     theme:["李","菱","梶","笠"], pool:"李杏杓杖杜杢杭杵杷枇柊柏柑柘柚柴柾栂栖栗栴桂桐桓桔桝桧桶梁梓梢梧梯梱梶棉棲椀椋椴椿楊楓楕楚楠楢楯榊榎榔榛槌槍槙槻樋樗樟樫樵樺樽橘橡橿檀檎櫓櫛櫨欝朮朶杆杙杞杠杣杪枉枋枡枳枷枸柝柞柢柩柮柯栩栲框桎桴桾桿梃梏梔梛條梟梠梭梳梵棊棍棕棗棘棠棣棧棹椈椏椒椪椰椶椹椽楔楝楡楪楫楮榑榕榜榧榮榴榻榾槁槃槇槐槓槧槨槭槿樂樅樒樓樞樣樸橄橇橈橙橢檄檗檜檢檣檬檮檳檸檻櫂櫃櫑櫚櫞櫟櫺櫻欅權欒欖瓜瓢禾禿秤秦稀稔稗稜穆穎穐穣竺竿笈笠笥笹筈筏筑箆箔箕箪箭篇篠篭簾籾粁粕粟粥糊糞糟糠芙芥芦芭芹苑苓苔苧苫茄茅茜茸荊荏荻莞莫莱菅菖菟菩菰菱萄萌萩萱葎葡董葦葱葵葺蒐蒔蒙蒜蒲蒼蓉蓑蓬蓮蔀蔓蔚蔦蔭蕃蕉蕊蕎蕗蕨蕩蕪薙薩薮薯藁藷蘇蘭韮瓠瓣秉秣秧稈稍稟稠稷穉穗穡穢穰笄笊笋笏笙笞笨筅筌筍筐筝筥筬筮筵筺箏箒箚箜箝篁篆篋篌篝篥篦篩篳篶簀簇簑簒簓簔簪簫簷簽籀籃籌籐籟籤籥籬粃粤粱粲粳糀糂糜糢糯糲糴糶艸艾芍芒芟芫芬芻苒苜苞苟苣苴苹苺茉茖茗茘茣茫茯茱茲茴茹荳荵荼莉莎莓莖莚莢莨莪莽菁菎菠菫菲菴萃萍萠萬萵萸萼葩葫葭葷蒂蒄蒟蒡蒭蒻蒿蓆蓊蓍蓐蓖蓙蓚蓴蓼蓿蔔蔕蔗蔘蔟蔬蕁蕈蕭蕷蕾薀薇薈薊薐薑薔薤薨薹薺藉藏藐藜藝藪藹藺蘂蘆蘊蘋蘖蘗蘚蘿豌豎麼麾龝"},
+    {key:"thu", day:4, name:"土と石の部首", chapters:[17], cond:"healhalf",
+     bgNames:["石積みの棚田","白磨きの石切り場","八つ峰の盆地"],
+     theme:["磯","磐","圭","堺"], pool:"厨厩厭圭坐坤坦垢埠埴堰堵堺塘塵壕尭玲珂珊珪琉琢琳琵琶瑚瑛瑞瑳甑畠畢畦砥砦砧硯碇碍碓碗碧碩磐磯穿窄窪窺竃厖厥圷址坎坏坡坩埃埒埓埔堊堙堝堡塋塹墅墟墻壅壑壜壟玳玻珀珈珎珞琥琲琺瑁瑕瑙瑜瑟瑣瑪瑯瑰瑶瑾璞瓊瓏瓔瓩瓮瓷甃甄甌甍甕甸畫當畸疆疇砒硅硼碌碎碣碼碾磊磋磑磔磚礙礦礪礫礬穹穽窈窕窩窿竄竅竈竊"},
+    {key:"fri", day:5, name:"金と刃の部首", chapters:[18], cond:"mphafl",
+     bgNames:["わだちの宿場","的場の大弓台","大鍛冶の炉床"],
+     theme:["弘","釧","輔","錫"], pool:"剃劃弗弘弛弼彊戊戎或戟斧斯矧矩輔輯輿轍轟轡釘釦釧鈎鈷鉦鉾銑銚鋒鋤鋪鋲鋸錆錐錘錨錫鍍鍔鍬鍾鎚鎧鏑鐙鐸鑓閃閏閤刎刪刮刳剄剋剌剔剪剴剽剿劈弖弩弭弯彌彎戈戌戍戛戞截戮戰戲斷矜矮軋軛軫軻軼輊輌輓輛輜輦輳輻輾轆轉轗轢轤鈑鈔鈞鈿鉈鉉鉋鉗鉞鉤銓銛銜銷銹鋏鋩錚錢錺錻鍮鍼鎔鎬鏃鏖鏗鏘鏝鏤鐚鐵鐶鑒鑚鑞鑠鑢鑪鑰鑵鑷鑼鑽鑿閇閘閨閭閹閻閼閾闃闊闌闍闕闖關闡闢闥"},
+    {key:"sat", day:6, name:"生き物の部首", chapters:[19], cond:"allcharge",
+     bgNames:["大足跡の草原","虫籠の温室","風切りの大巣"],
+     theme:["猪","駿","獅","牟"], pool:"牝牟牡牢牽犀狐狗狛狸狼狽猪猷獅豹趨跨蹄蹟馳馴駁駈駕駿騨麟牴牾犇犢狄狆狒狠狡狢狷猊猖猜猥猩猴猾獏獗獨獪獰獸獺羚羝羮羯羶羸羹虔處虧豕豫豸豺豼貂貅貔貘趺趾跂跋跌跏跚跛跟跣跪跫踈踉踐踝踞踰踵蹂蹇蹈蹉蹊蹌蹕蹙蹠蹣蹤蹲蹶躁躄躅躇躊躑躙躡躪馭馮駑駘駝駟駢駭駱駸駻騏騙騾驀驍驕驛驟驢驥驩驪麁麈麒麝"},
+    {key:"sun", day:0, name:"人と心の部首", chapters:[20,21], cond:"healhalf",
+     bgNames:["文の野","百襖の迷い廊","大硯の書院"],
+     theme:["嘉","吾","呆","姜"], pool:"妓妾姐姑姥姦姪娃娩娼婁嬉嬬嬰奸妁妍妣姆姙姜姨娑娜娟婀婉婢婪婬媚媼媽媾嫋嫣嫩嬋嬌嬖嬪嬶嬾孃叩只吃吊吠吻吾呆呑咳哉哨唖啄喋喧喬喰嘉嘗嘘嘩噂噌噛噸噺嚢忽怜怯恕恢恰悉悌悶惇惚惟惣惹愈慧慾憐訊訣註詫誹誼諌諒諜諺謂謬讃讐叭叮叺吝吮吶吼吽呱呵呻咀咄咆咎咏咒咤咨咫咬咸哄哈哢哥哭哮唳唸啖啜啼啾喀喃喇喊喘喙喞喟喨單嗄嗇嗔嗚嗜嗟嗤嗹嗽嗾嘔嘖嘛嘯嘴噪噫噬嚀嚆嚊嚠嚥嚮嚼囂囃囈囑忖忝忰忸忻忿怎怏怙怡怩怫怱恁恃恍恙恚恟恤恪恫恬悃悄悋悍悒悖悚悛悧悴悵悸悽惘惡惱惶惷惻愍愎愕愧愬愴愾慂慇慓慙慚慟慫慳慴慷憊憑憔憚憫憮憺懃懈應懊懣懦懶懺懼懽懾懿訌訛訝訥訶詁詈詛詢詭誄誅誡誣誦誨諂諄諍諚諛諠諡諢諤諫諱諳諷謐謔謗謚謦謨謫謳譁證譌譎譏譚譟譫譬譴讀讎讒讓讚"}
+  ];
+  var WEEKDAY_STAMINA = [15, 20, 25];
+  /* 字片は設計書の値。経験値は設計書に指定が無いため控えめの暫定値 */
+  var WEEKDAY_REWARD = [
+    {exp:60, shards:20, kanji:1},
+    {exp:100, shards:30, kanji:2},
+    {exp:160, shards:50, kanji:3}
+  ];
+  var weekdayUsed = {date:"", done:{}}; /* 当日のクリア済み "mon-1" 等 */
+  function weekdayDef(date){
+    var d = (date || new Date()).getDay();
+    for (var i = 0; i < WEEKDAY_DEFS.length; i++)
+      if (WEEKDAY_DEFS[i].day === d) return WEEKDAY_DEFS[i];
+    return WEEKDAY_DEFS[0];
+  }
+  function weekdayDefByKey(key){
+    for (var i = 0; i < WEEKDAY_DEFS.length; i++)
+      if (WEEKDAY_DEFS[i].key === key) return WEEKDAY_DEFS[i];
+    return null;
+  }
+  function weekdayToday(){ return new Date().toDateString(); }
+  function weekdayDone(key){
+    return weekdayUsed.date === weekdayToday() && !!weekdayUsed.done[key];
+  }
+  function weekdayFloors(def, stageNo){
+    var chs = def.chapters;
+    function k(ci, role){ return chs[ci % chs.length] + role; }
+    if (stageNo === 1)
+      return [k(0,"a"), k(1,"b"), k(0,"c"), k(1,"a"), k(0,"b")];
+    if (stageNo === 2)
+      return [k(0,"b"), k(1,"mid"), k(0,"c"), k(1,"a"), k(0,"strong")];
+    return [k(0,"c"), k(1,"mid"), k(0,"strong"), k(1,"mid"),
+            k(chs.length - 1,"boss")];
+  }
+  function weekdayStageList(date){
+    var def = weekdayDef(date);
+    return [1, 2, 3].map(function(n){
+      var floors = weekdayFloors(def, n), rw = WEEKDAY_REWARD[n - 1];
+      return {
+        id:"WEEK-" + def.key + "-" + n, name:def.bgNames[n - 1],
+        event:true, eventKind:"weekday", weekKey:def.key, weekStage:n,
+        weekName:def.name, weekCond:def.cond, weekPool:def.pool,
+        boss:floors[floors.length - 1], floors:floors,
+        stamina:WEEKDAY_STAMINA[n - 1],
+        bg:"assets/battle/bg/bg_week_" + def.key + "_" + n + ".webp",
+        weekdayKanji:rw.kanji,
+        reward:{exp:rw.exp, shards:rw.shards, theme:def.theme.slice()}
+      };
+    });
+  }
+  /* 解放条件：第三編到達（第12章クリア）。曜日ダンジョンの敵と漢字は
+     第13章以降のプールで組むため、これより前には開かない */
+  function weekdayUnlocked(){ return !!cleared["12-6"]; }
+  function weekdayStageOpen(st){
+    if (!st || st.eventKind !== "weekday") return false;
+    if (weekdayDef().key !== st.weekKey) return false;
+    if (weekdayDone(st.weekKey + "-" + st.weekStage)) return false;
+    if (st.weekStage > 1 &&
+        !weekdayDone(st.weekKey + "-" + (st.weekStage - 1))) return false;
+    return true;
+  }
+  /* クリア報酬の漢字：部首プールから未所持優先で weekdayKanji 個。
+     試練の初回報酬と同じ previewDrop／grantRolled の経路を使う */
+  function grantWeekdayKanji(st){
+    var out = [], seen = {}, guard = 0;
+    var spec = {gradeMax:9, gradeMin:1, theme:st.reward.theme,
+                pool:st.weekPool, count:1};
+    while (out.length < st.weekdayKanji && guard++ < 40){
+      var rolled = window.ResearchBridge.previewDrop(spec);
+      if (!rolled.length) break;
+      if (seen[rolled[0].ch]) continue;
+      seen[rolled[0].ch] = true;
+      out.push(rolled[0]);
+      window.ResearchBridge.grantRolled([rolled[0]]);
+    }
+    return out;
   }
 
   /* スタミナ最大値（2026-12-31 第20段・設計書 design-stamina）：
@@ -12275,6 +12446,15 @@ reset();
                       count: Math.min(EXP_DAILY_LIMIT,
                                       Math.max(0, Math.floor(saved.expEventUsed.count)))};
     }
+    if(saved.weekdayUsed && typeof saved.weekdayUsed === "object" &&
+       typeof saved.weekdayUsed.date === "string" &&
+       saved.weekdayUsed.done && typeof saved.weekdayUsed.done === "object"){
+      var wdDone = {};
+      Object.keys(saved.weekdayUsed.done).forEach(function(k){
+        if(saved.weekdayUsed.done[k]) wdDone[k] = true;
+      });
+      weekdayUsed = {date: saved.weekdayUsed.date, done: wdDone};
+    }
     if(saved.trialCleared && typeof saved.trialCleared === "object"){
       [1, 2, 3].forEach(function(n){
         if(saved.trialCleared[n]) trialCleared[n] = true;
@@ -12297,6 +12477,8 @@ reset();
       loops: Object.assign({}, loops),
       eventUsed: {date: eventUsed.date, count: eventUsed.count},
       expEventUsed: {date: expEventUsed.date, count: expEventUsed.count},
+      weekdayUsed: {date: weekdayUsed.date,
+                    done: Object.assign({}, weekdayUsed.done)},
       trialCleared: Object.assign({}, trialCleared),
       trialStreak: {kind: trialStreak.kind, count: trialStreak.count}
     });
@@ -12495,6 +12677,8 @@ reset();
   function isUnlocked(st){
     if(st.eventKind === "trial")
       return trialUnlocked(st);
+    if(st.eventKind === "weekday")
+      return weekdayUnlocked() && weekdayStageOpen(st);
     if(st.eventKind === "exp")
       return eventsUnlocked() && expEventRemaining() > 0;
     if(st.event)
@@ -12547,6 +12731,45 @@ reset();
         ? '<span class="adv-chapter-chev" aria-hidden="true">›</span>'
         : '<span class="adv-lock" aria-hidden="true"></span>') +
     '</button>';
+  }
+
+  /* 曜日ダンジョンのカード（第21段）：今日の曜日の3ステージだけを
+     並べる。未解放のステージは理由を添えて押せない状態にし、
+     クリア済みはその旨を表示する */
+  function weekdayCard(st){
+    var open = weekdayStageOpen(st);
+    var done = weekdayDone(st.weekKey + "-" + st.weekStage);
+    var stateText = done
+      ? "本日クリア済み・明日は別の部首の日"
+      : open
+        ? "本日開催中・あと1回挑戦できる"
+        : "ステージ" + (st.weekStage - 1) + "クリアで開く";
+    var bgStyle = ' style="background:' +
+      'linear-gradient(90deg,rgba(14,22,18,.94) 0%,rgba(14,22,18,.68) 58%,' +
+      'rgba(14,22,18,.45) 100%),url(' + st.bg + ')' +
+      ' right 8% center/auto 150% no-repeat #22301f"';
+    return '<button type="button" class="adv-event-card is-weekday"' +
+      (open ? "" : " disabled") + bgStyle +
+      ' id="advWeekBtn' + st.weekStage + '"' +
+      ' aria-label="曜日ダンジョン 部首めぐり ' + esc(st.weekName) +
+        " ステージ" + st.weekStage + " " + esc(st.name) +
+        " 全5フロア スタミナ" + st.stamina +
+        " 報酬 " + esc(rewardText(st)) + " " + stateText + '">' +
+      '<span class="adv-chapter-main">' +
+        '<span class="adv-event-badge">曜日ダンジョン・部首めぐり</span>' +
+        '<span class="adv-event-name">' + esc(st.weekName) +
+          " ステージ" + st.weekStage + "</span>" +
+        '<span class="adv-event-sub">' + esc(st.name) +
+          "・全5フロア・スタミナ <b>" + st.stamina + "</b></span>" +
+        '<span class="adv-event-sub">報酬 <b>' + esc(rewardText(st)) +
+          "</b>・漢字 " + st.weekdayKanji + "字（" +
+          esc(st.weekName) + "・未所持優先）</span>" +
+        '<span class="adv-event-sub">' + stateText + "</span>" +
+      "</span>" +
+      (open
+        ? '<span class="adv-chapter-chev" aria-hidden="true">›</span>'
+        : '<span class="adv-lock" aria-hidden="true"></span>') +
+    "</button>";
   }
 
   function renderEvent(){
@@ -12604,7 +12827,9 @@ reset();
       card(EVENT_STAGE, "advEventBtn", "", "期間限定・隔日開催",
            shardState, !unlocked || !open || remain <= 0,
            unlocked ? remain : 0, EVENT_DAILY_LIMIT) +
-      TRIAL_STAGES.map(trialCard).join("");
+      TRIAL_STAGES.map(trialCard).join("") +
+      /* 曜日ダンジョンは第三編到達後にだけ出す（先を見せない） */
+      (weekdayUnlocked() ? weekdayStageList().map(weekdayCard).join("") : "");
     var expBtn = $("advExpEventBtn");
     if(expBtn && unlocked && expRemain > 0){
       expBtn.addEventListener("click", function(){ showConfirm(EXP_STAGE); });
@@ -12618,6 +12843,13 @@ reset();
       if(tb && trialUnlocked(st))
         tb.addEventListener("click", function(){ showConfirm(st); });
     });
+    if(weekdayUnlocked()){
+      weekdayStageList().forEach(function(st){
+        var wb = $("advWeekBtn" + st.weekStage);
+        if(wb && weekdayStageOpen(st))
+          wb.addEventListener("click", function(){ showConfirm(st); });
+      });
+    }
   }
 
   /* 章選択：第1章は最初から、以降は前の章の最終ステージクリアで解放。
@@ -12882,6 +13114,8 @@ reset();
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="' + stageLabel(st) + ' 突入確認">' +
         '<div class="adv-card-kicker">' +
           (st.eventKind === "trial" ? "高難度・試練の間"
+            : st.eventKind === "weekday"
+              ? "曜日ダンジョン・部首めぐり（" + esc(st.weekName) + "）"
             : st.eventKind === "exp" ? "イベント・1日1回"
             : st.event ? "期間限定イベント・隔日開催"
             : "第" + st.chapter + "章 " + esc(st.chapterName)) + '</div>' +
@@ -12905,14 +13139,26 @@ reset();
           '<div class="adv-row"><span>クリア報酬</span><b>' + esc(rewardText(st)) + "</b></div>" +
           '<div class="adv-row"><span>出やすい漢字</span><b>' +
             esc(dropKanjiText(st)) +
-            "<small>（ドロップの約1/4はこの字から）</small></b></div>" +
+            (st.eventKind === "weekday"
+              ? "<small>（ドロップは全て" + esc(st.weekName) + "から）</small>"
+              : "<small>（ドロップの約1/4はこの字から）</small>") + "</b></div>" +
           (st.eventKind === "trial"
-            ? '<div class="adv-row"><span>試練の報酬</span><b>薄墨か濃墨 ×' +
+            ? '<div class="adv-row"><span>試練の報酬</span><b>' +
+              '<img class="mat-icon" src="assets/battle/icons2/usuzumi.png" alt="">' +
+              '<img class="mat-icon" src="assets/battle/icons2/nouboku.png" alt="">' +
+              '薄墨か濃墨 ×' +
               st.trial + '（クリアのたび・ランダム）' +
               (trialCleared[st.trial] ? ""
                 : '<small>（初回クリアで漢字3字）</small>') + "</b></div>"
             : "") +
-          (st.event && st.eventKind !== "trial"
+          (st.eventKind === "weekday"
+            ? '<div class="adv-row"><span>クリア報酬の漢字</span><b>' +
+              esc(st.weekName) + "から " + st.weekdayKanji +
+              '字<small>（未所持の字を優先）</small></b></div>' +
+              '<div class="adv-row"><span>本日の挑戦</span><b>あと 1回' +
+              '<small>（このステージは1日1回まで。ステージは順番に開く）</small></b></div>'
+            : "") +
+          (st.event && st.eventKind !== "trial" && st.eventKind !== "weekday"
             ? '<div class="adv-row"><span>本日の挑戦</span><b>あと ' +
               (st.eventKind === "exp" ? expEventRemaining() : eventRemaining()) +
               "回<small>（1日" +
@@ -13049,7 +13295,7 @@ reset();
     applyStaminaRegen();
     if(!isUnlocked(st) || stamina < st.stamina) return;
     if(st.eventKind === "exp"){ expEventRemaining(); expEventUsed.count++; }
-    else if(st.event && st.eventKind !== "trial"){ eventRemaining(); eventUsed.count++; } /* 挑戦回数は突入で消費（試練の間は回数制限なし） */
+    else if(st.event && st.eventKind !== "trial" && st.eventKind !== "weekday"){ eventRemaining(); eventUsed.count++; } /* 挑戦回数は突入で消費（試練の間は回数制限なし。曜日ダンジョンはクリア時に記録） */
     if(stamina >= staminaMax) staminaAt = Date.now();
     stamina -= st.stamina;
     saveAdventure(); /* スタミナ・挑戦回数は突入時点で確定する */
@@ -13066,8 +13312,11 @@ reset();
      その章の通常戦曲（第1章は既存の stage／boss が割り当たる） */
   function dungeonBgmKey(st, idx){
     if(st.eventKind === "exp") return "exp";
+    /* 試練の間は専用曲（第21段）。III は格が別格のため専用曲を分ける */
     if(st.eventKind === "trial")
-      return "ch" + ("0" + st.trialChapter).slice(-2) + "-boss";
+      return st.trial === 3 ? "trial-3" : "trial";
+    /* 曜日ダンジョンは曜日の曲（全3ステージ共通。第21段） */
+    if(st.eventKind === "weekday") return "week-" + st.weekKey;
     if(st.event) return "cave";
     var last = idx === st.floors.length - 1;
     var stageNo = Number(String(st.id).split("-")[1]);
@@ -13215,6 +13464,13 @@ reset();
     return floorCondMap;
   }
   function floorCondOf(st, idx){
+    /* 曜日ダンジョンのステージ3は、強敵フロア（4F）に系列ごとの
+       条件を1種固定で付ける（第21段・設計書「フロア条件1種を固定付与」） */
+    if (st && st.eventKind === "weekday"){
+      if (st.weekStage !== 3 || idx !== 3) return null;
+      var wcd = FLOOR_COND_DEFS[st.weekCond];
+      return wcd ? {kind:st.weekCond, label:wcd.label, desc:wcd.desc} : null;
+    }
     if (!st || st.event || st.chapter < 7) return null;
     var rec = buildFloorCondMap()[st.id];
     if (!rec || rec.idx !== idx) return null;
@@ -13372,7 +13628,9 @@ reset();
       role: foe.role,
       loop: dungeon ? dungeon.loop : 0,
       main: idx === st.floors.length - 1,
-      theme: st.reward.theme || []
+      theme: st.reward.theme || [],
+      /* 曜日ダンジョンは部首プールから落とす（第21段） */
+      pool: st.eventKind === "weekday" ? st.weekPool : null
     };
   }
   function mergeDungeonDrops(got){
@@ -13542,6 +13800,16 @@ reset();
         saveAdventure();
       }
     }
+    /* 曜日ダンジョン：当日のクリアを記録し（1日1回・順次解放の判定）、
+       クリア報酬の漢字を部首プールから付与する（第21段） */
+    var weekdayKanjiGot = [];
+    if(st.eventKind === "weekday"){
+      if(weekdayUsed.date !== weekdayToday())
+        weekdayUsed = {date: weekdayToday(), done:{}};
+      weekdayUsed.done[st.weekKey + "-" + st.weekStage] = true;
+      saveAdventure();
+      weekdayKanjiGot = grantWeekdayKanji(st);
+    }
     /* 冒険者経験値。レベルアップ時はフックでスタミナが全回復する */
     var advResult = effReward.exp && window.Adventurer
       ? window.Adventurer.gain(effReward.exp) : null;
@@ -13569,6 +13837,10 @@ reset();
         ? "新しい仲間が待っている。ホームで編成と育成を確認しよう"
         : st.eventKind === "trial"
         ? "薄墨は「退化」に、濃墨は「上限突破」に使える。育成画面で確認しよう"
+        : st.eventKind === "weekday"
+        ? (st.weekStage < 3
+            ? "ステージ" + (st.weekStage + 1) + "が開いた。続けて挑戦できる"
+            : "本日の部首めぐりは制覇。明日は別の部首の日になる")
         : st.event
         ? "ホームで字霊を育て、つぎのステージへ進もう"
         : hasNewDrop
@@ -13586,10 +13858,10 @@ reset();
         (effReward.loop ? "（周回" + effReward.loop + "）" : "") + "</span>" +
       (st.eventKind === "trial" && trialDrops
         ? (trialDrops.usuzumi
-            ? '<span class="adv-reward"><span class="seal" aria-hidden="true">墨</span>薄墨 ×' +
+            ? '<span class="adv-reward"><img class="mat-icon" src="assets/battle/icons2/usuzumi.png" alt="">薄墨 ×' +
               trialDrops.usuzumi + "</span>" : "") +
           (trialDrops.nouboku
-            ? '<span class="adv-reward"><span class="seal" aria-hidden="true">墨</span>濃墨 ×' +
+            ? '<span class="adv-reward"><img class="mat-icon" src="assets/battle/icons2/nouboku.png" alt="">濃墨 ×' +
               trialDrops.nouboku + "</span>" : "")
         : "");
     showOverlay(
@@ -13603,6 +13875,11 @@ reset();
             : "") +
           (st.eventKind === "trial"
             ? "<br>素材を手に入れた。試練の間には何度でも挑戦できる。"
+            : st.eventKind === "weekday"
+            ? (st.weekStage < 3
+                ? "<br>ステージ" + (st.weekStage + 1) +
+                  "が開いた。このステージは本日終了。"
+                : "<br>本日の部首めぐりは制覇。明日は別の部首の日。")
             : st.eventKind === "exp"
             ? "<br>本日の挑戦は終了。明日また挑戦できる。"
             : st.event
@@ -13628,6 +13905,11 @@ reset();
         (trialFirstKanji.length
           ? '<p class="adv-drop-head">初回クリア報酬の漢字</p>' +
             '<div class="adv-drops">' + dropTilesHtml(trialFirstKanji) + "</div>"
+          : "") +
+        (weekdayKanjiGot.length
+          ? '<p class="adv-drop-head">クリア報酬の漢字（' +
+            esc(st.weekName) + '）</p>' +
+            '<div class="adv-drops">' + dropTilesHtml(weekdayKanjiGot) + "</div>"
           : "") +
         (advResult && advResult.leveled
           ? '<div class="adv-levelup"><b>冒険者Lv.' + advResult.lvAfter +
@@ -15078,7 +15360,7 @@ reset();
               '"><span class="btn-main">退化する</span></button>'
             : '<div class="gr-conds"><div class="gr-cond ng">' +
               '<div class="row"><span class="mark" aria-hidden="true">未</span>' +
-              '<span class="lab">薄墨 ' + devInfo.have + '/' + devInfo.cost +
+              '<span class="lab"><img class="mat-icon" src="assets/battle/icons2/usuzumi.png" alt="">薄墨 ' + devInfo.have + '/' + devInfo.cost +
               '（試練の間で手に入る）</span></div></div></div>') +
           '</div></div></div>';
     }
@@ -15108,7 +15390,7 @@ reset();
               if (brkInfo.have < brkInfo.noubokuCost)
                 conds += '<div class="gr-cond ng"><div class="row">' +
                   '<span class="mark" aria-hidden="true">未</span>' +
-                  '<span class="lab">濃墨 ' + brkInfo.have + '/' +
+                  '<span class="lab"><img class="mat-icon" src="assets/battle/icons2/nouboku.png" alt="">濃墨 ' + brkInfo.have + '/' +
                   brkInfo.noubokuCost +
                   '（試練の間で手に入る）</span></div></div>';
             }
@@ -15752,7 +16034,7 @@ reset();
           ' <span class="up">' + (after[j] - before[j] >= 0 ? "+" : "") +
           (after[j] - before[j]) + '</span></span></span>';
       }).join("") + '</div>' +
-      '<p class="gr-evo-note">薄墨で、定まった意味の向きをほぐす。' +
+      '<p class="gr-evo-note"><img class="mat-icon" src="assets/battle/icons2/usuzumi.png" alt="">薄墨で、定まった意味の向きをほぐす。' +
         '姿は一歩戻り、力もその段階まで薄まる。別の向きへは、' +
         '育てなおして進む。退化に薄墨' + info.cost + 'を使う（所持' +
         info.have + '）。</p>' +
@@ -15864,7 +16146,7 @@ reset();
         '<span class="gr-evo-delta"><span class="lab">レベル上限</span>' +
           '<span class="val">' + cap + ' → ' + info.nextCap + '</span></span>' +
       '</div>' +
-      '<p class="gr-evo-note">濃墨で、意味をさらに濃く注ぐ。広がるのは' +
+      '<p class="gr-evo-note"><img class="mat-icon" src="assets/battle/icons2/nouboku.png" alt="">濃墨で、意味をさらに濃く注ぐ。広がるのは' +
         '器の深さだけ——今のレベルはそのまま。進化・退化しても、' +
         'この深さはこの字霊に残る。上限突破に字片' + info.shardCost +
         'と濃墨' + info.noubokuCost + 'を使う（字片 所持' + info.shards +
