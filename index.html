@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-3">
+<meta name="app-version" content="2026.12.31-4">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -6125,6 +6125,24 @@ window.EvoForge = (function(){
     counter:[1.02,1.18,0.82,1.10,0.95,0.98],
     endure: [1.18,0.88,0.88,1.18,1.10,0.82]
   };
+  /* 特殊形態12体の専用プロファイル [HP,攻撃,術力,防御,抵抗,速度]。
+     総量は現行（×2.1の合計）のまま、配分だけで尖らせる
+     （設計書 design-special-stats-2026-12-31）。
+     極＝系統の得意の純化、反＝配分の反転 */
+  var SPECIAL_PROFILE = {
+    special_beast_1:  [0.90,1.75,0.65,0.85,0.80,1.25], /* イカヅキ（極） */
+    special_dragon_1: [0.90,1.55,1.55,0.75,0.75,0.90], /* タカマ（極） */
+    special_rock_1:   [1.26,0.85,0.80,1.45,1.15,0.80], /* イワガネ（極） */
+    special_bird_1:   [0.85,0.80,1.65,0.70,1.05,1.45], /* ヒサカタ（極） */
+    special_plant_1:  [1.30,0.80,1.25,0.95,1.30,0.80], /* イクチヨ（極） */
+    special_spirit_1: [0.90,0.60,1.55,0.75,1.10,0.95], /* ヨモツ（極） */
+    special_beast_2:  [1.25,0.80,0.85,1.55,1.30,0.80], /* カムナビ（反） */
+    special_dragon_2: [1.30,0.95,0.95,1.30,1.25,0.70], /* ミナソコ（反） */
+    special_rock_2:   [0.70,1.40,0.90,0.65,0.80,2.60], /* ユウヅツ（反） */
+    special_bird_2:   [1.30,0.75,1.05,1.55,1.40,0.35], /* ヨゴモリ（反） */
+    special_plant_2:  [0.75,1.90,1.45,0.80,0.90,1.10], /* イチシ（反） */
+    special_spirit_2: [1.25,1.80,0.75,1.45,0.85,1.00]  /* アラタマ（反） */
+  };
   var ROLE_LABEL = {attack:"攻撃", magic:"術", heal:"回復", support:"支援",
     debuff:"妨害", chain:"連鎖", speed:"速攻", ult:"奥義",
     counter:"反撃", endure:"持久"};
@@ -6148,7 +6166,9 @@ window.EvoForge = (function(){
      合計は元の合計と一致させる（同格・役割違い） */
   function adjustStats(base, sp){
     if (!sp || sp.stage === "基本") return base.slice();
-    var mul = PROFILE[roleOf(sp)];
+    var mul = (sp.stage === "特殊形態" && SPECIAL_PROFILE[sp.key])
+      ? SPECIAL_PROFILE[sp.key]
+      : PROFILE[roleOf(sp)];
     var adj = base.map(function(v, i){ return v * mul[i]; });
     var sumB = base.reduce(function(a,b){ return a+b; }, 0);
     var sumA = adj.reduce(function(a,b){ return a+b; }, 0);
