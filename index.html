@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-24">
+<meta name="app-version" content="2026.12.31-25">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1566,11 +1566,11 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   box-shadow:inset 0 0 0 1.5px rgba(159,208,200,.75),0 4px 14px rgba(0,0,0,.4);
 }
 #scr-adventure .adv-event-card.is-exp .adv-event-badge{background:#c9a44e;color:#26221c}
-/* 試練の間: 高難度の単発勝負。墨色で他のイベントと区別する */
+/* 試練の間: 高難度の単発勝負。墨色で他のイベントと区別する。
+   背景は第25段から段位ごとの専用背景＋ボスの姿を JS が差し込む
+   （旧来の共通画像 d2c95ce402 は試練では使わない） */
 #scr-adventure .adv-event-card.is-trial{
-  background:
-    linear-gradient(90deg,rgba(16,14,22,.95) 0%,rgba(16,14,22,.72) 58%,rgba(16,14,22,.5) 100%),
-    url(assets/inline/d2c95ce402.webp) right 12% center/auto 150% no-repeat #1d1a26;
+  background-color:#1d1a26;
   box-shadow:inset 0 0 0 1.5px rgba(148,132,196,.8),0 4px 14px rgba(0,0,0,.45);
 }
 #scr-adventure .adv-event-card.is-trial .adv-event-badge{background:#4a3f78;color:#efe9ff}
@@ -1580,6 +1580,26 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   box-shadow:inset 0 0 0 1.5px rgba(140,190,140,.85),0 4px 14px rgba(0,0,0,.4);
 }
 #scr-adventure .adv-event-card.is-weekday .adv-event-badge{background:#3f6b4f;color:#eaf5e4}
+/* 施設の階層化とカードの見せ方（第25段・監督の訂正）：
+   イベント一覧には試練の間／部首めぐりの入口カードを1枚だけ置き、
+   段位・ステージの選択は一段深い施設画面で行う。入口カードは施設を
+   象徴する背景を全面に、施設内のカードは各段位／各ステージの背景を
+   全面に広げ、ボス／最終フロアの敵の姿を右に大きく重ねる。文字情報は
+   左側の濃いグラデーションの上に置き、画像に埋もれさせない */
+#scr-adventure .adv-event-card{position:relative}
+#scr-adventure .adv-event-card .adv-event-art{
+  position:absolute;right:-12px;bottom:-12%;height:120%;max-width:48%;
+  object-fit:contain;object-position:100% 100%;pointer-events:none;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.55));
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 55%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 55%);
+}
+/* 文字コラムの背後の暗幕：絵が明るい敵でも文字が埋もれないようにする */
+#scr-adventure .adv-event-card .adv-chapter-main{
+  background:linear-gradient(90deg,rgba(8,8,10,.5) 0%,rgba(8,8,10,.3) 62%,rgba(8,8,10,0) 88%);
+  margin:-6px -16px -6px -8px;padding:6px 16px 6px 8px;border-radius:12px;
+}
+#scr-adventure .adv-event-card.is-entry{min-height:118px}
 /* 薄墨・濃墨の素材アイコン（第21段。監督制作の新デザイン） */
 .mat-icon{width:20px;height:20px;object-fit:contain;vertical-align:-5px;margin-right:3px}
 #scr-adventure .adv-chapter-head{
@@ -4549,6 +4569,16 @@ body{position:fixed;inset:0;width:100%}
         <div class="adv-stages" id="advStages"></div>
       </section>
     </div>
+
+    <!-- 第2階層: 施設の中（試練の間／部首めぐり。第25段で階層化） -->
+    <div class="adv-view" id="advFacilityView" hidden>
+      <p class="adv-crumb" id="advFacilityCrumb"></p>
+      <div class="adv-chapter-head" id="advFacilityHead">
+        <span class="adv-chapter-no" id="advFacilityHeadNo"></span>
+        <span class="adv-chapter-name" id="advFacilityHeadName"></span>
+      </div>
+      <div id="advFacilityList"></div>
+    </div>
   </div>
 </main>
 </div>
@@ -4823,6 +4853,22 @@ body{position:fixed;inset:0;width:100%}
    GameSave.update() で渡し、起動時に GameSave.section() から復元する。
    書き込みは少し遅らせてまとめ、画面を閉じる・隠すときは即座に書き切る。
    保存できない環境（容量不足・プライベートモード等）では保存なしで続行する。 */
+/* 字片の残高表示（第25段・監督の実機指摘）：1万以上は万単位に略す。
+   確認モードの字片999,999や大きな残高でもホーム上部バーからはみ出さ
+   ないため。切り捨てで略し、残高を実際より多く見せない。正確な数は
+   各ピルの title に出す。数値そのものの処理は state.material 等の
+   状態側で行い、この表示文字列をどこからも読み戻さない。 */
+window.fmtShards = function(n){
+  n = Math.floor(Number(n) || 0);
+  if (n < 0) n = 0;
+  if (n < 10000) return String(n);
+  if (n < 100000000){
+    var man = Math.floor(n / 1000) / 10;
+    return man.toFixed(1).replace(/\.0$/, "") + "万";
+  }
+  var oku = Math.floor(n / 1000000) / 100;
+  return oku.toFixed(2).replace(/\.?0+$/, "") + "億";
+};
 window.GameSave = (function(){
   var KEY = "zi-ling-save-v1";
   var data = null, loaded = false, timer = null, dirty = false;
@@ -8035,7 +8081,8 @@ function loadData(){
 
 /* ---------- 描画 ---------- */
 function renderHeader(){
-  els.material.textContent = state.material;
+  els.material.textContent = window.fmtShards(state.material);
+  els.resPlate.title = "字片 " + state.material;
   els.found.textContent = (state.discoveredList.length + state.gattaiList.length) + "語";
   var r = researcher();
   els.levelVal.textContent = r.lv;
@@ -12891,8 +12938,13 @@ reset();
     return '<button type="button" class="adv-event-card is-trial"' +
       (openTrial ? "" : " disabled") +
       ' id="advTrialBtn' + st.trial + '"' +
+      ' style="background:linear-gradient(90deg,rgba(16,14,22,.95) 0%,' +
+        'rgba(16,14,22,.86) 60%,rgba(16,14,22,.45) 100%),url(' + st.bg +
+        ') center/cover no-repeat #1d1a26"' +
       ' aria-label="高難度 ' + st.name + ' 全1フロア スタミナ' + st.stamina +
         ' 報酬 ' + esc(rewardText(st)) + " " + stateText + '">' +
+      '<img class="adv-event-art" src="' + FOES[st.boss].img +
+        '" alt="" aria-hidden="true">' +
       '<span class="adv-chapter-main">' +
         '<span class="adv-event-badge">高難度・常設</span>' +
         '<span class="adv-event-name">' + st.name + '</span>' +
@@ -12919,9 +12971,9 @@ reset();
         ? "本日開催中・あと1回挑戦できる"
         : "ステージ" + (st.weekStage - 1) + "クリアで開く";
     var bgStyle = ' style="background:' +
-      'linear-gradient(90deg,rgba(14,22,18,.94) 0%,rgba(14,22,18,.68) 58%,' +
+      'linear-gradient(90deg,rgba(14,22,18,.94) 0%,rgba(14,22,18,.82) 60%,' +
       'rgba(14,22,18,.45) 100%),url(' + st.bg + ')' +
-      ' right 8% center/auto 150% no-repeat #22301f"';
+      ' center/cover no-repeat #22301f"';
     return '<button type="button" class="adv-event-card is-weekday"' +
       (open ? "" : " disabled") + bgStyle +
       ' id="advWeekBtn' + st.weekStage + '"' +
@@ -12929,6 +12981,8 @@ reset();
         " ステージ" + st.weekStage + " " + esc(st.name) +
         " 全5フロア スタミナ" + st.stamina +
         " 報酬 " + esc(rewardText(st)) + " " + stateText + '">' +
+      '<img class="adv-event-art" src="' + FOES[st.boss].img +
+        '" alt="" aria-hidden="true">' +
       '<span class="adv-chapter-main">' +
         '<span class="adv-event-badge">曜日ダンジョン・部首めぐり</span>' +
         '<span class="adv-event-name">' + esc(st.weekName) +
@@ -12944,6 +12998,100 @@ reset();
         ? '<span class="adv-chapter-chev" aria-hidden="true">›</span>'
         : '<span class="adv-lock" aria-hidden="true"></span>') +
     "</button>";
+  }
+
+  /* 施設の階層化（第25段・監督の訂正）：イベント一覧には入口カードを
+     1枚だけ置き、段位・ステージの選択は一段深い施設画面で行う。
+     入口カードの背景は施設を象徴する代表背景1枚（試練の間は
+     bg_trial_1、部首めぐりは今日のステージ1の背景） */
+  var advFacility = null; /* "trial" | "weekday" */
+  function openFacility(kind){
+    advFacility = kind;
+    setAdvLevel("facility");
+  }
+  function trialEntryCard(){
+    var openCount = TRIAL_STAGES.filter(trialUnlocked).length;
+    var anyOpen = openCount > 0;
+    var stateText = anyOpen
+      ? "解放済み " + openCount + "/3・いつでも挑戦できる"
+      : "第6章クリアで解放";
+    return '<button type="button" class="adv-event-card is-trial is-entry"' +
+      (anyOpen ? "" : " disabled") +
+      ' id="advTrialEntry"' +
+      ' style="background:linear-gradient(90deg,rgba(16,14,22,.95) 0%,' +
+        'rgba(16,14,22,.78) 55%,rgba(16,14,22,.4) 100%),' +
+        'url(assets/battle/bg/bg_trial_1.webp) center/cover no-repeat #1d1a26"' +
+      ' aria-label="高難度 試練の間 全1フロアの一発勝負 段位 I II III ' +
+        stateText + '">' +
+      '<span class="adv-chapter-main">' +
+        '<span class="adv-event-badge">高難度・常設</span>' +
+        '<span class="adv-event-name">試練の間</span>' +
+        '<span class="adv-event-sub">全1フロアの一発勝負・段位は <b>I／II／III</b></span>' +
+        '<span class="adv-event-sub">報酬 <b>薄墨か濃墨（ランダム）・漢字ドロップ</b></span>' +
+        '<span class="adv-event-sub">' + stateText + '</span>' +
+      '</span>' +
+      (anyOpen
+        ? '<span class="adv-chapter-chev" aria-hidden="true">›</span>'
+        : '<span class="adv-lock" aria-hidden="true"></span>') +
+    '</button>';
+  }
+  function weekdayEntryCard(){
+    var list = weekdayStageList();
+    var first = list[0];
+    var left = list.filter(function(st){
+      return !weekdayDone(st.weekKey + "-" + st.weekStage);
+    }).length;
+    var stateText = left > 0
+      ? "本日開催中・あと <b>" + left + "回</b> 挑戦できる"
+      : "本日クリア済み・明日は別の部首の日";
+    return '<button type="button" class="adv-event-card is-weekday is-entry"' +
+      ' id="advWeekEntry"' +
+      ' style="background:linear-gradient(90deg,rgba(14,22,18,.94) 0%,' +
+        'rgba(14,22,18,.74) 55%,rgba(14,22,18,.42) 100%),url(' + first.bg +
+        ') center/cover no-repeat #22301f"' +
+      ' aria-label="曜日ダンジョン 部首めぐり 今日は ' + esc(first.weekName) +
+        ' の日 ステージ3つ ' + stateText.replace(/<[^>]+>/g, "") + '">' +
+      '<span class="adv-chapter-main">' +
+        '<span class="adv-event-badge">曜日ダンジョン</span>' +
+        '<span class="adv-event-name">部首めぐり</span>' +
+        '<span class="adv-event-sub">今日は <b>' + esc(first.weekName) +
+          '</b> の日・ステージ3つ</span>' +
+        '<span class="adv-event-sub">報酬 <b>' + esc(rewardText(first)) +
+          '</b>・漢字（' + esc(first.weekName) + '・未所持優先）</span>' +
+        '<span class="adv-event-sub">' + stateText + '</span>' +
+      '</span>' +
+      '<span class="adv-chapter-chev" aria-hidden="true">›</span>' +
+    '</button>';
+  }
+  /* 施設画面（第2階層）：段位・ステージのカードを並べ、突入確認へつなぐ */
+  function renderFacility(){
+    var isTrial = advFacility === "trial";
+    var head = $("advFacilityHead");
+    $("advFacilityCrumb").innerHTML =
+      '冒険<span class="sep">›</span>イベント<span class="sep">›</span>' +
+      (isTrial ? "試練の間" : "部首めぐり");
+    $("advFacilityHeadNo").textContent =
+      isTrial ? "高難度・常設" : "曜日ダンジョン";
+    $("advFacilityHeadName").textContent =
+      isTrial ? "試練の間" : "部首めぐり";
+    if(isTrial){
+      head.style.backgroundImage = "url(assets/battle/bg/bg_trial_1.webp)";
+      $("advFacilityList").innerHTML = TRIAL_STAGES.map(trialCard).join("");
+      TRIAL_STAGES.forEach(function(st){
+        var tb = $("advTrialBtn" + st.trial);
+        if(tb && trialUnlocked(st))
+          tb.addEventListener("click", function(){ showConfirm(st); });
+      });
+    } else {
+      var list = weekdayStageList();
+      head.style.backgroundImage = "url(" + list[0].bg + ")";
+      $("advFacilityList").innerHTML = list.map(weekdayCard).join("");
+      list.forEach(function(st){
+        var wb = $("advWeekBtn" + st.weekStage);
+        if(wb && weekdayStageOpen(st))
+          wb.addEventListener("click", function(){ showConfirm(st); });
+      });
+    }
   }
 
   function renderEvent(){
@@ -13001,9 +13149,11 @@ reset();
       card(EVENT_STAGE, "advEventBtn", "", "期間限定・隔日開催",
            shardState, !unlocked || !open || remain <= 0,
            unlocked ? remain : 0, EVENT_DAILY_LIMIT) +
-      TRIAL_STAGES.map(trialCard).join("") +
+      /* 試練の間・部首めぐりは入口カード1枚だけを置き、段位・ステージの
+         選択は施設画面で行う（第25段） */
+      trialEntryCard() +
       /* 曜日ダンジョンは第三編到達後にだけ出す（先を見せない） */
-      (weekdayUnlocked() ? weekdayStageList().map(weekdayCard).join("") : "");
+      (weekdayUnlocked() ? weekdayEntryCard() : "");
     var expBtn = $("advExpEventBtn");
     if(expBtn && unlocked && expRemain > 0){
       expBtn.addEventListener("click", function(){ showConfirm(EXP_STAGE); });
@@ -13012,18 +13162,15 @@ reset();
     if(btn && unlocked && open && remain > 0){
       btn.addEventListener("click", function(){ showConfirm(EVENT_STAGE); });
     }
-    TRIAL_STAGES.forEach(function(st){
-      var tb = $("advTrialBtn" + st.trial);
-      if(tb && trialUnlocked(st))
-        tb.addEventListener("click", function(){ showConfirm(st); });
-    });
-    if(weekdayUnlocked()){
-      weekdayStageList().forEach(function(st){
-        var wb = $("advWeekBtn" + st.weekStage);
-        if(wb && weekdayStageOpen(st))
-          wb.addEventListener("click", function(){ showConfirm(st); });
-      });
-    }
+    var trialEntry = $("advTrialEntry");
+    if(trialEntry && TRIAL_STAGES.some(trialUnlocked))
+      trialEntry.addEventListener("click", function(){ openFacility("trial"); });
+    var weekEntry = $("advWeekEntry");
+    if(weekEntry)
+      weekEntry.addEventListener("click", function(){ openFacility("weekday"); });
+    /* 施設画面を開いたまま再描画された場合（ダンジョン退出後など）は
+       中のカードも最新の状態に描き直す */
+    if(advLevel === "facility" && advFacility) renderFacility();
   }
 
   /* 章選択：第1章は最初から、以降は前の章の最終ステージクリアで解放。
@@ -14287,16 +14434,22 @@ reset();
     advLevel = level;
     $("advChapterView").hidden = level !== "chapters";
     $("advStageView").hidden = level !== "stages";
+    $("advFacilityView").hidden = level !== "facility";
     $("advTitle").textContent =
-      level === "stages" ? "第" + currentChapter + "章" : "冒険";
+      level === "stages" ? "第" + currentChapter + "章"
+      : level === "facility"
+        ? (advFacility === "trial" ? "試練の間" : "部首めぐり")
+        : "冒険";
     $("advBack").setAttribute("aria-label",
-      level === "stages" ? "章選択へ戻る" : "ホームへ戻る");
+      level === "stages" ? "章選択へ戻る"
+      : level === "facility" ? "イベント一覧へ戻る" : "ホームへ戻る");
     if(level === "stages") renderStages();
+    if(level === "facility") renderFacility();
     var scroll = document.querySelector("#scr-adventure .adv-scroll");
     if(scroll) scroll.scrollTop = 0;
   }
   $("advBack").addEventListener("click", function(){
-    if(advLevel === "stages") setAdvLevel("chapters");
+    if(advLevel === "stages" || advLevel === "facility") setAdvLevel("chapters");
     else window.__goScreen("home");
   });
   /* ホームから入るたび最上位（章選択）から始める。
@@ -15495,7 +15648,8 @@ reset();
     var shards = grShards(), cost = grCost(g.lv), gain = grGain(g.lv), need = grNeed(g.lv);
     var cap = capOf(s), capped = g.lv >= cap;
     var pct = capped ? 100 : Math.min(100, Math.round(g.exp / need * 100));
-    $("grShardNum").textContent = shards;
+    $("grShardNum").textContent = window.fmtShards(shards);
+    $("grShardNum").parentElement.title = "字片 " + shards;
 
     /* 対象セレクタ（現在の姿だけ。進化前の姿は記録のみで出さない。
        編成中を先に並べる） */
@@ -17676,7 +17830,8 @@ reset();
       whenReady("scr-inventory", renderInventory);
       return;
     }
-    $("invShardNum").textContent = bridge().material();
+    $("invShardNum").textContent = window.fmtShards(bridge().material());
+    $("invShardNum").parentElement.title = "字片 " + bridge().material();
     var all = bridge().inventory();
     var rows = invGrade === 0 ? all
       : all.filter(function(k){ return k.grade === invGrade; });
