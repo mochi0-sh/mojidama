@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-19">
+<meta name="app-version" content="2026.12.31-20">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -4179,7 +4179,7 @@ body{position:fixed;inset:0;width:100%}
       <div class="stat-exp"><span>経験値</span><span><b id="homeAdvExp">0</b>/<span id="homeAdvNeed">30</span></span></div>
     </div>
     <div class="stat stat-stamina">
-      <div class="stat-line"><span class="stat-label">スタミナ</span><span class="stat-num"><span id="homeStaminaNum">100</span><span class="max">/100</span></span></div>
+      <div class="stat-line"><span class="stat-label">スタミナ</span><span class="stat-num"><span id="homeStaminaNum">100</span><span class="max" id="homeStaminaMax">/100</span></span></div>
       <div class="gauge gauge-stamina" aria-hidden="true"><span id="homeStaminaGauge" style="width:100%"></span></div>
       <div class="stat-exp"><span id="homeStaminaNext">満タン</span></div>
     </div>
@@ -4478,7 +4478,7 @@ body{position:fixed;inset:0;width:100%}
     <h1 class="adv-title" id="advTitle">冒険</h1>
     <div class="adv-res" aria-label="スタミナ">
       <span class="adv-res-lab">スタミナ</span>
-      <span class="adv-res-num"><span id="advStaminaNum">100</span><small>/100</small></span>
+      <span class="adv-res-num"><span id="advStaminaNum">100</span><small id="advStaminaMax">/100</small></span>
       <span class="adv-gauge" aria-hidden="true"><span id="advStaminaGauge" style="width:100%"></span></span>
     </div>
     <div class="adv-res adv-res-shard" aria-label="字片">
@@ -5106,7 +5106,7 @@ window.ReviewMode = (function(){
         wordLevels: levels, gattai: []
       },
       adventure: {
-        stamina: 100, staminaAt: Date.now(),
+        stamina: 296, staminaAt: Date.now(), staminaV2: true,
         cleared: cleared, loops: loops,
         eventUsed: {date: "", count: 0}, expEventUsed: {date: "", count: 0}
       },
@@ -12123,7 +12123,11 @@ reset();
         id:ch.no + "-" + (si + 1), chapter:ch.no, chapterName:ch.name,
         boss:floors[floors.length - 1], floors:floors,
         bg:"assets/battle/bg/bg_" + ch.no + "_" + (si + 1) + ".webp",
-        stamina:STAGE_STAMINA[si] + ci,
+        /* 消費スタミナ（2026-12-31 第20段・設計書 design-stamina）：
+           第一編は現行式のまま不変。第7章以降は 章+11+(STAGE_STAMINA[si]-9)
+           で、章とステージの両方で上がっていく */
+        stamina: ci < 6 ? STAGE_STAMINA[si] + ci
+                        : (ci + 1) + 11 + (STAGE_STAMINA[si] - 9),
         reward:{
           exp:round5(STAGE_EXP[si] * CH_EXP_MUL[ci]),
           shards:round5(STAGE_SHARDS[si] * CH_SHARD_MUL[ci]),
@@ -12164,7 +12168,8 @@ reset();
      では解放章プールの漢字3字（現行ドロッププールの範囲内・未所持
      優先の抽選で渡す）。
      解放：I＝第6章クリア／II＝第12章クリア／III＝第22章クリア。
-     常設で回数制限はなく、スタミナ30が実質の制限になる */
+     常設で回数制限はなく、スタミナ（I=30／II=40／III=50。
+     第20段で段位別に変更）が実質の制限になる */
   var TRIAL_STAGES = [
     {id:"TRIAL1", name:"試練の間 I", event:true, eventKind:"trial", trial:1,
      trialChapter:6, unlockStage:"6-5",
@@ -12174,13 +12179,13 @@ reset();
      reward:{exp:150, shards:100, theme:["樹","株","模","誕"]}},
     {id:"TRIAL2", name:"試練の間 II", event:true, eventKind:"trial", trial:2,
      trialChapter:12, unlockStage:"12-6",
-     boss:"12boss", floors:["12boss"], stamina:30,
+     boss:"12boss", floors:["12boss"], stamina:40,
      bg:"assets/battle/bg/bg_12_6.webp",
      trialMul:{hp:1.65, atk:1.45, def:10},
      reward:{exp:300, shards:200, theme:["璽","覇","顕","軟"]}},
     {id:"TRIAL3", name:"試練の間 III", event:true, eventKind:"trial", trial:3,
      trialChapter:22, unlockStage:"22-7",
-     boss:"22boss", floors:["22boss"], stamina:30,
+     boss:"22boss", floors:["22boss"], stamina:50,
      bg:"assets/battle/bg/bg_22_7.webp",
      trialMul:{hp:1.75, atk:1.50, def:10},
      reward:{exp:600, shards:400, theme:["丱","丞","丕","牌"]}}
@@ -12209,8 +12214,22 @@ reset();
     return tally;
   }
 
-  var stamina = 100, staminaMax = 100; /* はじめからは満タン */
-  /* スタミナ時間回復：3分で1回復（上限100）。staminaAt は回復の起点時刻で、
+  /* スタミナ最大値（2026-12-31 第20段・設計書 design-stamina）：
+     100 + 2×（冒険者Lv − 1）。Lv.1=100（現行と同じ）／Lv.50=198／
+     Lv.99=296。Adventurer モジュールはこのモジュールより前に
+     冒険者Lvを復元済みなので、ここで最大値を確定してから下の
+     復元クランプを行う（復元順序の注意は設計書 第8部） */
+  function staminaMaxFor(lv){
+    return 100 + 2 * Math.max(0, Math.floor(lv || 1) - 1);
+  }
+  var staminaMax = staminaMaxFor(
+    window.Adventurer ? window.Adventurer.state().lv : 1);
+  var stamina = staminaMax; /* はじめからは満タン */
+  /* 移行（第20段の初回だけ）：既存セーブのスタミナを新しい最大値
+     まで回復させる。実施済みかはセーブの staminaV2 で判定する */
+  var staminaV2Applied = false;
+  var hadAdventureSave = false;
+  /* スタミナ時間回復：3分で1回復（最大値まで）。staminaAt は回復の起点時刻で、
      オフライン経過も起動時にまとめて計算する。レベルアップ全回復は維持 */
   var STAMINA_REGEN_MS = 3 * 60 * 1000;
   var staminaAt = Date.now();
@@ -12224,6 +12243,8 @@ reset();
   (function restoreAdventure(){
     var saved = window.GameSave.section("adventure");
     if(!saved) return;
+    hadAdventureSave = true;
+    if(saved.staminaV2) staminaV2Applied = true;
     if(isFinite(saved.stamina)){
       stamina = Math.min(staminaMax, Math.max(0, Math.floor(saved.stamina)));
     }
@@ -12271,6 +12292,7 @@ reset();
     window.GameSave.update("adventure", {
       stamina: stamina,
       staminaAt: staminaAt,
+      staminaV2: staminaV2Applied,
       cleared: Object.assign({}, cleared),
       loops: Object.assign({}, loops),
       eventUsed: {date: eventUsed.date, count: eventUsed.count},
@@ -12278,6 +12300,18 @@ reset();
       trialCleared: Object.assign({}, trialCleared),
       trialStreak: {kind: trialStreak.kind, count: trialStreak.count}
     });
+  }
+  /* 移行の実施（第20段）：既存セーブがあり、まだ新体系に移って
+     いなければ、スタミナを新しい最大値まで回復して一度だけ保存
+     する。新規プレイヤーは対象外（Lv.1では最大値100で現行と同じ。
+     フラグだけ立てて、以後の保存に含める） */
+  if(!staminaV2Applied){
+    staminaV2Applied = true;
+    if(hadAdventureSave){
+      stamina = staminaMax;
+      staminaAt = Date.now();
+      saveAdventure();
+    }
   }
 
   function $(id){ return document.getElementById(id); }
@@ -12420,8 +12454,10 @@ reset();
     renderGoal();
     applyStaminaRegen();
     $("homeStaminaNum").textContent = stamina;
+    $("homeStaminaMax").textContent = "/" + staminaMax;
     $("homeStaminaGauge").style.width = Math.round(stamina / staminaMax * 100) + "%";
     $("advStaminaNum").textContent = stamina;
+    $("advStaminaMax").textContent = "/" + staminaMax;
     $("advStaminaGauge").style.width = Math.round(stamina / staminaMax * 100) + "%";
     $("advShardNum").textContent = $("materialVal").textContent;
     var nextEl = $("homeStaminaNext");
@@ -12441,6 +12477,9 @@ reset();
     .observe($("materialVal"), {childList:true, characterData:true, subtree:true});
   /* 冒険者レベルアップでスタミナ全回復（研究発見でのレベルアップでも効く） */
   if(window.Adventurer) window.Adventurer.onLevelUp(function(){
+    /* 最大値は冒険者Lvで決まるため、新しいLvで取り直してから
+       全回復する（第20段） */
+    staminaMax = staminaMaxFor(window.Adventurer.state().lv);
     stamina = staminaMax;
     staminaAt = Date.now();
     saveAdventure(); renderRes(); renderAdventure();
