@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-5">
+<meta name="app-version" content="2026.12.31-6">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3473,6 +3473,19 @@ body{position:fixed;inset:0;width:100%}
 #scr-adventure .adv-tab.on small{color:#8a6a1e}
 #scr-adventure .adv-tab:active{transform:translateY(1px)}
 #scr-adventure .adv-tab-panel[hidden]{display:none!important}
+/* 編タブ（第一編／第二編／第三編）: 通常パネルの中で章を編ごとに切り替える。
+   到達していない編（解放済みの章が1つもない編）のタブは出さない */
+#scr-adventure .adv-part-tabs{display:flex;gap:4px;margin:0 0 12px;padding:4px;
+  border-radius:999px;background:rgba(24,28,26,.82);
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.65),0 3px 10px rgba(0,0,0,.35)}
+#scr-adventure .adv-part-tabs[hidden]{display:none!important}
+#scr-adventure .adv-part-tab{flex:1;min-width:0;padding:7px 6px 6px;border-radius:999px;
+  color:#e8ddc2;font-family:var(--serif);font-weight:900;font-size:14px;
+  letter-spacing:.08em;line-height:1.2;white-space:nowrap}
+#scr-adventure .adv-part-tab[hidden]{display:none!important}
+#scr-adventure .adv-part-tab.on{background:linear-gradient(180deg,#f8f1de,#efe0bd);
+  color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.8),0 2px 6px rgba(0,0,0,.3)}
+#scr-adventure .adv-part-tab:active{transform:translateY(1px)}
 /* 2) 敵情報行：折り返して重ねない */
 #scr-battle .estatus:not(.mini){grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
 #scr-battle .estatus .enameplate{flex-wrap:wrap;row-gap:3px;min-width:0}
@@ -4359,7 +4372,7 @@ body{position:fixed;inset:0;width:100%}
   </header>
 
   <div class="adv-scroll">
-    <!-- 第1階層: 章選択（全12章。未解放の章はシルエット＋？？？） -->
+    <!-- 第1階層: 章選択（編タブ切り替え。未解放の章・ステージは表示しない） -->
     <div class="adv-view" id="advChapterView">
       <p class="adv-crumb" id="advChapterCrumb">冒険<span class="sep">›</span>章を選ぶ</p>
       <div class="adv-tabs" role="tablist" aria-label="ダンジョンの種類">
@@ -4369,6 +4382,14 @@ body{position:fixed;inset:0;width:100%}
           aria-selected="false" aria-controls="advEventPanel">イベントダンジョン<small>経験値・字片</small></button>
       </div>
       <div class="adv-tab-panel" id="advNormalPanel" role="tabpanel" aria-label="通常ダンジョン 章選択">
+        <div class="adv-part-tabs" id="advPartTabs" role="tablist" aria-label="編を選ぶ">
+          <button type="button" class="adv-part-tab" id="advPartTab1" role="tab"
+            data-part="1" aria-selected="true">第一編</button>
+          <button type="button" class="adv-part-tab" id="advPartTab2" role="tab"
+            data-part="2" aria-selected="false">第二編</button>
+          <button type="button" class="adv-part-tab" id="advPartTab3" role="tab"
+            data-part="3" aria-selected="false">第三編</button>
+        </div>
         <div class="adv-chapters" id="advChapters"></div>
       </div>
       <div class="adv-tab-panel" id="advEventPanel" role="tabpanel" aria-label="イベントダンジョン" hidden>
@@ -11480,12 +11501,63 @@ reset();
   }
 
   /* 章選択：第1章は最初から、以降は前の章の最終ステージクリアで解放。
-     未解放の章は主のシルエット＋「？？？」で伏せる */
+     未解放の章は一覧に出さない（先が見えないようにする。2026-12-31）。
+     章は編（第一編=1〜6章／第二編=7〜12章／第三編=13〜22章）ごとに
+     タブで切り替え、初期表示は現在地（最先端）のある編にする */
   var currentChapter = 1;
   function chapterStages(no){
     return STAGES.filter(function(st){ return st.chapter === no; });
   }
   function chapterUnlocked(no){ return isUnlocked(chapterStages(no)[0]); }
+  var ADV_PARTS = [
+    { no:1, name:"第一編", from:1, to:6 },
+    { no:2, name:"第二編", from:7, to:12 },
+    { no:3, name:"第三編", from:13, to:22 }
+  ];
+  function partOfChapter(no){
+    for(var i = 0; i < ADV_PARTS.length; i++)
+      if(no >= ADV_PARTS[i].from && no <= ADV_PARTS[i].to) return ADV_PARTS[i].no;
+    return 1;
+  }
+  /* その編で表示できる章（解放済みの章） */
+  function partVisibleChapters(partNo){
+    var p = ADV_PARTS[partNo - 1];
+    return CHAPTERS.filter(function(ch){
+      return ch.no >= p.from && ch.no <= p.to && chapterUnlocked(ch.no);
+    });
+  }
+  /* 現在地：解放済みで未クリアのステージが残る最先端の章。
+     なければ最後に解放されている章 */
+  function frontierChapter(){
+    var found = null, lastUnlocked = null;
+    CHAPTERS.forEach(function(c){
+      if(!chapterUnlocked(c.no)) return;
+      lastUnlocked = c;
+      if(!found && chapterStages(c.no).some(function(s){ return !cleared[s.id]; }))
+        found = c;
+    });
+    return found || lastUnlocked || CHAPTERS[0];
+  }
+  /* advPart: ユーザーが選んだ編。null の間は現在地の編を出す */
+  var advPart = null;
+  function currentPartNo(){
+    if(advPart && partVisibleChapters(advPart).length) return advPart;
+    return partOfChapter(frontierChapter().no);
+  }
+  function renderPartTabs(){
+    var cur = currentPartNo();
+    var visibleCount = 0;
+    ADV_PARTS.forEach(function(p){
+      var btn = $("advPartTab" + p.no);
+      var has = partVisibleChapters(p.no).length > 0;
+      if(has) visibleCount++;
+      btn.hidden = !has;
+      btn.classList.toggle("on", has && p.no === cur);
+      btn.setAttribute("aria-selected", has && p.no === cur ? "true" : "false");
+    });
+    /* 到達した編が1つだけの間はタブ自体を出さない */
+    $("advPartTabs").hidden = visibleCount <= 1;
+  }
   function chapterBg(no){
     /* 章カードの背景はボス戦ステージのもの（最終ステージは
        1〜8章が5番目、9〜12章が6番目） */
@@ -11493,48 +11565,36 @@ reset();
       (chapterStages(no).length || 5) + ".webp";
   }
   function renderChapters(){
-    /* 第7〜12章は実章として並ぶ（旧「中学の章／高校の章（準備中）」の
-       扉カードは実章への置き換えとして廃止。2026-12-30） */
-    $("advChapters").innerHTML = CHAPTERS.map(function(ch){
+    renderPartTabs();
+    /* 表示中の編の、解放済みの章だけを並べる。未解放の章は出さない */
+    var chapters = partVisibleChapters(currentPartNo());
+    $("advChapters").innerHTML = chapters.map(function(ch){
       var stages = chapterStages(ch.no);
       var done = stages.filter(function(st){ return cleared[st.id]; }).length;
-      var unlocked = chapterUnlocked(ch.no);
-      var grad = unlocked
-        ? "linear-gradient(90deg,rgba(22,26,24,.88) 0%,rgba(22,26,24,.58) 58%,rgba(22,26,24,.42) 100%)"
-        : "linear-gradient(90deg,rgba(16,17,16,.94) 0%,rgba(16,17,16,.84) 58%,rgba(16,17,16,.72) 100%)";
+      var grad = "linear-gradient(90deg,rgba(22,26,24,.88) 0%,rgba(22,26,24,.58) 58%,rgba(22,26,24,.42) 100%)";
       return '<button type="button" class="adv-chapter-card' +
-          (unlocked ? "" : " is-locked") + '" data-chapter="' + ch.no + '"' +
-          (unlocked ? "" : " disabled") +
+          '" data-chapter="' + ch.no + '"' +
           ' style="background-image:' + grad + ",url(" + chapterBg(ch.no) + ')"' +
           ' aria-label="第' + ch.no + "章 " +
-          (unlocked
-            ? esc(ch.name) + " 全" + stages.length + "ステージ クリア " +
-              done + "/" + stages.length + " ステージ選択へ"
-            : "未解放 第" + (ch.no - 1) + "章の最終ステージをクリアすると解放") + '">' +
-        (unlocked ? ""
-          : '<img class="adv-chapter-sil" src="' + FOES[ch.no + "boss"].img + '" alt="">') +
+          esc(ch.name) + " 全" + stages.length + "ステージ クリア " +
+              done + "/" + stages.length + " ステージ選択へ" + '">' +
         '<span class="adv-chapter-main">' +
           '<span class="adv-chapter-no">第' + ch.no + "章</span>" +
-          '<span class="adv-chapter-name">' +
-            (unlocked ? esc(ch.name) : "？？？") + "</span>" +
+          '<span class="adv-chapter-name">' + esc(ch.name) + "</span>" +
           '<span class="adv-chapter-sub">' +
-            (unlocked
-              ? "全" + stages.length + "ステージ　クリア " + done + "/" +
-                stages.length
-              : "第" + (ch.no - 1) + "章の最終ステージクリアで解放") +
+            "全" + stages.length + "ステージ　クリア " + done + "/" +
+                stages.length +
           "</span>" +
         "</span>" +
-        (unlocked
-          ? '<span class="adv-chapter-chev" aria-hidden="true">›</span>'
-          : '<span class="adv-lock" aria-hidden="true"></span>') +
+        '<span class="adv-chapter-chev" aria-hidden="true">›</span>' +
       "</button>";
     }).join("");
-    if(!window.__advChScrolled){
+    /* 現在地の編を表示しているときだけ、現在地の章へ寄せる
+       （編タブの初期表示と合わせて「常に先頭から」を解消する） */
+    if(!window.__advChScrolled &&
+       currentPartNo() === partOfChapter(frontierChapter().no)){
       window.__advChScrolled = true;
-      var cur = CHAPTERS.filter(function(c){
-        return chapterUnlocked(c.no) &&
-          chapterStages(c.no).some(function(s){ return !cleared[s.id]; });
-      })[0] || CHAPTERS[CHAPTERS.length - 1];
+      var cur = frontierChapter();
       var card = $("advChapters").querySelector('[data-chapter="' + cur.no + '"]');
       if(card && card.scrollIntoView)
         setTimeout(function(){ card.scrollIntoView({block:"center"}); }, 60);
@@ -11556,11 +11616,13 @@ reset();
     });
   }
 
-  /* ステージ選択（表示中の章）：未解放ステージはシルエット＋「？？？」 */
+  /* ステージ選択（表示中の章）：解放済みのステージだけを並べる。
+     直前をクリアしていない先のステージは一覧に出さない（2026-12-31） */
   function renderStages(){
     var ch = CHAPTERS[currentChapter - 1];
     var stages = chapterStages(ch.no);
     var done = stages.filter(function(st){ return cleared[st.id]; }).length;
+    var visible = stages.filter(function(st){ return isUnlocked(st); });
     $("advCrumb").innerHTML = '冒険<span class="sep">›</span>第' + ch.no +
       '章<span class="sep">›</span>ステージを選ぶ';
     $("advChapterSection").setAttribute("aria-label",
@@ -11571,42 +11633,33 @@ reset();
     $("advHeadNo").textContent = "第" + ch.no + "章";
     $("advHeadName").textContent = ch.name;
     $("advHeadProg").textContent = "クリア " + done + "/" + stages.length;
-    $("advStages").innerHTML = stages.map(function(st){
+    $("advStages").innerHTML = visible.map(function(st){
       var i = STAGES.indexOf(st);
       var boss = FOES[st.boss];
-      var locked = !isUnlocked(st);
-      var prevId = i > 0 ? STAGES[i - 1].id : "";
       return '<button type="button" class="adv-stage' +
-          (locked ? " is-locked" : (stamina < st.stamina ? " is-short" : "")) +
-          '" data-stage="' + i + '"' + (locked ? " disabled" : "") +
+          (stamina < st.stamina ? " is-short" : "") +
+          '" data-stage="' + i + '"' +
           ' aria-label="ステージ' + st.id +
-          (locked
-            ? " 未解放 ステージ" + prevId + "をクリアすると解放"
-            : " " + boss.name +
+          " " + boss.name +
               (loopLevel(st) ? " 周回" + loopLevel(st) + " 敵と報酬が強化" : "") +
-              " 出やすい漢字 " + dropKanjiText(st)) +
+              " 出やすい漢字 " + dropKanjiText(st) +
           " 全" + st.floors.length + "フロア スタミナ" + st.stamina + '">' +
         '<span class="adv-stage-no"><small>STAGE</small>' + st.id + "</span>" +
         '<span class="adv-stage-thumbwrap"><img class="adv-stage-thumb" src="' +
           boss.img + '" alt=""></span>' +
         '<span class="adv-stage-main">' +
           '<span class="adv-stage-name"><span class="nm">' +
-            (locked ? "？？？" : esc(boss.name)) + "</span>" +
+            esc(boss.name) + "</span>" +
             (cleared[st.id] ? '<span class="adv-cleared" aria-label="クリア済み">済</span>' : "") +
             (loopLevel(st) ? '<span class="adv-loop">周回' + loopLevel(st) + '</span>' : "") +
           "</span>" +
           '<span class="adv-stage-meta">全<b>' + st.floors.length + 'フロア</b>　' +
             'スタミナ <b class="stam">' + st.stamina + "</b></span>" +
-          (locked
-            ? '<span class="adv-stage-reward is-lockcond">ステージ' + prevId +
-              'クリアで解放</span>'
-            : '<span class="adv-stage-reward">' + esc(rewardText(st)) + "</span>" +
+          '<span class="adv-stage-reward">' + esc(rewardText(st)) + "</span>" +
               '<span class="adv-stage-drop">出やすい漢字 <b>' +
-              esc(dropKanjiText(st)) + "</b></span>") +
+              esc(dropKanjiText(st)) + "</b></span>" +
         "</span>" +
-        (locked
-          ? '<span class="adv-lock" aria-hidden="true"></span>'
-          : '<span class="adv-stage-chev" aria-hidden="true">›</span>') +
+        '<span class="adv-stage-chev" aria-hidden="true">›</span>' +
       "</button>";
     }).join("");
     Array.prototype.forEach.call($("advStages").children, function(btn){
@@ -12166,6 +12219,16 @@ reset();
   }
   $("advTabNormal").addEventListener("click", function(){ setAdvTab("normal"); });
   $("advTabEvent").addEventListener("click", function(){ setAdvTab("event"); });
+  /* 編タブ: 選んだ編の章一覧に切り替える */
+  ADV_PARTS.forEach(function(p){
+    $("advPartTab" + p.no).addEventListener("click", function(){
+      advPart = p.no;
+      window.__advChScrolled = false;
+      renderChapters();
+      var scroll = document.querySelector("#scr-adventure .adv-scroll");
+      if(scroll) scroll.scrollTop = 0;
+    });
+  });
   var advLevel = "chapters";
   function setAdvLevel(level, chapterNo){
     if(chapterNo) currentChapter = chapterNo;
@@ -12189,6 +12252,9 @@ reset();
   document.querySelectorAll('[data-go="adventure"]').forEach(function(btn){
     btn.addEventListener("click", function(){
       setAdvTab("normal");
+      advPart = null; /* 入り直したら現在地の編から始める */
+      window.__advChScrolled = false;
+      renderChapters();
       setAdvLevel("chapters");
     });
   });
