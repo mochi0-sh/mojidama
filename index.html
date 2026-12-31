@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-10">
+<meta name="app-version" content="2026.12.31-11">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1191,6 +1191,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     box-shadow:inset 0 0 0 1px rgba(255,154,92,.65)}
 #scr-battle .statchip.buff{background:rgba(46,90,60,.75);color:#b8ecc8}
 #scr-battle .statchip.debuff{background:rgba(70,50,110,.65);color:#d8c8ff}
+#scr-battle .statchip.mojikui{background:rgba(74,61,125,.8);color:#e6ddff;
+    box-shadow:inset 0 0 0 1px rgba(160,140,230,.7)}
 #scr-battle .statchip.break{background:rgba(46,90,90,.6);color:#9fe0d4;
     box-shadow:inset 0 0 0 1px rgba(127,196,178,.65)}
 #scr-battle .estatus.mini .enameplate{flex-wrap:wrap;row-gap:3px}
@@ -1686,6 +1688,9 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #advOverlay .adv-floor.is-boss img{width:64px;height:64px;box-shadow:inset 0 0 0 2px #b03a2a,0 0 0 2px rgba(201,164,78,.7)}
 #advOverlay .adv-floor .fl{font-size:10px;font-weight:900;letter-spacing:.08em;color:#6b6252}
 #advOverlay .adv-floor .fn{font-size:11px;font-weight:900;white-space:nowrap}
+#advOverlay .adv-floor.is-mojikui img{box-shadow:inset 0 0 0 2px #5a4a8a,0 0 0 2px rgba(122,102,190,.55)}
+#advOverlay .adv-floor .fm{font-size:9px;font-weight:900;letter-spacing:.06em;color:#fff;
+  background:linear-gradient(180deg,#6a5aa8,#4a3d7d);border-radius:999px;padding:2px 7px;white-space:nowrap}
 #advOverlay .adv-floor-arrow{flex:none;padding-bottom:30px;color:#a98f57;font-weight:900;font-size:13px}
 #advOverlay .adv-rows{margin:14px 0 2px;border-top:1.5px solid rgba(169,143,87,.45)}
 #advOverlay .adv-row{
@@ -6928,6 +6933,12 @@ function pickDropKanji(spec){
   return gradePool[Math.floor(Math.random() * gradePool.length)].ch;
 }
 function rollDrop(spec){
+  return rollDropImpl(spec, false);
+}
+/* preview=true のときは所持へ反映しない（文字喰いの先取り表示用）。
+   抽選そのものは通常ドロップと同一手順で、呼び出し側が state.stock を
+   複製に差し替えて呼ぶため、未所持優先などの抽選挙動も通常と揃う */
+function rollDropImpl(spec, preview){
   var n;
   if(spec.role === "boss" && spec.main) n = 6 + Math.floor(Math.random() * 4);      /* 6〜9 */
   else if(spec.main) n = 5 + Math.floor(Math.random() * 3);                          /* 5〜7 */
@@ -6943,9 +6954,9 @@ function rollDrop(spec){
                               isNew:!(state.stock[ch] > 0)}; order.push(ch); }
     got[ch].n++;
     state.stock[ch] = (state.stock[ch] || 0) + 1;
-    dirtyTiles.add(ch);
+    if(!preview) dirtyTiles.add(ch);
   }
-  if(window.StoryKana) window.StoryKana.note(order);
+  if(!preview && window.StoryKana) window.StoryKana.note(order);
   return order.map(function(ch){ return got[ch]; });
 }
 /* 育成画面との接続：字片残高・消費と、発見した熟語の一覧を渡す */
@@ -7015,6 +7026,37 @@ window.ResearchBridge = {
     var got = rollDrop(spec);
     renderAll(); /* 研究・所持品への反映と保存 */
     return got;
+  },
+  /* 文字喰い用：ドロップを所持へ反映せずに抽選だけ行う。
+     state.stock を複製に差し替えて抽選するため、未所持優先などの
+     抽選挙動は通常ドロップと同一になる。返すのは [{ch,n,grade,isNew}] */
+  previewDrop: function(spec){
+    if(!state.ready) return [];
+    var saved = state.stock;
+    state.stock = Object.assign({}, saved);
+    try { return rollDropImpl(spec, true); }
+    finally { state.stock = saved; }
+  },
+  /* 文字喰い用：先に抽選した内訳を、撃破時に所持へ反映する。
+     isNew は反映時点の所持で判定し直す */
+  grantRolled: function(list){
+    if(!state.ready || !list || !list.length) return [];
+    var out = [], byCh = {};
+    list.forEach(function(k){
+      if(!K[k.ch]) return;
+      if(!byCh[k.ch]){
+        byCh[k.ch] = {ch:k.ch, n:0, grade:K[k.ch].grade,
+                      isNew:!(state.stock[k.ch] > 0)};
+        out.push(byCh[k.ch]);
+      }
+      byCh[k.ch].n += k.n;
+      state.stock[k.ch] = (state.stock[k.ch] || 0) + k.n;
+      dirtyTiles.add(k.ch);
+    });
+    if(out.length && window.StoryKana)
+      window.StoryKana.note(out.map(function(k){ return k.ch; }));
+    if(out.length) renderAll(); /* 研究・所持品への反映と保存 */
+    return out;
   },
   /* 発見した熟語（発見順）。未発見は図鑑に出さない */
   codex: function(){
@@ -9251,7 +9293,19 @@ function startFloor(def, carry){
       dfn:d.dfn, res:d.res, spd:d.spd, power:d.power, big:d.big || 0,
       posture:d.posture, pmax:d.posture, weak:d.weak || "炎",
       burn:0, brokenUntil:-1, skipNext:false, chargeStage:0, resist:0,
-      alive:true, actCount:0, intent:null};
+      alive:true, actCount:0, intent:null,
+      /* 文字喰い：先取りした漢字（字の一覧）。保持中は強化される */
+      mojikui:(d.mojikui && d.mojikui.length)
+        ? d.mojikui.map(function(k){ return k.ch; }) : null};
+  });
+  /* 文字喰いの強化（2026-12-31 第12段）：取り込んだ字を力に変えている間、
+     体勢＋5・攻撃／術力＋3%（最低＋1）。設計案の目安（体勢＋5／攻撃＋3%程度）
+     そのままの小さい伸びで、ラウンド目標の範囲は壊さない */
+  enemies.forEach(function(e){
+    if(!e.mojikui || !e.mojikui.length) return;
+    e.pmax += 5; e.posture += 5;
+    e.atk += Math.max(1, Math.round(e.atk * 0.03));
+    e.mag += Math.max(1, Math.round(e.mag * 0.03));
   });
   preloadBattleAssets();
   enemies.forEach(decideIntent);
@@ -9267,6 +9321,11 @@ function startFloor(def, carry){
       ? "敵が2体！タップで対象を選ぼう。全体技も有効。"
       : "") +
     "文字力" + mp + "、自然回復2/ラウンド。連鎖は末字→頭字（漢字しりとり）。");
+  enemies.forEach(function(e){
+    if(e.mojikui && e.mojikui.length)
+      log(e.name + "は漢字を先取りしている！（" + e.mojikui.join("・") +
+          "）倒せば全部取り戻せる。");
+  });
   nextRound();
 }
 function notifyEnd(result){
@@ -10184,6 +10243,8 @@ function enemyStatus(e, size){
     " 弱点" + e.weak + " 次の行動 " + tp.action +
     (tp.target ? " 対象" + tp.target : "") + (tp.danger ? " " + tp.danger : "") +
     (e.burn > 0 && e.alive ? " 燃焼・残り" + e.burn : "") +
+    (e.mojikui && e.mojikui.length && e.alive
+      ? " 漢字を先取り：" + e.mojikui.join("") : "") +
     (low ? " HP低下" : "") + (broken ? " ブレイク中" : nearBreak ? " ブレイク直前" : "");
   return '<div class="estatus ' + size + (low ? " low" : "") + (broken ? " break" : "") +
     (nearBreak ? " nearbreak" : "") +
@@ -10203,6 +10264,9 @@ function enemyStatus(e, size){
           (STATE_MARK_CHIP[st.kind] || "妨") + "</span>";
       }).join("") : "") +
     (broken ? '<span class="statchip break">ブレイク</span>' : "") +
+    (e.mojikui && e.mojikui.length && e.alive
+      ? '<span class="statchip mojikui">奪 ' + esc(e.mojikui.join("")) + "</span>"
+      : "") +
     "</div>" +
     egauge("hp", e, mini) +
     egauge("posture", e, mini) +
@@ -11787,7 +11851,8 @@ reset();
       var partner = partnerKey ? FOES[partnerKey] : null;
       return (i ? '<span class="adv-floor-arrow" aria-hidden="true">›</span>' : "") +
         '<span class="adv-floor' + (last ? " is-boss" : "") +
-          (partner ? " is-pair" : "") + '">' +
+          (partner ? " is-pair" : "") +
+          (isMojikuiFloor(st, i) ? " is-mojikui" : "") + '">' +
           (partner
             ? '<span class="pair-imgs"><img src="' + f.img + '" alt="">' +
               '<img src="' + partner.img + '" alt=""></span>'
@@ -11795,6 +11860,8 @@ reset();
           '<span class="fl">' + (i + 1) + "F" + (partner ? "・敵2体" : "") + "</span>" +
           '<span class="fn">' + esc(f.name) +
             (partner ? "＋" + esc(partner.name) : "") + "</span>" +
+          (isMojikuiFloor(st, i)
+            ? '<span class="fm">文字喰い</span>' : "") +
         "</span>";
     }).join("");
     showOverlay(
@@ -11913,6 +11980,12 @@ reset();
         e.posture += Math.min(10, lm.level * 2);
       });
     }
+    /* 文字喰いフロアでは、このフロアのドロップを先に抽選して
+       敵に取り込ませる（所持へはまだ反映しない。撃破で取り戻す） */
+    if(isMojikuiFloor(st, idx)){
+      var held = previewFloorDrop(st, idx);
+      if(held.length) def.mojikui = held;
+    }
     def.bg = st.bg; /* 戦闘背景はステージごとに差し替える */
     return def;
   }
@@ -11961,16 +12034,21 @@ reset();
         '<div class="fc-floor">' + (idx + 1) + "F <small>/ " + st.floors.length + "F</small></div>" +
         '<div class="fc-enemy">' + esc(floorFoeNames(st, idx).join("＋")) + "</div>" +
         '<div class="fc-note">' +
-          (floorPartnerKey(st, idx)
-            ? "敵が2体！対象を選ぼう。全体技も有効。タップで進む"
-            : "タップで進む") + '</div>' +
+          (isMojikuiFloor(st, idx)
+            ? "文字喰いがいる！漢字を先取りされている。倒せば全部取り戻せる。" +
+              (floorPartnerKey(st, idx) ? "敵が2体！対象を選ぼう。" : "タップで進む")
+            : floorPartnerKey(st, idx)
+              ? "敵が2体！対象を選ぼう。全体技も有効。タップで進む"
+              : "タップで進む") + '</div>' +
       "</div>");
     var go = function(manual){
       if(!dungeon || dungeon.battleStarted) return;
       if(manual && window.GameAudio) window.GameAudio.se("button");
       hideOverlay();
       dungeon.battleStarted = true;
-      window.BattleDungeon.startFloor(floorDef(st, idx, dungeon.loop), dungeon.carry);
+      var def = floorDef(st, idx, dungeon.loop);
+      dungeon.mojikuiHeld = def.mojikui || null;
+      window.BattleDungeon.startFloor(def, dungeon.carry);
     };
     overlay.onclick = function(){ go(true); };
     floorTimer = setTimeout(function(){ go(false); }, 1400);
@@ -11985,8 +12063,25 @@ reset();
         " ×" + k.n + "</span></span>";
     }).join("");
   }
-  /* 敵撃破で漢字がドロップする。所持へ即反映・保存される */
-  function rollFloorDrop(st, idx){
+  /* 文字喰い（2026-12-31 第12段）：そのフロアで落ちるはずの漢字を
+     敵が先取りするギミックの配置判定。設計案（design-floor-battle-
+     gimmicks-2026-12-31.md 第2部G2・案a）の位置ルールに従う：
+     ステージ内で最初に現れる中ボス／強敵（最終フロアを除く）が主の
+     フロア、無ければ最終フロアの1つ手前。1ステージ最大1フロア。
+     第1章（序盤の学習）とイベントには付けない。実測では対象は
+     全727フロア中124フロア（17.1%）で、設計の目安15〜18%に収まる */
+  function mojikuiFloorIdx(st){
+    if(!st || st.event || st.chapter < 2) return -1;
+    for(var i = 0; i < st.floors.length - 1; i++){
+      var role = FOES[st.floors[i]].role;
+      if(role === "mid" || role === "strong") return i;
+    }
+    return st.floors.length >= 3 ? st.floors.length - 2 : -1;
+  }
+  function isMojikuiFloor(st, idx){
+    return mojikuiFloorIdx(st) === idx;
+  }
+  function dropSpecFor(st, idx){
     var foe = FOES[st.floors[idx]];
     /* イベントのドロップ学年は進行度まで（クリア済み章の学年まで。
        まだ1章もクリアしていなければ小1のみ）。
@@ -12005,7 +12100,7 @@ reset();
         }
       }
     }
-    var spec = {
+    return {
       /* イベントの chapter は 0 にする：全開放（g=9）の抽選で
          章別プールの絞り込みを外し、全字を対象にするため */
       chapter: st.event ? 0 : st.chapter,
@@ -12017,24 +12112,47 @@ reset();
       main: idx === st.floors.length - 1,
       theme: st.reward.theme || []
     };
-    var got = window.ResearchBridge && window.ResearchBridge.drop
-      ? window.ResearchBridge.drop(spec) : [];
+  }
+  function mergeDungeonDrops(got){
     got.forEach(function(k){
       var found = null;
       dungeon.drops.forEach(function(d){ if(d.ch === k.ch) found = d; });
       if(found){ found.n += k.n; found.isNew = found.isNew || k.isNew; }
       else dungeon.drops.push({ch:k.ch, n:k.n, grade:k.grade, isNew:k.isNew});
     });
+  }
+  /* 敵撃破で漢字がドロップする。所持へ即反映・保存される */
+  function rollFloorDrop(st, idx){
+    var got = window.ResearchBridge && window.ResearchBridge.drop
+      ? window.ResearchBridge.drop(dropSpecFor(st, idx)) : [];
+    mergeDungeonDrops(got);
     return got;
   }
-  function showDropCard(st, idx, got){
+  /* 文字喰い：戦闘開始時にドロップを先に抽選する（所持へは反映しない）。
+     敵が取り込んだ字の一覧を返す */
+  function previewFloorDrop(st, idx){
+    return window.ResearchBridge && window.ResearchBridge.previewDrop
+      ? window.ResearchBridge.previewDrop(dropSpecFor(st, idx)) : [];
+  }
+  /* 文字喰い：撃破時に、先取りされていた字を所持へ反映して取り戻す */
+  function grantHeldDrop(held){
+    var got = window.ResearchBridge && window.ResearchBridge.grantRolled
+      ? window.ResearchBridge.grantRolled(held) : [];
+    mergeDungeonDrops(got);
+    return got;
+  }
+  function showDropCard(st, idx, got, recovered){
     var foe = FOES[st.floors[idx]];
     showOverlay(
-      '<div class="adv-card" role="dialog" aria-modal="true" aria-label="漢字ドロップ">' +
+      '<div class="adv-card" role="dialog" aria-modal="true" aria-label="' +
+        (recovered ? "漢字を取り戻した" : "漢字ドロップ") + '">' +
         '<div class="adv-card-kicker">' + stageLabel(st) + "　" + (idx + 1) + "F</div>" +
-        '<h2 class="adv-card-title">漢字を手に入れた！</h2>' +
+        '<h2 class="adv-card-title">' +
+          (recovered ? "漢字を取り戻した！" : "漢字を手に入れた！") + "</h2>" +
         '<p class="adv-card-sub">「' + esc(floorFoeNames(st, idx).join("と")) +
-          '」を倒して、漢字が落ちてきた。</p>' +
+          (recovered
+            ? '」を倒して、先取りされていた漢字を取り戻した。'
+            : '」を倒して、漢字が落ちてきた。') + "</p>" +
         '<div class="adv-drops">' + dropTilesHtml(got) + "</div>" +
         '<div class="adv-btns">' +
           '<button type="button" class="adv-btn adv-btn-primary" id="advDropNext">つぎのフロアへ</button>' +
@@ -12055,9 +12173,16 @@ reset();
     var st = dungeon.stage;
     if(result === "lose"){ showDefeat(st); return; }
     dungeon.carry = snap;
-    var got = rollFloorDrop(st, dungeon.floorIdx);
+    /* 文字喰いフロアでは、先取りされていた字を取り戻す（通常の
+       抽選ドロップは行わない。先取り分がそのフロアのドロップそのもの）。
+       敗北時は先取り分は戻らないが、これは未撃破フロアのドロップが
+       現行でも発生しないことと同義で、所持が減ることはない */
+    var held = dungeon.mojikuiHeld;
+    dungeon.mojikuiHeld = null;
+    var got = held && held.length
+      ? grantHeldDrop(held) : rollFloorDrop(st, dungeon.floorIdx);
     if(dungeon.floorIdx < st.floors.length - 1){
-      if(got.length) showDropCard(st, dungeon.floorIdx, got);
+      if(got.length) showDropCard(st, dungeon.floorIdx, got, !!(held && held.length));
       else { dungeon.floorIdx++; showFloorCard(); }
     }else{
       showClear(st);
