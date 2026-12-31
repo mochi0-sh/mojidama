@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-9">
+<meta name="app-version" content="2026.12.31-10">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -10896,7 +10896,11 @@ reset();
     if(!img || img.tagName !== "IMG" || img.dataset.retried) return;
     if(String(img.getAttribute("src") || "").indexOf("assets/battle/chara/") < 0) return;
     img.dataset.retried = "1";
-    img.src = img.getAttribute("src").split("?")[0] + "?v=2026.12.30-7";
+    /* 版数は meta の app-version から読む（固定値を書くと版上げで
+       食い違う。2026-12-31 の更新バナー不具合と同じ轍を踏まない） */
+    var vm = document.querySelector('meta[name="app-version"]');
+    var vq = vm ? (vm.getAttribute("content") || "1") : "1";
+    img.src = img.getAttribute("src").split("?")[0] + "?v=" + vq;
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
@@ -15991,7 +15995,12 @@ window.Tutorial = (function(){
      新しければ更新バナーを出す。 */
 (function(){
   "use strict";
-  var VERSION = "2026.12.30-7";
+  /* 版数は meta の app-version を正本として読み取る。ここに固定値を
+     書くと版上げのたびに食い違い、更新チェックが「配信中の版 ≠ 自分の版」
+     と誤判定して更新バナーが出続ける（2026.12.30-8〜-9 で実際に発生）。
+     固定値は絶対に書かないこと */
+  var versionMeta = document.querySelector('meta[name="app-version"]');
+  var VERSION = versionMeta ? (versionMeta.getAttribute("content") || "") : "";
   var CACHE = "mojidama-" + VERSION;
   /* 素材キャッシュは版数をまたいで残す（sw.js と同じ名前）。
      掃除で消すと初見の章の敵画像がまた空白になる（2026-12-29監査） */
@@ -16116,7 +16125,7 @@ window.Tutorial = (function(){
         .then(function(text){
           if (!text) return;
           var m = text.match(/name="app-version"\s+content="([^"]+)"/);
-          if (m && m[1] !== VERSION) showUpdate();
+          if (m && VERSION && m[1] !== VERSION) showUpdate();
         })
         .catch(function(){});
     } catch (e) {}
