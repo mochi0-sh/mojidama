@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-13">
+<meta name="app-version" content="2026.12.31-14">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2856,6 +2856,10 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-settings .set-btn-plain{background:rgba(38,34,28,.07);color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(120,110,88,.55)}
 #scr-settings .set-btn-danger{background:linear-gradient(180deg,#b8432f,#9c3222);color:#f7efe0;box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.85),0 3px 10px rgba(60,30,16,.35)}
 #scr-settings .set-btn:active{transform:translateY(1px)}
+#scr-settings .set-version{margin:16px 0 0;text-align:center;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--ink-soft);opacity:.6;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#scr-settings .review-exit{margin-top:12px}
+#reviewPill{position:fixed;right:10px;bottom:calc(var(--safe-b, 0px) + 86px);z-index:60;padding:4px 11px;border-radius:999px;background:rgba(156,50,34,.92);color:#f7efe0;font-size:11px;font-weight:900;letter-spacing:.08em;box-shadow:0 2px 8px rgba(60,30,16,.35);pointer-events:none}
+#reviewPill[hidden]{display:none}
 @media (max-width:360px){
   #scr-settings .set-title{font-size:21px}
   #scr-settings .set-rows dt{font-size:12.5px}
@@ -4306,6 +4310,12 @@ body{position:fixed;inset:0;width:100%}
       <button type="button" class="set-reset" id="setResetBtn">データをリセットする</button>
       <p class="set-warn-note"><span class="nb">字片・スタミナ・冒険者レベル・</span><span class="nb">発見した熟語・</span><span class="nb">所持漢字・字霊の育成・</span><span class="nb">クリア状況など、</span><span class="nb">すべての進行が最初の状態に戻る。</span></p>
     </section>
+    <section class="set-card" id="reviewCard" aria-label="確認モード" hidden>
+      <h2>確認モード</h2>
+      <p class="set-note"><span class="nb">いまは確認用の進行で遊んでいる。</span><span class="nb">本来の進行は退避してあり、</span><span class="nb">失われていない。</span><span class="nb">確認中の進行は、</span><span class="nb">終わるときに破棄される。</span></p>
+      <button type="button" class="set-reset review-exit" id="reviewExitBtn">確認モードを終わる</button>
+    </section>
+    <p class="set-version" id="setVersionLine">字霊（もじだま）　版 <span id="setVersionVal">―</span></p>
   </div>
   <div class="set-scrim" id="setImportScrim">
     <div class="set-confirm" role="dialog" aria-modal="true" aria-labelledby="setImportTitle">
@@ -4315,6 +4325,26 @@ body{position:fixed;inset:0;width:100%}
       <div class="set-confirm-btns">
         <button type="button" class="set-btn set-btn-plain" id="setImportCancel">やめる</button>
         <button type="button" class="set-btn set-btn-danger" id="setImportOk">読み込む</button>
+      </div>
+    </div>
+  </div>
+  <div class="set-scrim" id="reviewScrim">
+    <div class="set-confirm" role="dialog" aria-modal="true" aria-labelledby="reviewConfirmTitle">
+      <h2 id="reviewConfirmTitle">確認モードに入りますか？</h2>
+      <p><span class="nb">本来の進行は退避され、</span><span class="nb">全て解放された確認用の進行に</span><span class="nb">切り替わる。</span><span class="nb">確認モードを終わると、</span><span class="nb">本来の進行へそのまま戻る。</span></p>
+      <div class="set-confirm-btns">
+        <button type="button" class="set-btn set-btn-plain" id="reviewCancel">やめる</button>
+        <button type="button" class="set-btn set-btn-danger" id="reviewOk">入る</button>
+      </div>
+    </div>
+  </div>
+  <div class="set-scrim" id="reviewExitScrim">
+    <div class="set-confirm" role="dialog" aria-modal="true" aria-labelledby="reviewExitTitle">
+      <h2 id="reviewExitTitle">確認モードを終わりますか？</h2>
+      <p><span class="nb">確認中の進行は破棄され、</span><span class="nb">退避してあった本来の進行に戻る。</span></p>
+      <div class="set-confirm-btns">
+        <button type="button" class="set-btn set-btn-plain" id="reviewExitCancel">やめる</button>
+        <button type="button" class="set-btn set-btn-danger" id="reviewExitOk">終わる</button>
       </div>
     </div>
   </div>
@@ -4331,6 +4361,7 @@ body{position:fixed;inset:0;width:100%}
 </main>
 </div>
 
+<div id="reviewPill" hidden>確認モード中</div>
 <div class="scr" id="scr-codex" data-screen="codex">
 <main class="lb-screen" aria-label="図鑑">
   <header class="lb-topbar">
@@ -4793,6 +4824,236 @@ window.GameSave = (function(){
       data = {version: 1, savedAt: null};
       loaded = true;
     }
+  };
+})();
+
+/* ===== 確認モード（2026-12-31 第15段・総監督の全確認用） =====
+   設定画面の版数表示を5回タップすると入れる隠しスイッチ。
+   入ると本来のセーブ（localStorage の生文字列）を別枠へ退避し、
+   全解放・最大強化の確認用セーブに切り替える。終わると退避した
+   生文字列をそのまま書き戻すので、本来の進行は一切変更されない。
+   【本番リリース時の無効化】下の ENABLED を false に変えるだけで、
+   入口（タップ判定・確認カード・ピル）は丸ごと無効になる。
+   さらに、無効な版で確認モード中の端末が開いた場合は、起動時に
+   退避済みの本来のセーブへ自動で戻してから開き直す（取り残し防止）。
+   退避先キーは引き継ぎ（importData）の対象外で、書き出し文字列にも
+   含まれない。確認モード中に読み込み・リセットを行っても退避側は
+   触られない（読み込み先・リセット先は常に表示中のセーブだけ）。 */
+window.ReviewMode = (function(){
+  var ENABLED = true; /* ← 本番リリースでは false にする */
+  var SAVE_KEY = "zi-ling-save-v1";
+  var BACKUP_KEY = "zi-ling-review-backup-v1";
+  var ACTIVE_KEY = "zi-ling-review-active-v1";
+  var NONE = "__none__";
+  function ls(){ try { return window.localStorage; } catch (e) { return null; } }
+  function isActive(){
+    var s = ls(); return !!(s && s.getItem(ACTIVE_KEY) === "1");
+  }
+  /* --- 起動時の取り残し防止：無効な版では自動で本来のセーブへ戻す --- */
+  if (!ENABLED && isActive()){
+    var s0 = ls(), b0 = s0 && s0.getItem(BACKUP_KEY);
+    if (b0 !== null){
+      if (b0 === NONE) s0.removeItem(SAVE_KEY);
+      else s0.setItem(SAVE_KEY, b0);
+    }
+    s0.removeItem(BACKUP_KEY); s0.removeItem(ACTIVE_KEY);
+    window.location.reload();
+    return {enabled: false, isActive: function(){ return false; }};
+  }
+  /* 確認用セーブの生成。研究データ読み込み後に呼ぶ前提
+     （ResearchBridge.ready() が false の間は生成しない） */
+  var LIN = ["beast", "dragon", "rock", "bird", "plant", "spirit"];
+  function spiritKeys(){
+    var out = [];
+    LIN.forEach(function(l){
+      out.push("base_" + l + "_1");
+      for (var a = 1; a <= 3; a++) out.push("evo1_" + l + "_" + a);
+      for (var b = 1; b <= 9; b++) out.push("evo2_" + l + "_" + b);
+      out.push("special_" + l + "_1", "special_" + l + "_2");
+    });
+    return out;
+  }
+  /* 実戦級の候補語。生成時に ResearchBridge.wordGrade で実在を確かめ、
+     通らない語は使わない。二字＝通常枠、三・四字＝奥義枠の候補 */
+  var POOL2 = ["雷電","爆炎","烈火","氷結","旋風","紅蓮","蒼天","大地",
+    "疾風","迅雷","崩壊","波濤","烈風","凍結","落雷","地震","吹雪",
+    "雷鳴","火炎","溶岩","隕石","猛撃","襲撃","破壊","突破","制圧",
+    "粉砕","斬撃","突撃","鉄壁","守護","加護","鼓舞","激励","回復",
+    "治癒","安心","再生","蘇生","救済","睡眠","混乱","麻痺","衰弱",
+    "封印","束縛","幻惑","催眠","弱体","腐食","剣舞","狙撃","貫通","連続","攻撃"];
+  var POOL_ULT = ["風林火山","疾風迅雷","雪月花","一騎当千","天衣無縫",
+    "電光石火","森羅万象","五里霧中","一期一会","花鳥風月",
+    "温故知新","臥薪嘗胆","切磋琢磨","勇猛果敢","金剛不壊","起死回生",
+    "完全無欠","天下無双","大器晩成","不老不死"];
+  /* 現在の姿（系統ごとに第二進化の1番目）の役割判定用メタ。
+     EvoForge.canEquip に渡し、役割で装備できない種別を避ける */
+  var CURRENT_META = {
+    evo2_beast_1:  {key:"evo2_beast_1",  lineage:"獣",   stage:"第二進化", type:"追撃型"},
+    evo2_dragon_1: {key:"evo2_dragon_1", lineage:"竜",   stage:"第二進化", type:"両断型"},
+    evo2_rock_1:   {key:"evo2_rock_1",   lineage:"岩",   stage:"第二進化", type:"鉄壁型"},
+    evo2_bird_1:   {key:"evo2_bird_1",   lineage:"鳥",   stage:"第二進化", type:"一閃型"},
+    evo2_plant_1:  {key:"evo2_plant_1",  lineage:"草木", stage:"第二進化", type:"慈雨型"},
+    evo2_spirit_1: {key:"evo2_spirit_1", lineage:"霊",   stage:"第二進化", type:"深淵型"}
+  };
+  function wordOk(w){
+    return !!(window.ResearchBridge && window.ResearchBridge.wordGrade &&
+      window.ResearchBridge.wordGrade(w) !== null);
+  }
+  function generate(){
+    var bridge = window.ResearchBridge;
+    if (!bridge || !bridge.ready()) return null;
+    var pool2 = POOL2.filter(wordOk);
+    var poolUlt = POOL_ULT.filter(wordOk);
+    var used = {}, discovered = {}, levels = {};
+    function noteWord(w){ discovered[w] = true; levels[w] = 5; }
+    function pickSkills(meta, seed){
+      var out = [];
+      for (var i = 0; i < pool2.length && out.length < 4; i++){
+        var w = pool2[(i + seed) % pool2.length];
+        if (used[w]) continue;
+        if (meta && window.EvoForge && window.SkillForge &&
+            !window.EvoForge.canEquip(meta,
+              window.SkillForge.typeOf(w))) continue;
+        used[w] = true; out.push(w); noteWord(w);
+      }
+      return out;
+    }
+    function pickUlt(seed){
+      for (var i = 0; i < poolUlt.length; i++){
+        var w = poolUlt[(i + seed) % poolUlt.length];
+        if (!used[w]){ used[w] = true; noteWord(w); return w; }
+      }
+      return null;
+    }
+    var keys = spiritKeys();
+    var growth = {};
+    /* 現在の姿6体を先に割り当てる（候補語の一意プールを使い切って
+       後半の系統に技や奥義が付かなくなるのを防ぐ）。記録のみの姿は
+       候補の使い回しでよい（装備の一意化の対象は現在の姿だけ） */
+    Object.keys(CURRENT_META).forEach(function(k, idx){
+      var skills = pickSkills(CURRENT_META[k], idx * 3);
+      growth[k] = {lv: 99, exp: 0, skills: skills, ult: pickUlt(idx)};
+    });
+    keys.forEach(function(k, idx){
+      if (growth[k]) return;
+      var skills = [0, 1, 2, 3].map(function(j){
+          return pool2[(idx * 4 + j) % pool2.length]; })
+        .filter(function(w, j, a){ return a.indexOf(w) === j; });
+      skills.forEach(noteWord);
+      var ult = poolUlt[idx % poolUlt.length] || null;
+      if (ult) noteWord(ult);
+      growth[k] = {lv: 99, exp: 0, skills: skills, ult: ult};
+    });
+    /* 合体奥義の目標語は発見済みにして図鑑で確認できるようにする */
+    ["風林火山", "雪月花", "疾風迅雷"].forEach(function(w){
+      if (wordOk(w)) noteWord(w);
+    });
+    /* 所持漢字：発見済み語の構成字＋小1・小2の字に 9 枚ずつ。
+       全字を所持にしないのは、物語の漢字復元（ever-obtained）が
+       所持字からも再構成されるためで、全字所持だと物語文が最初から
+       全て漢字表記になり、ひらがな側の確認ができなくなるため */
+    var stock = {};
+    function stockChar(c){ if (c) stock[c] = 9; }
+    Object.keys(discovered).forEach(function(w){
+      w.split("").forEach(stockChar);
+    });
+    bridge.inventory().forEach(function(k){
+      if (!k.codexOnly && (k.grade === 1 || k.grade === 2)) stockChar(k.ch);
+    });
+    var cleared = {}, loops = {};
+    for (var ch = 1; ch <= 22; ch++){
+      var n = ch <= 8 ? 5 : ch <= 17 ? 6 : 7;
+      for (var s = 1; s <= n; s++){
+        cleared[ch + "-" + s] = true; loops[ch + "-" + s] = 1;
+      }
+    }
+    var chaptersSeen = {};
+    for (var c2 = 1; c2 <= 22; c2++) chaptersSeen[c2] = true;
+    var byKey = {}, KINDS = ["attack", "magic", "heal", "support",
+      "debuff", "chain", "defend", "normal", "aoe", "weak", "break", "win"];
+    keys.forEach(function(k){
+      var rec = {}; KINDS.forEach(function(kind){ rec[kind] = 999; });
+      byKey[k] = rec;
+    });
+    return {
+      version: 1, savedAt: Date.now(),
+      title: {started: true, tutorialDone: true},
+      story: {introSeen: true, chapters: chaptersSeen},
+      adventurer: {lv: 99, exp: 0},
+      research: {
+        material: 999999,
+        stock: stock,
+        discovered: Object.keys(discovered),
+        xp: 99999, tried: {}, records: [],
+        wordLevels: levels, gattai: []
+      },
+      adventure: {
+        stamina: 100, staminaAt: Date.now(),
+        cleared: cleared, loops: loops,
+        eventUsed: {date: "", count: 0}, expEventUsed: {date: "", count: 0}
+      },
+      spirits: {
+        owned: keys.slice(),
+        growth: growth,
+        target: "evo2_beast_1", homeSpirit: "evo2_beast_1",
+        party: ["evo2_beast_1", "evo2_dragon_1", "evo2_rock_1",
+                "evo2_bird_1"],
+        joinedSeen: 6,
+        special: {
+          unlocked: keys.filter(function(k){
+            return k.indexOf("special_") === 0; }),
+          active: {}
+        }
+      },
+      playstats: {byKey: byKey}
+    };
+  }
+  /* 退避と切り替え（リロードは呼び出し側）。戻り値 false は失敗 */
+  function swapIn(){
+    var s = ls(); if (!s || isActive()) return false;
+    var review = generate(); if (!review) return false;
+    if (window.GameSave) window.GameSave.flush();
+    var raw = s.getItem(SAVE_KEY);
+    s.setItem(BACKUP_KEY, raw === null ? NONE : raw);
+    s.setItem(SAVE_KEY, JSON.stringify(review));
+    s.setItem(ACTIVE_KEY, "1");
+    return true;
+  }
+  function swapOut(){
+    var s = ls(); if (!s || !isActive()) return false;
+    var b = s.getItem(BACKUP_KEY);
+    if (b === null) return false; /* 退避が無いのに終わらない */
+    if (window.GameSave) window.GameSave.flush();
+    if (b === NONE) s.removeItem(SAVE_KEY);
+    else s.setItem(SAVE_KEY, b);
+    s.removeItem(BACKUP_KEY); s.removeItem(ACTIVE_KEY);
+    return true;
+  }
+  function enter(){
+    if (!ENABLED || isActive()) return false;
+    if (!swapIn()) return false;
+    window.location.reload();
+    return true;
+  }
+  function exit(){
+    if (!isActive()) return false;
+    if (!swapOut()) return false;
+    window.location.reload();
+    return true;
+  }
+  function reflectPill(){
+    var pill = document.getElementById("reviewPill");
+    if (pill) pill.hidden = !(ENABLED && isActive());
+  }
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", reflectPill);
+  else reflectPill();
+  return {
+    enabled: ENABLED,
+    isActive: isActive,
+    enter: enter, exit: exit,
+    generate: generate, swapIn: swapIn, swapOut: swapOut,
+    reflectPill: reflectPill
   };
 })();
 
@@ -14977,6 +15238,66 @@ reset();
     var spirits = window.GameSave.section("spirits");
     $("setOwned").textContent = spirits && Array.isArray(spirits.owned)
       ? spirits.owned.length + "体" : "―";
+    renderReviewUi();
+  }
+  /* ===== 確認モードの入口と終了（2026-12-31 第15段） =====
+     入口は版数表示の5回タップ（通常の操作では目につかない）。
+     ReviewMode.enabled が false の版では一切配線しない */
+  var reviewOn = !!(window.ReviewMode && window.ReviewMode.enabled &&
+                    window.ReviewMode.isActive());
+  function renderReviewUi(){
+    var vm = document.querySelector('meta[name="app-version"]');
+    $("setVersionVal").textContent = vm ? vm.getAttribute("content") : "―";
+    reviewOn = !!(window.ReviewMode && window.ReviewMode.enabled &&
+                  window.ReviewMode.isActive());
+    $("reviewCard").hidden = !reviewOn;
+    if (window.ReviewMode) window.ReviewMode.reflectPill();
+  }
+  if (window.ReviewMode && window.ReviewMode.enabled){
+    var tapCount = 0, tapTimer = null;
+    $("setVersionLine").addEventListener("click", function(){
+      if (reviewOn) return; /* 確認モード中は終了ボタンから出る */
+      tapCount++;
+      if (tapTimer) clearTimeout(tapTimer);
+      tapTimer = setTimeout(function(){ tapCount = 0; }, 3000);
+      if (tapCount >= 5){
+        tapCount = 0;
+        if (!window.ResearchBridge || !window.ResearchBridge.ready()){
+          ioSay("漢字データを読み込み中だ。少し待ってからもう一度。", true);
+          return;
+        }
+        $("reviewScrim").classList.add("open");
+        $("reviewCancel").focus();
+      }
+    });
+    $("reviewCancel").addEventListener("click", function(){
+      $("reviewScrim").classList.remove("open");
+    });
+    $("reviewScrim").addEventListener("click", function(ev){
+      if (ev.target === $("reviewScrim"))
+        $("reviewScrim").classList.remove("open");
+    });
+    $("reviewOk").addEventListener("click", function(){
+      $("reviewScrim").classList.remove("open");
+      if (!window.ReviewMode.enter())
+        ioSay("確認モードに入れなかった。読み込みが終わってから試そう。", true);
+    });
+    $("reviewExitBtn").addEventListener("click", function(){
+      $("reviewExitScrim").classList.add("open");
+      $("reviewExitCancel").focus();
+    });
+    $("reviewExitCancel").addEventListener("click", function(){
+      $("reviewExitScrim").classList.remove("open");
+    });
+    $("reviewExitScrim").addEventListener("click", function(ev){
+      if (ev.target === $("reviewExitScrim"))
+        $("reviewExitScrim").classList.remove("open");
+    });
+    $("reviewExitOk").addEventListener("click", function(){
+      $("reviewExitScrim").classList.remove("open");
+      if (!window.ReviewMode.exit())
+        ioSay("退避したデータが見つからず、戻れなかった。", true);
+    });
   }
   document.querySelectorAll('[data-go="settings"]').forEach(function(btn){
     btn.addEventListener("click", renderSettings);
