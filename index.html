@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-21">
+<meta name="app-version" content="2026.12.31-22">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -12278,7 +12278,8 @@ reset();
      曜日ごとに部首の系列が変わる日替わりダンジョン。各曜日
      3ステージ×5フロアで、ステージごとに難易度が上がる【監督決定】。
      スタミナは段階消費 15／20／25（design-stamina の確定値）。
-     敵は対応章の既存敵を再利用し（今回の新素材の敵は試練の間のみ）、
+     敵は当初、対応章の既存敵の再利用だったが、2027-01-01 第22段で
+     監督制作の曜日専用敵49体（下記 WEEKDAY_FOE_NAMES）に差し替えた。
      背景とBGMは曜日専用の新素材を使う。ドロップとクリア報酬の漢字は
      その曜日の部首群のプール（章別漢字セットの正本TSVから生成。
      熟語ゼロ字は現行の線引きどおりドロップ対象から除く）から出る。
@@ -12316,6 +12317,44 @@ reset();
     {exp:160, shards:50, kanji:3}
   ];
   var weekdayUsed = {date:"", done:{}}; /* 当日のクリア済み "mon-1" 等 */
+
+  /* 曜日専用敵49体（2027-01-01 第22段・監督制作の確定素材）：
+     7系列×（雑魚4体＋ボス3体）。数値・属性・弱点は第21段で
+     そのスロットを占めていた対応章の敵をそのまま複製し、
+     名前と姿だけを差し替える（役割の並び・最終フロアの
+     構成は第21段のまま）。対応：za＝雑魚A（章群1のa）／
+     zb＝雑魚B（章群1のb）／zb2＝雑魚B（章群2のb。ステージ1の
+     2フロア目だけ章群2の数値だったための複製）／zc＝雑魚C（c）／
+     zd＝雑魚D（章群2のa）／b1＝ボス1（mid）／b2＝ボス2（strong）／
+     b3＝ボス3（最終章のboss）。章が1つだけの系列では章群2は
+     章群1に丸める。敵の説明文は未設定（試練ボスと同じ扱い） */
+  var WEEKDAY_FOE_NAMES = {
+    mon:{za:"雨垂れ坊", zb:"空鯉幟", zc:"角栄螺", zd:"笹舟渡し", b1:"水車の大蝲蛄", b2:"滝割りの大鯉", b3:"大海嘯の海坊主"},
+    tue:{za:"蚊遣り豚", zb:"天道虫の円盤", zc:"月見団子", zd:"はぐれ凧", b1:"暁の大雄鶏", b2:"三日月の射手", b3:"日輪の焔王"},
+    wed:{za:"木魚小僧", zb:"竹蜻蛉", zc:"藁箒", zd:"焦げむすび", b1:"苔むす大樹懶", b2:"大鎌の案山子王", b3:"千年杉の大顎"},
+    thu:{za:"片目達磨", zb:"歩き灯籠", zc:"玉連ね", zd:"泥鍬", b1:"棚田の鎧獣", b2:"阿吽の双頭石獣", b3:"八峰の大蛇"},
+    fri:{za:"小槌打ち", zb:"断ち鋏", zc:"矢筒負い", zd:"から荷車", b1:"轟きの大牛車", b2:"強弓の大鷹", b3:"黒鉄の大鍛冶王"},
+    sat:{za:"蛍籠", zb:"膨れ雀", zc:"羽子つき", zd:"鳴り下駄", b1:"墨縞の大縞馬", b2:"疾風の大蜻蛉", b3:"千里の大鷲獅子"},
+    sun:{za:"結び文", zb:"焦り砂時計", zc:"はずみ手毬", zd:"曇り眼鏡", b1:"二枚舌の大変色", b2:"疑心の九尾", b3:"乱れ筆の大書聖"}
+  };
+  var WEEKDAY_FOE_SLOTS = [
+    ["za", 0, "a", "za"], ["zb", 0, "b", "zb"], ["zb2", 1, "b", "zb"],
+    ["zc", 0, "c", "zc"], ["zd", 1, "a", "zd"], ["b1", 1, "mid", "b1"],
+    ["b2", 0, "strong", "b2"], ["b3", -1, "boss", "b3"]
+  ];
+  WEEKDAY_DEFS.forEach(function(def){
+    var names = WEEKDAY_FOE_NAMES[def.key];
+    WEEKDAY_FOE_SLOTS.forEach(function(s){
+      var ci = s[1] < 0 ? def.chapters.length - 1
+             : Math.min(s[1], def.chapters.length - 1);
+      var src = FOES[def.chapters[ci] + s[2]], e = {};
+      for (var k in src) e[k] = src[k];
+      e.name = names[s[3]];
+      e.img = "assets/battle/chara/enemy_week_" + def.key + "_" +
+              s[3] + ".webp";
+      FOES["w" + def.key + "-" + s[0]] = e;
+    });
+  });
   function weekdayDef(date){
     var d = (date || new Date()).getDay();
     for (var i = 0; i < WEEKDAY_DEFS.length; i++)
@@ -12332,14 +12371,15 @@ reset();
     return weekdayUsed.date === weekdayToday() && !!weekdayUsed.done[key];
   }
   function weekdayFloors(def, stageNo){
-    var chs = def.chapters;
-    function k(ci, role){ return chs[ci % chs.length] + role; }
+    /* 役割の並びは第21段のまま（ステージ1＝a,b,c,a,b／
+       ステージ2＝b,mid,c,a,strong／ステージ3＝c,mid,strong,mid,boss）。
+       返すキーが曜日専用敵に変わっただけ */
+    var p = "w" + def.key + "-";
     if (stageNo === 1)
-      return [k(0,"a"), k(1,"b"), k(0,"c"), k(1,"a"), k(0,"b")];
+      return [p + "za", p + "zb2", p + "zc", p + "zd", p + "zb"];
     if (stageNo === 2)
-      return [k(0,"b"), k(1,"mid"), k(0,"c"), k(1,"a"), k(0,"strong")];
-    return [k(0,"c"), k(1,"mid"), k(0,"strong"), k(1,"mid"),
-            k(chs.length - 1,"boss")];
+      return [p + "zb", p + "b1", p + "zc", p + "zd", p + "b2"];
+    return [p + "zc", p + "b1", p + "b2", p + "b1", p + "b3"];
   }
   function weekdayStageList(date){
     var def = weekdayDef(date);
