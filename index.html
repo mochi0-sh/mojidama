@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-12">
+<meta name="app-version" content="2026.12.31-13">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -460,6 +460,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-research .xp-bar{height:5px;border-radius:999px;background:rgba(243,238,226,.22);overflow:hidden}
 #scr-research .xp-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),#9fd0c8);transition:width .5s ease}
 #scr-research .len-tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:2px 12px 0}
+#scr-research .len-tabs.gattai-locked{grid-template-columns:repeat(3,1fr)}
+#scr-research .len-tabs button[hidden]{display:none}
 #scr-research .len-tabs button{
   background:rgba(243,238,226,.78);border:1.5px solid rgba(41,45,48,.65);
   border-radius:5px 13px 5px 13px;padding:5px 4px 4px;min-height:44px;
@@ -11562,11 +11564,11 @@ reset();
       if(st.id === "6-1")
         return "小学校最後の章。ステージ6-1をクリアしよう";
       if(st.id === "7-1")
-        return "中学生編の始まり。ステージ7-1をクリアしよう";
+        return "第二編の始まり。ステージ7-1をクリアしよう";
       if(st.id === "10-1")
-        return "高校生編の始まり。ステージ10-1をクリアしよう";
+        return "高校の漢字の始まり。ステージ10-1をクリアしよう";
       if(st.id === "13-1")
-        return "全開放編の始まり。合体研究も解放された。ステージ13-1をクリアしよう";
+        return "第三編の始まり。合体研究も解放された。ステージ13-1をクリアしよう";
       if(JOIN_GOALS[st.id])
         return "ステージ" + st.id + "クリアで" + JOIN_GOALS[st.id] + "が仲間になる";
       if(Number(st.id.split("-")[1]) === chapterStages(st.chapter).length)
@@ -12435,9 +12437,9 @@ reset();
     if(firstClear && st.id === "5-5")
       featureTexts.push("次は小学校最後の第6章。その先には、中学・高校への扉が待っている");
     if(firstClear && st.id === "6-5")
-      featureTexts.push("小学校の区切りを越えた。中学生編・第7章が解放され、中学生の漢字が落ちるようになった");
+      featureTexts.push("小学校の区切りを越えた。第二編・第7章が解放され、中学生の漢字が落ちるようになった");
     if(firstClear && st.id === "9-6")
-      featureTexts.push("中学生編を制覇した。高校生編・第10章が解放され、高校生の漢字が落ちるようになった");
+      featureTexts.push("中学校の区切りを越えた。第10章が解放され、高校生の漢字が落ちるようになった");
     var nextStepText =
       (firstClear && st.id === "1-5")
         ? "イベントも解放された。経験値ダンジョンと字片の洞窟に挑戦できる"
@@ -16473,6 +16475,18 @@ window.Tutorial = (function(){
     if(!b.unlocked()) return "第13章で解放";
     return "発見 " + b.list().length + "語";
   }
+  /* 合体タブは第三編（第13章）到達まで出さない（先を見せない方針）。
+     解放判定は GattaiBridge.unlocked()＝ChapterFeatures.gattaiUnlocked()
+     （第13章解放と同時）そのものを使う */
+  function refreshGattaiTab(){
+    var b = window.GattaiBridge;
+    var unlocked = !!(b && b.unlocked());
+    gtBtn.hidden = !unlocked;
+    tabs.classList.toggle("gattai-locked", !unlocked);
+    if(!unlocked && active) exit();
+    var note = $("tabNoteG");
+    if(note) note.textContent = noteText();
+  }
   function render(){
     var note = $("tabNoteG");
     if(note) note.textContent = noteText();
@@ -16484,11 +16498,14 @@ window.Tutorial = (function(){
       $("gtParts").innerHTML = "";
       cost.textContent = "";
       btn.disabled = true;
-      msg.textContent = "合体研究は全開放編（第13章）の開始で解放される。まずは冒険を進めよう。";
+      msg.textContent = "合体研究は第三編（第13章）の開始で解放される。まずは冒険を進めよう。";
       $("gtFound").innerHTML = "";
       return;
     }
-    b.ensureTargets().then(render);
+    /* 未読込のときだけ、読み込み完了後に描き直す（読込済みで毎回
+       .then(render) すると、解決済みPromise経由で render が無限に
+       回り続けるため。2026-12-31 検証で発見した既存不具合の最小修正） */
+    if(!b.targetsReady()) b.ensureTargets().then(render);
     /* 選んだ部品 */
     $("gtSel").innerHTML = sel.length
       ? sel.map(function(w, i){
@@ -16605,11 +16622,11 @@ window.Tutorial = (function(){
     }
     render();
   });
-  /* 研究画面を開くたびに解放状態と発見数を反映する */
+  /* 起動時と、研究画面を開くたびに、合体タブの表示と解放状態・発見数を反映する */
+  refreshGattaiTab();
   document.querySelectorAll('[data-go="research"]').forEach(function(btn){
     btn.addEventListener("click", function(){
-      var note = $("tabNoteG");
-      if(note) note.textContent = noteText();
+      refreshGattaiTab();
       if(active) render();
     });
   });
