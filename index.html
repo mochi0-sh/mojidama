@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-4">
+<meta name="app-version" content="2026.12.31-5">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2294,6 +2294,12 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-growth .gr-evo-btn:active:not(:disabled){transform:translateY(1px)}
 #scr-growth .gr-evo-final{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;
   font-family:var(--serif);font-size:19px;font-weight:900;letter-spacing:.18em;text-indent:.18em;color:#e8ddc2;line-height:1.5}
+/* 特殊形態の見出しと「現在の姿」の表示（第6段） */
+#scr-growth .gr-sp-head{flex:none;display:flex;align-items:baseline;gap:9px;margin:1px 2px 7px;
+  font-family:var(--serif);font-size:16px;font-weight:900;letter-spacing:.12em;color:#e8ddc2}
+#scr-growth .gr-sp-head span{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.03em;color:#b7ab8d}
+#scr-growth .gr-sp-now{margin:0;text-align:center;font-family:var(--serif);font-size:13.5px;
+  font-weight:900;letter-spacing:.08em;color:#6b5a2e;line-height:1.4}
 /* スキル装備: CSSの札。名前と文字力は区切り線で分けた別枠に置く */
 #scr-growth .gr-skills{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px}
 #scr-growth .gr-skill{
@@ -6296,9 +6302,40 @@ window.EvoForge = (function(){
     var tier = sp.stage === "第二進化" ? 1 : 0;
     return {kind:kind, label:COND_LABEL[kind], need:COND_NEED[kind][tier]};
   }
+  /* 特殊形態の解放条件（2026-12-31 第6段・設計書 design-special-unlock
+     案Aを監督採用）。極＝系統の看板種別を深く積む、反＝対極種別に触れる。
+     Lv・字片は12体共通（Lv.25／字片200）。冒険者Lv.25は第8章クリア時点の
+     初回報酬だけでも届く水準で、字霊Lvの上限（＝冒険者Lv）とも破綻しない。
+     遊び方回数は COND_NEED の種別頻度の考え方で調整した確定値：
+     極は頻出種別（攻撃・属性・防御）80回を基準に、連鎖は8/12比で55回、
+     回復・妨害は5/12比で35回。反は頻出種別25回を基準に、連鎖18回、
+     支援・妨害は「量ではなく接触」として12回 */
+  var SPECIAL_COND = {
+    special_beast_1:{kind:"attack", need:80},   /* イカヅキ（極） */
+    special_beast_2:{kind:"support", need:12},  /* カムナビ（反） */
+    special_dragon_1:{kind:"magic", need:80},   /* タカマ（極） */
+    special_dragon_2:{kind:"defend", need:25},  /* ミナソコ（反） */
+    special_rock_1:{kind:"defend", need:80},    /* イワガネ（極） */
+    special_rock_2:{kind:"chain", need:18},     /* ユウヅツ（反） */
+    special_bird_1:{kind:"chain", need:55},     /* ヒサカタ（極） */
+    special_bird_2:{kind:"defend", need:25},    /* ヨゴモリ（反） */
+    special_plant_1:{kind:"heal", need:35},     /* イクチヨ（極） */
+    special_plant_2:{kind:"debuff", need:12},   /* イチシ（反） */
+    special_spirit_1:{kind:"debuff", need:35},  /* ヨモツ（極） */
+    special_spirit_2:{kind:"normal", need:25}   /* アラタマ（反） */
+  };
+  var SPECIAL_NEED_LV = 25, SPECIAL_SHARD = 200;
+  function specialConditionOf(sp){
+    var c = sp && SPECIAL_COND[sp.key];
+    if (!c) return null;
+    return {kind:c.kind, label:COND_LABEL[c.kind], need:c.need,
+            needLv:SPECIAL_NEED_LV, shardCost:SPECIAL_SHARD,
+            kyoku: /_1$/.test(sp.key)};
+  }
   return {roleOf:roleOf, adjustStats:adjustStats, affinityOf:affinityOf,
           affinityLabel:affinityLabel, applyAffinity:applyAffinity,
-          conditionOf:conditionOf, canEquip:canEquip,
+          conditionOf:conditionOf, specialConditionOf:specialConditionOf,
+          canEquip:canEquip,
           forbiddenType:forbiddenType, favoredStates:favoredStates,
           ROLE_LABEL:ROLE_LABEL};
 })();
@@ -12277,14 +12314,83 @@ reset();
     });
     return found;
   }
+  /* ===== 特殊形態の解放・切替（2026-12-31 第6段・設計書
+     design-special-unlock 案A）=====
+     特殊形態は進化分岐ではない（親子に含めない）。系統の字霊が第二進化へ
+     到達した後、極＝看板の深掘り／反＝対極への接触で独立に解放し、
+     解放後は戦闘外で自由に切り替える（切替は無料・字片は解放時のみ）。
+     状態は spirits セーブの special に保存する：
+     unlocked＝解放済みの特殊形態キー、active＝基本キー→使用中の特殊形態キー */
+  var specialState = {unlocked:{}, active:{}};
+  (function restoreSpecial(){
+    var saved = window.GameSave.section("spirits");
+    if (!saved || !saved.special) return;
+    if (Array.isArray(saved.special.unlocked))
+      saved.special.unlocked.forEach(function(k){
+        if (byKey[k] && byKey[k].stage === "特殊形態")
+          specialState.unlocked[k] = true;
+      });
+    if (saved.special.active && typeof saved.special.active === "object")
+      Object.keys(saved.special.active).forEach(function(bk){
+        var ak = saved.special.active[bk];
+        if (byKey[bk] && byKey[ak] && specialState.unlocked[ak])
+          specialState.active[bk] = ak;
+      });
+    Object.keys(specialState.unlocked).forEach(function(k){
+      byKey[k].owned = true;
+    });
+  })();
+  function specialBaseKeyOf(sp){ return "base_" + sp.key.split("_")[1] + "_1"; }
+  function isSpecialUnlocked(sp){
+    return !!sp && sp.stage === "特殊形態" && !!specialState.unlocked[sp.key];
+  }
+  /* その個体が使用中の特殊形態（なければ null） */
+  function activeSpecialOf(sp){
+    if (!sp) return null;
+    var ak = specialState.active[specialBaseKeyOf(sp)];
+    return ak && specialState.unlocked[ak] ? byKey[ak] : null;
+  }
+  /* 特殊形態の門：その系統の字霊が第二進化のいずれかに到達しているか */
+  function lineageGateMet(sp){
+    var en = sp.key.split("_")[1];
+    for (var n = 1; n <= 9; n++){
+      var k = "evo2_" + en + "_" + n;
+      if (byKey[k] && byKey[k].owned) return true;
+    }
+    return false;
+  }
+  /* 系統の全形態（基本・第一進化3・第二進化9・特殊2）の PlayStats 合算。
+     進化で姿キーが変わっても、個体の通算履歴として数える。
+     既存セーブの過去の記録もそのまま進捗になる */
+  function lineagePlayTotal(sp, kind){
+    if (!window.PlayStats) return 0;
+    var en = sp.key.split("_")[1], total = 0;
+    var keys = ["base_" + en + "_1"];
+    [1, 2, 3].forEach(function(n){ keys.push("evo1_" + en + "_" + n); });
+    for (var n = 1; n <= 9; n++) keys.push("evo2_" + en + "_" + n);
+    keys.push("special_" + en + "_1", "special_" + en + "_2");
+    keys.forEach(function(k){ total += window.PlayStats.get(k, kind); });
+    return total;
+  }
   /* 進化後の姿を所持している進化前の姿は「記録のみ」。
      一覧には記録として残るが、育成・編成・戦闘の対象にはならない */
   function isRecordOnly(sp){
-    return !!sp && ownedDescendants(sp).length > 0;
+    if (!sp || sp.stage === "特殊形態") return false;
+    if (ownedDescendants(sp).length > 0) return true;
+    /* 特殊形態を使用中のとき、第二進化の姿は表に出ない（記録と同じ扱い） */
+    return !!activeSpecialOf(sp);
   }
-  /* その個体の現在の姿（所持している進化先のうち最も進んだ姿）。
+  /* その個体の現在の姿（特殊形態を使用中ならその姿、なければ
+     所持している進化先のうち最も進んだ姿）。
      進化していない字霊はそのまま返す */
   function currentFormOf(sp){
+    var act = activeSpecialOf(sp);
+    if (act) return act;
+    if (sp.stage === "特殊形態") {
+      /* 使用中でない特殊形態から呼ばれたら、個体（基本）の現在の姿を返す */
+      var base = byKey[specialBaseKeyOf(sp)];
+      if (base && base !== sp) return currentFormOf(base);
+    }
     var desc = ownedDescendants(sp);
     if (!desc.length) return sp;
     var rank = {"基本":0, "第一進化":1, "第二進化":2, "特殊形態":3};
@@ -12292,7 +12398,12 @@ reset();
       return (rank[b.stage] - rank[a.stage]) || (a.idx - b.idx);
     })[0];
   }
-  function isCurrent(sp){ return !!sp && sp.owned && !isRecordOnly(sp); }
+  function isCurrent(sp){
+    if (!sp) return false;
+    if (sp.stage === "特殊形態")
+      return isSpecialUnlocked(sp) && activeSpecialOf(sp) === sp;
+    return sp.owned && !isRecordOnly(sp);
+  }
   /* 編成の正規化：進化前の姿が入っていたら進化後の姿に置き換え、
      重複と未所持を除いて4体までに収める（既存セーブの移行も兼ねる） */
   function sanitizeParty(keys){
@@ -12606,9 +12717,18 @@ reset();
       var clue = "";
       if (stage === "特殊形態" && window.ChapterFeatures &&
           window.ChapterFeatures.specialClueUnlocked()){
-        clue = '<p class="sp-special-clue"><b>特殊形態の手がかり</b><br>' +
-          '森の奥で、進化とは違う姿の気配がする。特殊形態は12体。' +
-          '目覚め方はまだ分からない。熟語と字霊のつながりを深めていこう。</p>';
+        /* 手がかりは2段：いずれかの系統が第二進化へ到達したら、
+           育成画面へ誘導する文面に進める（条件そのものには触れない） */
+        var gateReached = list.some(function(x){
+          return x.stage === "第二進化" && x.owned;
+        });
+        clue = gateReached
+          ? '<p class="sp-special-clue"><b>特殊形態の手がかり</b><br>' +
+            '進化の先に、違う姿の気配が濃くなってきた。' +
+            '育成で、その字霊の歩みを見てみよう。</p>'
+          : '<p class="sp-special-clue"><b>特殊形態の手がかり</b><br>' +
+            '森の奥で、進化とは違う姿の気配がする。特殊形態は12体。' +
+            '目覚め方はまだ分からない。熟語と字霊のつながりを深めていこう。</p>';
       }
       return '<section aria-label="' + stage + '">' +
         '<div class="sp-sec-head"><h2>' + stage + '</h2><span class="rule" aria-hidden="true"></span>' +
@@ -12821,6 +12941,10 @@ reset();
     if (record) {
       partyHtml = '<p class="sp-grow-note">進化前の姿の記録。' +
         '編成・育成は現在の姿「' + esc(current.name) + '」で行う。</p>';
+    } else if (s.stage === "特殊形態" && activeSpecialOf(s) !== s) {
+      /* 解放済みでも使用中でない特殊形態は、編成から直接入れない */
+      partyHtml = '<p class="sp-grow-note">特殊形態は、育成画面で姿を' +
+        '切り替えて使う。</p>';
     } else if (s.party) {
       partyHtml = '<button type="button" class="sp-party-btn is-out" id="spPartyBtn"' +
         (party.length <= 1 ? " disabled" : "") + '>' +
@@ -12989,7 +13113,12 @@ reset();
       target: byKey[grTarget] ? currentFormOf(byKey[grTarget]).key : grTarget,
       homeSpirit: homeSpiritKey,
       party: sanitizeParty(partyKeys()),
-      joinedSeen: joinedSeen
+      joinedSeen: joinedSeen,
+      /* 特殊形態の解放・使用状態（解放済みキーと、基本キー→使用中の姿） */
+      special: {
+        unlocked: Object.keys(specialState.unlocked),
+        active: specialState.active
+      }
     });
   }
   var grOrigin = "home";
@@ -13001,7 +13130,21 @@ reset();
   var grPickQuery = "";
   var grToastTimer = null;
 
+  /* 特殊形態の育成状態は個体で共有する（姿が違うだけで同じ字霊）。
+     保存先は、その系統で到達している第二進化の姿のキーに寄せる */
+  function specialGrowthHost(sp){
+    var en = sp.key.split("_")[1];
+    for (var n = 1; n <= 9; n++){
+      var k = "evo2_" + en + "_" + n;
+      if (byKey[k] && byKey[k].owned) return byKey[k];
+    }
+    return null;
+  }
   function grState(s){
+    if (s && s.stage === "特殊形態") {
+      var host = specialGrowthHost(s);
+      if (host && host !== s) return grState(host);
+    }
     if (!growth[s.key]) {
       var skills = (PARTY_SKILLS[s.key] || []).map(function(x){ return x[0]; });
       while (skills.length < 4) skills.push(null);
@@ -13086,6 +13229,43 @@ reset();
               affinityLabel: window.EvoForge.affinityLabel(next),
               met: conds.every(function(c){ return c.cur >= c.need; })};
     });
+  }
+  /* 特殊形態の枠（極・反）。門は「その系統が第二進化へ到達」。
+     門を満たす前は枠自体を出さない。条件は進化と同じ3点
+     （Lv＋字片＋遊び方）だが、遊び方は系統の全形態の通算で数える。
+     解放後は同じ枠が姿の切り替えボタンになり、使用中の特殊形態が
+     あるときは第二進化の姿へ戻る枠も足す（切替は無料） */
+  function grSpecials(s){
+    if (!s || !window.EvoForge || !window.EvoForge.specialConditionOf)
+      return [];
+    if (!lineageGateMet(s)) return [];
+    var en = s.key.split("_")[1];
+    var g = grState(s);
+    var frames = [1, 2].map(function(n){
+      var sp = byKey["special_" + en + "_" + n];
+      var cond = window.EvoForge.specialConditionOf(sp);
+      var conds = [
+        {label:"Lv." + cond.needLv + "到達", cur: g.lv, need: cond.needLv},
+        {label:"字片" + cond.shardCost, cur: grShards(), need: cond.shardCost},
+        {label: cond.label + cond.need + "回", cur: lineagePlayTotal(s, cond.kind),
+         need: cond.need}
+      ];
+      return {spirit: sp, cond: cond, conds: conds,
+              unlocked: isSpecialUnlocked(sp),
+              active: activeSpecialOf(s) === sp,
+              met: conds.every(function(c){ return c.cur >= c.need; })};
+    });
+    if (activeSpecialOf(s)) {
+      for (var n = 1; n <= 9; n++) {
+        var k = "evo2_" + en + "_" + n;
+        if (byKey[k] && byKey[k].owned) {
+          frames.push({spirit: byKey[k], back: true, unlocked: true,
+                       active: false, met: false, conds: []});
+          break;
+        }
+      }
+    }
+    return frames;
   }
   function grToast(msg){
     var t = $("grToast");
@@ -13174,6 +13354,69 @@ reset();
         '</div></div>';
     }).join("") : "";
 
+    /* 特殊形態の枠：名前は解放まで伏せ、「極」「反」の別だけを示す。
+       条件の表示文法は進化と揃える（✓／未＋現在値／必要値、バーなし） */
+    var specialFrames = grSpecials(s);
+    function spCondHtml(conds){
+      return conds.map(function(c){
+        var ok = c.cur >= c.need;
+        return '<div class="gr-cond ' + (ok ? "ok" : "ng") + '">' +
+          '<div class="row"><span class="mark" aria-hidden="true">' + (ok ? "✓" : "未") + '</span>' +
+          '<span class="lab">' + esc(c.label) + " " +
+            Math.min(c.cur, c.need) + "/" + c.need + '</span></div></div>';
+      }).join("");
+    }
+    var specialHtml = specialFrames.map(function(f){
+      var sp = f.spirit;
+      if (f.back) {
+        return '<div class="gr-evo">' +
+          '<span class="gr-evo-seal">第二進化</span>' +
+          '<span class="art"><img src="assets/spirits/full/' + sp.key + '.webp" alt=""></span>' +
+          '<span class="nm"><span class="nm-main">' + esc(sp.name) + '</span>' +
+            (sp.type ? '<span class="nm-type">' + esc(sp.type) + '</span>' : '') +
+          '</span>' +
+          '<div class="gr-evo-foot">' +
+            '<button type="button" class="gr-evo-btn" data-gr-special-switch="' + sp.key +
+            '"><span class="btn-main">この姿になる</span></button>' +
+          '</div></div>';
+      }
+      var kindLab = f.cond.kyoku ? "極" : "反";
+      if (f.active) {
+        return '<div class="gr-evo met">' +
+          '<span class="gr-evo-seal">現在の姿</span>' +
+          '<span class="art"><img src="assets/spirits/full/' + sp.key + '.webp" alt=""></span>' +
+          '<span class="nm"><span class="nm-main">' + esc(sp.name) + '</span>' +
+            '<span class="nm-type">特殊形態・' + kindLab +
+              (sp.type ? '・' + esc(sp.type) : '') + '</span>' +
+            '<span class="nm-aff">' + esc(window.EvoForge.affinityLabel(sp)) + '</span></span>' +
+          '<div class="gr-evo-foot"><p class="gr-sp-now">この姿で戦っている</p></div></div>';
+      }
+      if (f.unlocked) {
+        return '<div class="gr-evo">' +
+          '<span class="gr-evo-seal">特殊形態</span>' +
+          '<span class="art"><img src="assets/spirits/full/' + sp.key + '.webp" alt=""></span>' +
+          '<span class="nm"><span class="nm-main">' + esc(sp.name) + '</span>' +
+            '<span class="nm-type">特殊形態・' + kindLab +
+              (sp.type ? '・' + esc(sp.type) : '') + '</span>' +
+            '<span class="nm-aff">' + esc(window.EvoForge.affinityLabel(sp)) + '</span></span>' +
+          '<div class="gr-evo-foot">' +
+            '<button type="button" class="gr-evo-btn" data-gr-special-switch="' + sp.key +
+            '"><span class="btn-main">この姿になる</span></button>' +
+          '</div></div>';
+      }
+      return '<div class="gr-evo locked' + (f.met ? " met" : "") + '">' +
+        (f.met ? '<span class="gr-evo-seal">目覚め可</span>' : "") +
+        '<span class="art"><img src="assets/spirits/full/' + sp.key + '.webp" alt=""></span>' +
+        '<span class="nm"><span class="nm-main">？？？</span>' +
+          '<span class="nm-type">特殊形態・' + kindLab + '</span></span>' +
+        '<div class="gr-evo-foot">' +
+        (f.met
+          ? '<button type="button" class="gr-evo-btn" data-gr-special-unlock="' + sp.key +
+            '"><span class="btn-main">目覚める</span></button>'
+          : '<div class="gr-conds">' + spCondHtml(f.conds) + '</div>') +
+        '</div></div>';
+    }).join("");
+
     /* 枠は技名と文字力だけ。威力・属性・初期技・相性などの詳細は
        タップ先シートに出す（説明文が枠からはみ出すため。2026-12-29） */
     function skillSlotHtml(slot, name, label, isUlt){
@@ -13215,6 +13458,9 @@ reset();
         '</button>';
     }
     var evoMet = branches.some(function(b){ return b.met; });
+    var specialMet = specialFrames.some(function(f){
+      return !f.unlocked && f.met;
+    });
     var equipped = g.skills.filter(Boolean).length + (g.ult ? 1 : 0);
     var skillTabSub = g.lv < SLOT_UNLOCK_LV[2]
       ? "3枠目はLv." + SLOT_UNLOCK_LV[2]
@@ -13272,7 +13518,10 @@ reset();
       '<div class="gr-tabs" role="tablist" aria-label="育成の詳細">' +
         tabHtml("status", "ステータス", "", false) +
         tabHtml("evo", "進化",
-          evoMet ? "進化可" : branches.length ? "3分岐" : "最終形態", evoMet) +
+          evoMet ? "進化可" : specialMet ? "目覚め可"
+            : branches.length ? "3分岐"
+            : specialFrames.length ? "特殊形態" : "最終形態",
+          evoMet || specialMet) +
         tabHtml("skill", "スキル", skillTabSub, false) +
       '</div>' +
       '<div class="gr-panels">' +
@@ -13297,7 +13546,12 @@ reset();
         '" data-gr-panel="evo" role="tabpanel" aria-label="進化先">' +
         (branches.length
           ? '<div class="gr-evo-grid">' + evoHtml + '</div>'
-          : '<p class="gr-evo-final">最終形態</p>') +
+          : specialFrames.length
+            ? '<div class="gr-sp-head">特殊形態<span>' +
+              '進化とは違う姿。解放した姿とは自由に切り替えられる</span></div>' +
+              '<div class="gr-evo-grid" style="grid-template-columns:repeat(' +
+              specialFrames.length + ',minmax(0,1fr))">' + specialHtml + '</div>'
+            : '<p class="gr-evo-final">最終形態</p>') +
       '</section>' +
       /* スキル装備 */
       '<section class="gr-panel' + (grTab === "skill" ? " on" : "") +
@@ -13333,6 +13587,16 @@ reset();
     Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-evo]"), function(btn){
       btn.addEventListener("click", function(){
         evolve(btn.getAttribute("data-gr-evo"));
+      });
+    });
+    Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-special-unlock]"), function(btn){
+      btn.addEventListener("click", function(){
+        unlockSpecial(btn.getAttribute("data-gr-special-unlock"));
+      });
+    });
+    Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-special-switch]"), function(btn){
+      btn.addEventListener("click", function(){
+        switchSpecialForm(btn.getAttribute("data-gr-special-switch"));
       });
     });
 
@@ -13564,6 +13828,130 @@ reset();
     if (evoOffs.length)
       showEquipNotice("「" + evoOffs.join("」「") + "」は" + next.name +
         "の役割では装備できないため外した。装備できる字霊に付け替えよう");
+  }
+
+  /* 特殊形態の解放は確認シートを挟む（進化と同じ作法）。
+     解放と同時にその姿へ切り替える。字片は解放時のみ消費する */
+  function unlockSpecial(key){
+    var s = byKey[grTarget], next = byKey[key];
+    var frame = grSpecials(s).filter(function(f){
+      return f.spirit.key === key && !f.back;
+    })[0];
+    if (!frame || frame.unlocked || !frame.met) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("目覚めの条件を満たしていない");
+      renderGrowth();
+      return;
+    }
+    var g = grState(s);
+    var before = grStats(s, g.lv), after = grStats(next, g.lv);
+    var kindLab = frame.cond.kyoku ? "極" : "反";
+    $("grSheet").innerHTML =
+      '<div class="gr-evo-confirm">' +
+      '<div class="gr-sheet-head"><div class="titles">' +
+        '<h2 id="grSheetTitle">特殊形態に目覚める</h2>' +
+        '<p><span class="nb">' + esc(s.name) + 'が</span>' +
+        '<span class="nb">特殊形態・' + kindLab + 'の姿に目覚める。</span></p></div>' +
+        '<button type="button" class="gr-close" id="grSheetClose" aria-label="閉じる">✕</button></div>' +
+      '<div class="gr-evo-pair">' +
+        '<span class="fig"><img src="assets/spirits/full/' + s.key + '.webp" alt="' + esc(s.name) + 'の全身">' +
+          '<span class="nm">' + esc(s.name) + '</span>' +
+          '<span class="sub">' + esc(s.lineage) + '系・' + esc(s.stage) + '</span></span>' +
+        '<span class="arrow" aria-hidden="true">→</span>' +
+        '<span class="fig"><img src="assets/spirits/full/' + next.key + '.webp" alt="' + esc(next.name) + 'の全身">' +
+          '<span class="nm">' + esc(next.name) + '</span>' +
+          '<span class="sub">' + esc(next.lineage) + '系・特殊形態・' +
+            esc(next.type || "") + '</span></span>' +
+      '</div>' +
+      '<div class="gr-evo-deltas">' + STAT_LABS.map(function(lab, j){
+        return '<span class="gr-evo-delta"><span class="lab">' + lab + '</span>' +
+          '<span class="val">' + before[j] + ' → ' + after[j] +
+          ' <span class="up">' + (after[j] - before[j] >= 0 ? "+" : "") +
+          (after[j] - before[j]) + '</span></span></span>';
+      }).join("") + '</div>' +
+      '<p class="gr-evo-note">特殊形態は進化とは違う姿。ステータスの合計は' +
+        '第二進化と同格のまま、配分だけが尖っている。解放に字片' +
+        frame.cond.shardCost + 'を使う。</p>' +
+      '<p class="gr-evo-note">レベル・経験値・装備スキルはそのまま引き継ぐ。' +
+        '解放した姿とは、育成画面でいつでも切り替えられる（切替は無料）。</p>' +
+      '<div class="gr-evo-actions">' +
+        '<button type="button" class="gr-evo-cancel" id="grSpCancel">やめる</button>' +
+        '<button type="button" class="gr-evo-go" id="grSpGo" data-se="none">目覚める</button>' +
+      '</div></div>';
+    $("grScrim").classList.add("open");
+    $("grSheet").scrollTop = 0;
+    $("grSheetClose").addEventListener("click", closePicker);
+    $("grSpCancel").addEventListener("click", closePicker);
+    $("grSpGo").addEventListener("click", function(){
+      closePicker();
+      doUnlockSpecial(key);
+    });
+    $("grSpGo").focus();
+  }
+  function doUnlockSpecial(key){
+    var s = byKey[grTarget], next = byKey[key];
+    var frame = grSpecials(s).filter(function(f){
+      return f.spirit.key === key && !f.back;
+    })[0];
+    if (!frame || frame.unlocked || !frame.met) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("目覚めの条件を満たしていない");
+      renderGrowth();
+      return;
+    }
+    if (!window.ResearchBridge || !window.ResearchBridge.spend(frame.cond.shardCost)) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("字片が足りない（解放に字片" + frame.cond.shardCost + "）");
+      renderGrowth();
+      return;
+    }
+    var fromKey = currentFormOf(next).key;
+    specialState.unlocked[key] = true;
+    next.owned = true;
+    specialState.active[specialBaseKeyOf(next)] = key;
+    var slot = party.indexOf(fromKey);
+    if (slot >= 0) party[slot] = key;
+    party = sanitizeParty(party);
+    syncPartyFlags();
+    if (homeSpiritKey === fromKey) homeSpiritKey = key;
+    grTarget = key;
+    grTab = "status";
+    saveSpirits();
+    if (window.GameAudio) {
+      window.GameAudio.se("evolution");
+      window.GameAudio.se("chain", {delay:.72, gain:.8});
+      window.GameAudio.se("levelup", {delay:1.05, gain:.7});
+    }
+    renderPartyStrip();
+    renderList();
+    renderGrowth({evolved: true, evolvedFrom: fromKey});
+    grToast(s.name + "が特殊形態「" + next.name + "」に目覚めた");
+  }
+  /* 特殊形態と第二進化の姿の切り替え（戦闘外・無料）。
+     育成状態は個体で共有するため、引き継ぎ処理は不要 */
+  function switchSpecialForm(key){
+    var target = byKey[key];
+    if (!target) return;
+    var cur = currentFormOf(target);
+    if (cur === target) return;
+    if (target.stage === "特殊形態") {
+      if (!isSpecialUnlocked(target)) return;
+      specialState.active[specialBaseKeyOf(target)] = key;
+    } else {
+      delete specialState.active[specialBaseKeyOf(target)];
+    }
+    var slot = party.indexOf(cur.key);
+    if (slot >= 0) party[slot] = key;
+    party = sanitizeParty(party);
+    syncPartyFlags();
+    if (homeSpiritKey === cur.key) homeSpiritKey = key;
+    grTarget = key;
+    saveSpirits();
+    if (window.GameAudio) window.GameAudio.se("button");
+    renderPartyStrip();
+    renderList();
+    renderGrowth();
+    grToast(target.name + "の姿になった");
   }
 
   /* 装備変更シート：スキル枠＝単漢字（所持漢字）／二字熟語（発見）、奥義枠＝三字・四字熟語 */
