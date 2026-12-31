@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-18">
+<meta name="app-version" content="2026.12.31-19">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2326,6 +2326,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   font-family:var(--serif);font-size:16px;font-weight:900;letter-spacing:.12em;color:#e8ddc2}
 #scr-growth .gr-sp-head span{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.03em;color:#b7ab8d}
 #scr-growth .gr-sp-head.gr-devo{margin-top:16px}
+#scr-growth .gr-sp-head.gr-break{margin-top:16px}
 #scr-growth .gr-sp-now{margin:0;text-align:center;font-family:var(--serif);font-size:13.5px;
   font-weight:900;letter-spacing:.08em;color:#6b5a2e;line-height:1.4}
 /* スキル装備: CSSの札。名前と文字力は区切り線で分けた別枠に置く */
@@ -4896,22 +4897,28 @@ window.GameSave = (function(){
    含まれない。確認モード中に読み込み・リセットを行っても退避側は
    触られない（読み込み先・リセット先は常に表示中のセーブだけ）。 */
 /* ===== 素材（字片以外の所持素材）=====
-   退化素材「薄墨」など、研究の字片とは別枠で数える素材の保存。
+   退化素材「薄墨」と上限突破素材「濃墨」（2026-12-31 第19段・
+   設計書 design-shard-sinks。濃墨は薄墨の逆版で、入手は試練の間の
+   ランダムドロップ）など、研究の字片とは別枠で数える素材の保存。
    GameSave の "materials" セクションに持ち、冒険（試練の間の報酬）と
-   育成（退化の消費）の両方から window.Materials で読み書きする */
+   育成（退化・上限突破の消費）の両方から window.Materials で
+   読み書きする。旧セーブ（nouboku 無し）は 0 として読む（互換） */
 window.Materials = (function(){
   var data = null;
   function load(){
     if (data) return data;
     var saved = window.GameSave ? window.GameSave.section("materials") : null;
-    data = {usuzumi: 0};
+    data = {usuzumi: 0, nouboku: 0};
     if (saved && isFinite(saved.usuzumi))
       data.usuzumi = Math.max(0, Math.floor(saved.usuzumi));
+    if (saved && isFinite(saved.nouboku))
+      data.nouboku = Math.max(0, Math.floor(saved.nouboku));
     return data;
   }
   function save(){
     if (window.GameSave)
-      window.GameSave.update("materials", {usuzumi: load().usuzumi});
+      window.GameSave.update("materials",
+        {usuzumi: load().usuzumi, nouboku: load().nouboku});
   }
   return {
     count: function(kind){ return load()[kind] || 0; },
@@ -5117,9 +5124,9 @@ window.ReviewMode = (function(){
         }
       },
       playstats: {byKey: byKey},
-      /* 退化の確認用に薄墨を持たせる（試練の間は未クリアのままにして
-         初回報酬も確認できるようにする） */
-      materials: {usuzumi: 99}
+      /* 退化・上限突破の確認用に薄墨と濃墨を持たせる（試練の間は
+         未クリアのままにして初回報酬も確認できるようにする） */
+      materials: {usuzumi: 99, nouboku: 99}
     };
   }
   /* 退避と切り替え（リロードは呼び出し側）。戻り値 false は失敗 */
@@ -6341,13 +6348,21 @@ window.Adventurer = (function(){
    支援（守・強・速等）味方全体の攻・術上昇／攻撃（炎・雷・斬等）単体高威力
    （威力×1.15）／それ以外は属性攻撃。属性も構成漢字から決める。
    代表的な四字・三字熟語は手調整する。研究判定には触れない。 */
-/* ===== 文字強化（2026-12-29 ユーザー承認） =====
-   発見済み熟語ごとに強化段階（最大+5）を持ち、図鑑から構成漢字1枚と
+/* ===== 文字強化（2026-12-29 ユーザー承認／2026-12-31 第19段で
+   上限を+10に引き上げ・設計書 design-shard-sinks 第1部） =====
+   発見済み熟語ごとに強化段階（最大+10）を持ち、図鑑から構成漢字1枚と
    字片を消費して威力を1段階ごとに+6%上げる。文字力コストは上げない
    （強くした分だけ得になる代わりに、漢字と字片の配分で悩ませる）。
-   段階は研究セーブ（wordLevels、正規化した語がキー）に保存する。 */
+   字片コストは基準値×係数で、係数は +1〜+5＝2／3／4／5／6（現行）、
+   +6〜+10＝9／13／18／24／31（増分自体が太る二重逓増）。+5まで
+   強化済みの語は投資を損なわず、+6の単価から続きを買える。
+   段階は研究セーブ（wordLevels、正規化した語がキー）に保存する。
+   注意：支援・妨害の割合キャップ40%は現行維持（設計書の未決事項）。
+   最強クラスの支援・妨害語は +10 の途中で割合が40%に張り付くため、
+   割合目的では払い損になる段階が出うる（ダメージ分・状態は伸びる） */
 window.WordEnhance = (function(){
-  var MAX = 5, RATE = 0.06;
+  var MAX = 10, RATE = 0.06;
+  var COEF = [2, 3, 4, 5, 6, 9, 13, 18, 24, 31];
   function norm(w){
     w = String(w || ""); var out = "";
     for (var i = 0; i < w.length; i++){
@@ -6371,11 +6386,13 @@ window.WordEnhance = (function(){
       return levels[norm(word)] || 0;
     },
     mulOf: function(word){ return 1 + RATE * this.levelOf(word); },
-    /* 次の段階の字片コスト。単漢字12〜36／二字16〜48／三字24〜72／四字32〜96 */
+    /* 次の段階の字片コスト。係数表 COEF[現在段階] を基準値に掛ける。
+       単漢字12〜186／二字16〜248／三字24〜372／四字32〜496 */
     shardCost: function(word){
       var len = String(word || "").length;
       var base = len >= 4 ? 16 : len === 3 ? 12 : len === 2 ? 8 : 6;
-      return base * (this.levelOf(word) + 2);
+      var lv = this.levelOf(word);
+      return lv >= MAX ? null : base * COEF[lv];
     }
   };
 })();
@@ -6548,7 +6565,8 @@ window.SkillForge = (function(){
     /* 支援・妨害の割合：威力80で10%、216で27%。小数1桁まで持たせ、
        文字強化の1段階ごとに必ず割合が上がるようにする（整数に丸めると
        払っても効果ゼロの段階が出る）。上限は強化+5（威力281で35.1%）を
-       切らない40% */
+       切らない40%のまま現行維持（第19段で強化上限が+10になったため、
+       最強クラスの語は途中の段階でこの40%に張り付く。設計書の未決） */
     var pct = Math.min(40,
       Math.round((10 + (power - 80) / 8) * 10) / 10);
     /* 単体支援は濃く：割合×1.6（上限は相性込みの上限45に合わせる） */
@@ -12139,9 +12157,12 @@ reset();
      第4部の高難度ダンジョンを、監督の追加決定で「1フロア構想」に
      組み直したもの）：解放章のボスとの一発勝負（1フロアのみ）。
      強さは試練専用の倍率 trialMul でボス級に締める（周回倍率の流用では
-     ない。倍率は暫定値）。薄墨の主経路として、クリアのたび薄墨×1が
-     確定で手に入る。初回クリアでは解放章プールの漢字3字（現行ドロップ
-     プールの範囲内・未所持優先の抽選で渡す）。
+     ない。倍率は暫定値）。素材の主経路として、クリアのたび薄墨か
+     濃墨がランダムで手に入る（第19段で変更：段位別個数 I＝1個／
+     II＝2個／III＝3個、各個50%抽選＋3連続で反転確定の天井。
+     設計書 design-shard-sinks 第4部・監督決定の緩和策）。初回クリア
+     では解放章プールの漢字3字（現行ドロッププールの範囲内・未所持
+     優先の抽選で渡す）。
      解放：I＝第6章クリア／II＝第12章クリア／III＝第22章クリア。
      常設で回数制限はなく、スタミナ30が実質の制限になる */
   var TRIAL_STAGES = [
@@ -12165,6 +12186,28 @@ reset();
      reward:{exp:600, shards:400, theme:["丱","丞","丕","牌"]}}
   ];
   var trialCleared = {}; /* 試練の間の初回クリア済み（初回報酬の判定） */
+  /* 試練の間の素材ドロップの連続記録（第19段）：同じ素材が3連続で
+     出たら、次の1個はもう一方を確定にする（天井）。adventure
+     セーブに保存し、再起動をまたいでも偏りを消す */
+  var trialStreak = {kind: "", count: 0};
+  /* 素材1個ぶんの抽選（薄墨／濃墨の50%＋反転天井） */
+  function rollTrialDropOne(){
+    if (trialStreak.kind && trialStreak.count >= 3){
+      var opp = trialStreak.kind === "usuzumi" ? "nouboku" : "usuzumi";
+      trialStreak = {kind: opp, count: 1};
+      return opp;
+    }
+    var kind = Math.random() < 0.5 ? "usuzumi" : "nouboku";
+    if (trialStreak.kind === kind) trialStreak.count++;
+    else trialStreak = {kind: kind, count: 1};
+    return kind;
+  }
+  /* 段位別個数（I＝1個／II＝2個／III＝3個）ぶんを抽選して集計する */
+  function rollTrialDrops(tier){
+    var tally = {usuzumi: 0, nouboku: 0};
+    for (var i = 0; i < tier; i++) tally[rollTrialDropOne()]++;
+    return tally;
+  }
 
   var stamina = 100, staminaMax = 100; /* はじめからは満タン */
   /* スタミナ時間回復：3分で1回復（上限100）。staminaAt は回復の起点時刻で、
@@ -12216,6 +12259,13 @@ reset();
         if(saved.trialCleared[n]) trialCleared[n] = true;
       });
     }
+    if(saved.trialStreak && typeof saved.trialStreak === "object" &&
+       (saved.trialStreak.kind === "usuzumi" ||
+        saved.trialStreak.kind === "nouboku") &&
+       isFinite(saved.trialStreak.count)){
+      trialStreak = {kind: saved.trialStreak.kind,
+        count: Math.min(3, Math.max(0, Math.floor(saved.trialStreak.count)))};
+    }
   })();
   function saveAdventure(){
     window.GameSave.update("adventure", {
@@ -12225,7 +12275,8 @@ reset();
       loops: Object.assign({}, loops),
       eventUsed: {date: eventUsed.date, count: eventUsed.count},
       expEventUsed: {date: expEventUsed.date, count: expEventUsed.count},
-      trialCleared: Object.assign({}, trialCleared)
+      trialCleared: Object.assign({}, trialCleared),
+      trialStreak: {kind: trialStreak.kind, count: trialStreak.count}
     });
   }
 
@@ -12280,7 +12331,8 @@ reset();
     if(r.exp) parts.push("経験値+" + r.exp);
     if(r.shards) parts.push("字片" + r.shards +
       (r.loop ? "（周回" + r.loop + "）" : ""));
-    if(st.eventKind === "trial") parts.push("薄墨×1");
+    if(st.eventKind === "trial")
+      parts.push("薄墨か濃墨×" + st.trial + "（ランダム）");
     parts.push("漢字ドロップ" + (r.dropBonus ? "+" + r.dropBonus : ""));
     return parts.join("・");
   }
@@ -12816,7 +12868,8 @@ reset();
             esc(dropKanjiText(st)) +
             "<small>（ドロップの約1/4はこの字から）</small></b></div>" +
           (st.eventKind === "trial"
-            ? '<div class="adv-row"><span>試練の報酬</span><b>薄墨 ×1（クリアのたび）' +
+            ? '<div class="adv-row"><span>試練の報酬</span><b>薄墨か濃墨 ×' +
+              st.trial + '（クリアのたび・ランダム）' +
               (trialCleared[st.trial] ? ""
                 : '<small>（初回クリアで漢字3字）</small>') + "</b></div>"
             : "") +
@@ -13431,10 +13484,19 @@ reset();
       ? window.SpiritUnlock.newlySince(prevUnlockCount) : [];
     if (pendingJoin.length && window.SpiritsUI) window.SpiritsUI.refresh();
     if(window.ResearchRewards) window.ResearchRewards.add(effReward);
-    /* 試練の間：薄墨×1は毎回確定。初回クリアは解放章プールの漢字3字 */
+    /* 試練の間：薄墨か濃墨が段位別個数ぶんランダムで手に入る
+       （第19段）。初回クリアは解放章プールの漢字3字 */
     var trialFirstKanji = [];
+    var trialDrops = null;
     if(st.eventKind === "trial"){
-      if(window.Materials) window.Materials.add("usuzumi", 1);
+      trialDrops = rollTrialDrops(st.trial);
+      if(window.Materials){
+        if(trialDrops.usuzumi)
+          window.Materials.add("usuzumi", trialDrops.usuzumi);
+        if(trialDrops.nouboku)
+          window.Materials.add("nouboku", trialDrops.nouboku);
+      }
+      saveAdventure(); /* 連続記録（反転天井）の更新を保存する */
       if(!trialCleared[st.trial]){
         trialCleared[st.trial] = true;
         trialFirstKanji = grantTrialFirstKanji(st);
@@ -13467,7 +13529,7 @@ reset();
         : pendingJoin.length
         ? "新しい仲間が待っている。ホームで編成と育成を確認しよう"
         : st.eventKind === "trial"
-        ? "薄墨は育成画面の「退化」で使える。別の進化分岐へ進んでみよう"
+        ? "薄墨は「退化」に、濃墨は「上限突破」に使える。育成画面で確認しよう"
         : st.event
         ? "ホームで字霊を育て、つぎのステージへ進もう"
         : hasNewDrop
@@ -13483,8 +13545,13 @@ reset();
       '<span class="adv-reward"><span class="seal" aria-hidden="true">字</span>字片 ×' +
         effReward.shards +
         (effReward.loop ? "（周回" + effReward.loop + "）" : "") + "</span>" +
-      (st.eventKind === "trial"
-        ? '<span class="adv-reward"><span class="seal" aria-hidden="true">墨</span>薄墨 ×1</span>'
+      (st.eventKind === "trial" && trialDrops
+        ? (trialDrops.usuzumi
+            ? '<span class="adv-reward"><span class="seal" aria-hidden="true">墨</span>薄墨 ×' +
+              trialDrops.usuzumi + "</span>" : "") +
+          (trialDrops.nouboku
+            ? '<span class="adv-reward"><span class="seal" aria-hidden="true">墨</span>濃墨 ×' +
+              trialDrops.nouboku + "</span>" : "")
         : "");
     showOverlay(
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="ステージクリア">' +
@@ -13496,7 +13563,7 @@ reset();
               "。敵も報酬もさらに強化される。"
             : "") +
           (st.eventKind === "trial"
-            ? "<br>薄墨を手に入れた。試練の間には何度でも挑戦できる。"
+            ? "<br>素材を手に入れた。試練の間には何度でも挑戦できる。"
             : st.eventKind === "exp"
             ? "<br>本日の挑戦は終了。明日また挑戦できる。"
             : st.event
@@ -14523,6 +14590,48 @@ reset();
      進化は条件を満たせば実行できる。 */
   /* 字霊レベルは冒険者レベルを超えられない（レベルアップで上限も上がる） */
   function advCap(){ return window.Adventurer.state().lv; }
+  /* ===== レベル上限突破（2026-12-31 第19段・設計書 design-shard-sinks
+     第4部）=====
+     濃墨で意味を濃く注ぎ、器の深さそのものを広げる。突破は形態では
+     なく個体（系統）に付け、進化・退化しても段数は引き継がれる。
+     5段まで・1段で上限+5・絶対天井124。コストは字片（逓増）＋濃墨1個
+     ／段で、累計は字片14,600＋濃墨5／体。段数は spirits セーブの
+     breakthrough（基本キー→段数）に保存する。旧セーブには無いので
+     全員0段として読む（互換）。
+     上限の式：min（冒険者Lv ＋ 5×段数, 124）。突破は「天井」だけを
+     広げ、現在レベルは守らない（退化の到達レベル低下は従来どおり） */
+  var BREAK_MAX_STAGE = 5, BREAK_LV_PER = 5, BREAK_ABS_CAP = 124;
+  var BREAK_SHARD_COST = [800, 1600, 2600, 4000, 5600];
+  var breakthrough = {}; /* 基本キー -> 段数（0〜5） */
+  (function restoreBreakthrough(){
+    var saved = window.GameSave.section("spirits");
+    if (!saved || !saved.breakthrough ||
+        typeof saved.breakthrough !== "object") return;
+    Object.keys(saved.breakthrough).forEach(function(bk){
+      var n = Math.floor(saved.breakthrough[bk]);
+      if (byKey[bk] && isFinite(n) && n > 0)
+        breakthrough[bk] = Math.min(BREAK_MAX_STAGE, n);
+    });
+  })();
+  function breakStageOf(s){
+    if (!s) return 0;
+    return breakthrough[specialBaseKeyOf(s)] || 0;
+  }
+  /* その個体のレベル上限（冒険者Lv＋突破分、天井124） */
+  function capOf(s){
+    return Math.min(advCap() + BREAK_LV_PER * breakStageOf(s),
+                    BREAK_ABS_CAP);
+  }
+  function breakInfo(s){
+    var stage = breakStageOf(s);
+    if (stage >= BREAK_MAX_STAGE) return {stage: stage, maxed: true};
+    return {stage: stage, maxed: false,
+            shardCost: BREAK_SHARD_COST[stage], noubokuCost: 1,
+            have: window.Materials ? window.Materials.count("nouboku") : 0,
+            shards: grShards(),
+            nextCap: Math.min(advCap() + BREAK_LV_PER * (stage + 1),
+                               BREAK_ABS_CAP)};
+  }
   /* 基本字霊はLv.1始まり（冒険者Lv.1＝上限と整合）。経験値25は
      必要50の半分で、チュートリアルの強化1回でLv.2になる */
   var GR_RAR_COLOR = {1:"#b5a78c", 2:"#c9a44e", 3:"#ae5042"};
@@ -14552,8 +14661,13 @@ reset();
             .map(function(x){ return x[0]; });
           while (skills.length < 4) skills.push(null);
         }
+        /* レベル復元のクランプは、その個体の上限（冒険者Lv＋突破分、
+           天井124）に合わせる（第19段。旧来の99固定ではない） */
+        var capK = Math.min(advCap() + BREAK_LV_PER *
+          (breakthrough[specialBaseKeyOf(byKey[key])] || 0), BREAK_ABS_CAP);
         growth[key] = {
-          lv: isFinite(g.lv) ? Math.min(99, Math.max(1, Math.floor(g.lv))) : 1,
+          lv: isFinite(g.lv)
+            ? Math.min(capK, Math.max(1, Math.floor(g.lv))) : 1,
           exp: isFinite(g.exp) ? Math.max(0, Math.floor(g.exp)) : 0,
           skills: skills,
           ult: (typeof g.ult === "string" && g.ult.length >= 3 && g.ult.length <= 4)
@@ -14595,7 +14709,9 @@ reset();
         active: specialState.active
       },
       /* 退化のピン（基本キー→現在の姿のキー） */
-      formPin: Object.assign({}, formPin)
+      formPin: Object.assign({}, formPin),
+      /* レベル上限突破の段数（基本キー→段数。第19段） */
+      breakthrough: Object.assign({}, breakthrough)
     });
   }
   var grOrigin = "home";
@@ -14782,7 +14898,7 @@ reset();
     syncPartyFlags();
     var s = byKey[grTarget], g = grState(s);
     var shards = grShards(), cost = grCost(g.lv), gain = grGain(g.lv), need = grNeed(g.lv);
-    var cap = advCap(), capped = g.lv >= cap;
+    var cap = capOf(s), capped = g.lv >= cap;
     var pct = capped ? 100 : Math.min(100, Math.round(g.exp / need * 100));
     $("grShardNum").textContent = shards;
 
@@ -14928,6 +15044,51 @@ reset();
           '</div></div></div>';
     }
 
+    /* 上限突破（第19段）：濃墨で器の深さを広げる枠。進化・退化と
+       同じパネルの下段に同列で置く。条件表示の文法も揃える */
+    var brkInfo = breakInfo(s);
+    var brkHtml =
+      '<div class="gr-sp-head gr-break">上限突破<span>濃墨で意味を濃く注ぎ、器の深さを広げる</span></div>' +
+      '<div class="gr-evo-grid" style="grid-template-columns:minmax(0,1fr)">' +
+      (brkInfo.maxed
+        ? '<div class="gr-evo met">' +
+            '<span class="gr-evo-seal">最大</span>' +
+            '<span class="nm"><span class="nm-main">上限突破 ' + brkInfo.stage + '段</span>' +
+              '<span class="nm-type">レベル上限は ' + cap + '。これ以上は広げられない</span></span>' +
+            '<div class="gr-evo-foot"><p class="gr-sp-now">器は限界まで深まっている</p></div></div>'
+        : (function(){
+            var brkReady = brkInfo.shards >= brkInfo.shardCost &&
+                           brkInfo.have >= brkInfo.noubokuCost;
+            var conds = "";
+            if (!brkReady){
+              if (brkInfo.shards < brkInfo.shardCost)
+                conds += '<div class="gr-cond ng"><div class="row">' +
+                  '<span class="mark" aria-hidden="true">未</span>' +
+                  '<span class="lab">字片 ' + brkInfo.shards + '/' +
+                  brkInfo.shardCost + '</span></div></div>';
+              if (brkInfo.have < brkInfo.noubokuCost)
+                conds += '<div class="gr-cond ng"><div class="row">' +
+                  '<span class="mark" aria-hidden="true">未</span>' +
+                  '<span class="lab">濃墨 ' + brkInfo.have + '/' +
+                  brkInfo.noubokuCost +
+                  '（試練の間で手に入る）</span></div></div>';
+            }
+            return '<div class="gr-evo' + (brkReady ? " met" : " locked") + '">' +
+              (brkReady ? '<span class="gr-evo-seal">突破可能</span>' : "") +
+              '<span class="nm"><span class="nm-main">上限突破 ' +
+                (brkInfo.stage + 1) + '段目</span>' +
+                '<span class="nm-type">レベル上限 ' + cap + ' → ' +
+                  brkInfo.nextCap + '（字片' + brkInfo.shardCost +
+                  '・濃墨' + brkInfo.noubokuCost + '）</span></span>' +
+              '<div class="gr-evo-foot">' +
+              (brkReady
+                ? '<button type="button" class="gr-evo-btn" data-gr-break="1">' +
+                  '<span class="btn-main">上限を突破する</span></button>'
+                : '<div class="gr-conds">' + conds + '</div>') +
+              '</div></div>';
+          })()) +
+      '</div>';
+
     /* 枠は技名と文字力だけ。威力・属性・初期技・相性などの詳細は
        タップ先シートに出す（説明文が枠からはみ出すため。2026-12-29） */
     function skillSlotHtml(slot, name, label, isUlt){
@@ -15022,7 +15183,7 @@ reset();
           '<span class="txt"><span class="main">' +
           (capped ? "上限到達" : "強化する") + '</span>' +
           '<span class="sub">' + (capped
-            ? '冒険者Lv.' + cap + 'が上限'
+            ? 'レベル上限' + cap + 'に到達'
             : short
               ? '字片' + cost + '・あと' + (cost - shards) + '不足'
               : '字片' + cost + '・経験値+' + gain) + '</span></span></button>' +
@@ -15065,6 +15226,7 @@ reset();
               specialFrames.length + ',minmax(0,1fr))">' + specialHtml + '</div>'
             : '<p class="gr-evo-final">最終形態</p>') +
         devHtml +
+        brkHtml +
       '</section>' +
       /* スキル装備 */
       '<section class="gr-panel' + (grTab === "skill" ? " on" : "") +
@@ -15105,6 +15267,11 @@ reset();
     Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-devolve]"), function(btn){
       btn.addEventListener("click", function(){
         devolve(btn.getAttribute("data-gr-devolve"));
+      });
+    });
+    Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-break]"), function(btn){
+      btn.addEventListener("click", function(){
+        openBreakthrough();
       });
     });
     Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-special-unlock]"), function(btn){
@@ -15186,10 +15353,10 @@ reset();
   }
 
   function strengthen(){
-    var s = byKey[grTarget], g = grState(s), cap = advCap();
+    var s = byKey[grTarget], g = grState(s), cap = capOf(s);
     if (g.lv >= cap) {
       if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
-      grToast("冒険者Lv." + cap + "を超えられない");
+      grToast("レベル上限" + cap + "を超えられない");
       renderGrowth();
       return;
     }
@@ -15625,6 +15792,84 @@ reset();
     if (devOffs.length)
       showEquipNotice("「" + devOffs.join("」「") + "」は" + target.name +
         "の役割では装備できないため外した。装備できる字霊に付け替えよう");
+  }
+
+  /* ===== 上限突破（第19段）：確認シートを挟む（進化・退化と同じ作法） ===== */
+  function openBreakthrough(){
+    var s = byKey[grTarget];
+    var info = breakInfo(s);
+    if (info.maxed) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("上限突破は最大まで済んでいる");
+      renderGrowth();
+      return;
+    }
+    if (info.shards < info.shardCost || info.have < info.noubokuCost) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast(info.have < info.noubokuCost
+        ? "濃墨が足りない（試練の間で手に入る）" : "字片が足りない");
+      renderGrowth();
+      return;
+    }
+    var cap = capOf(s);
+    $("grSheet").innerHTML =
+      '<div class="gr-evo-confirm">' +
+      '<div class="gr-sheet-head"><div class="titles">' +
+        '<h2 id="grSheetTitle">上限を突破する</h2>' +
+        '<p><span class="nb">' + esc(s.name) + 'の器を</span>' +
+        '<span class="nb">さらに深くする。</span></p></div>' +
+        '<button type="button" class="gr-close" id="grSheetClose" aria-label="閉じる">✕</button></div>' +
+      '<div class="gr-evo-deltas">' +
+        '<span class="gr-evo-delta"><span class="lab">上限突破</span>' +
+          '<span class="val">' + info.stage + '段 → ' + (info.stage + 1) + '段</span></span>' +
+        '<span class="gr-evo-delta"><span class="lab">レベル上限</span>' +
+          '<span class="val">' + cap + ' → ' + info.nextCap + '</span></span>' +
+      '</div>' +
+      '<p class="gr-evo-note">濃墨で、意味をさらに濃く注ぐ。広がるのは' +
+        '器の深さだけ——今のレベルはそのまま。進化・退化しても、' +
+        'この深さはこの字霊に残る。上限突破に字片' + info.shardCost +
+        'と濃墨' + info.noubokuCost + 'を使う（字片 所持' + info.shards +
+        '／濃墨 所持' + info.have + '）。</p>' +
+      '<div class="gr-evo-actions">' +
+        '<button type="button" class="gr-evo-cancel" id="grBreakCancel">やめる</button>' +
+        '<button type="button" class="gr-evo-go" id="grBreakGo" data-se="none">突破する</button>' +
+      '</div></div>';
+    $("grScrim").classList.add("open");
+    $("grSheet").scrollTop = 0;
+    $("grSheetClose").addEventListener("click", closePicker);
+    $("grBreakCancel").addEventListener("click", closePicker);
+    $("grBreakGo").addEventListener("click", function(){
+      closePicker();
+      doBreakthrough();
+    });
+    $("grBreakGo").focus();
+  }
+  function doBreakthrough(){
+    var s = byKey[grTarget];
+    var info = breakInfo(s);
+    if (info.maxed) { renderGrowth(); return; }
+    if (!window.Materials || window.Materials.count("nouboku") < info.noubokuCost) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("濃墨が足りない（試練の間で手に入る）");
+      renderGrowth();
+      return;
+    }
+    if (!window.ResearchBridge || !window.ResearchBridge.spend(info.shardCost)) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("字片が足りない");
+      renderGrowth();
+      return;
+    }
+    if (!window.Materials.spend("nouboku", info.noubokuCost)) {
+      /* ここには来ない想定（直前に所持を確認済み）。来た場合は
+         字片だけ消費された状態になるため、報告用に痕跡を残す */
+      if (window.console) console.warn("breakthrough: nouboku spend failed after shards");
+    }
+    breakthrough[specialBaseKeyOf(s)] = info.stage + 1;
+    saveSpirits(); /* 突破段数を保存する（字片・濃墨は各側で保存済み） */
+    if (window.GameAudio) window.GameAudio.se("levelup", {gain:.9});
+    renderGrowth();
+    grToast(s.name + "の上限が " + capOf(s) + " に広がった！");
   }
 
   /* 装備変更シート：スキル枠＝単漢字（所持漢字）／二字熟語（発見）、奥義枠＝三字・四字熟語 */
