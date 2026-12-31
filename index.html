@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-6">
+<meta name="app-version" content="2026.12.31-7">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -11569,22 +11569,15 @@ reset();
     /* 表示中の編の、解放済みの章だけを並べる。未解放の章は出さない */
     var chapters = partVisibleChapters(currentPartNo());
     $("advChapters").innerHTML = chapters.map(function(ch){
-      var stages = chapterStages(ch.no);
-      var done = stages.filter(function(st){ return cleared[st.id]; }).length;
       var grad = "linear-gradient(90deg,rgba(22,26,24,.88) 0%,rgba(22,26,24,.58) 58%,rgba(22,26,24,.42) 100%)";
       return '<button type="button" class="adv-chapter-card' +
           '" data-chapter="' + ch.no + '"' +
           ' style="background-image:' + grad + ",url(" + chapterBg(ch.no) + ')"' +
           ' aria-label="第' + ch.no + "章 " +
-          esc(ch.name) + " 全" + stages.length + "ステージ クリア " +
-              done + "/" + stages.length + " ステージ選択へ" + '">' +
+          esc(ch.name) + " ステージ選択へ" + '">' +
         '<span class="adv-chapter-main">' +
           '<span class="adv-chapter-no">第' + ch.no + "章</span>" +
           '<span class="adv-chapter-name">' + esc(ch.name) + "</span>" +
-          '<span class="adv-chapter-sub">' +
-            "全" + stages.length + "ステージ　クリア " + done + "/" +
-                stages.length +
-          "</span>" +
         "</span>" +
         '<span class="adv-chapter-chev" aria-hidden="true">›</span>' +
       "</button>";
