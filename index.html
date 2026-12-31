@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-8">
+<meta name="app-version" content="2026.12.31-9">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3363,6 +3363,20 @@ body{position:fixed;inset:0;width:100%}
   margin:16px -6px -6px;padding:12px 6px 6px;
   background:linear-gradient(180deg,rgba(248,241,222,0),#f4ead2 30%)}
 #advOverlay .adv-btn{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+/* 突入確認のフロア帯（2026-12-31 宿題対応）：実測で、5フロア以上の
+   全105ステージで帯の自然幅がカード内幅（390px時326px）を超えていた
+   （6フロアで+73〜139px、7フロアで+140〜156px）。flex の圧縮で
+   固定幅の画像と nowrap の名前がはみ出し・重なっていたため、帯側で
+   吸収する：各フロアを等分し、画像は枠内に収め、名前は折り返す
+   （相方フロアの名前はもともと折り返し可で、それにそろえる） */
+#advOverlay .adv-floor{flex:1 1 0;min-width:0}
+#advOverlay .adv-floor img{max-width:100%;height:auto;aspect-ratio:1/1}
+#advOverlay .adv-floor .fn{white-space:normal;text-align:center;
+  line-height:1.3;overflow-wrap:anywhere}
+#advOverlay .adv-floor.is-pair .pair-imgs{width:100%}
+#advOverlay .adv-floor.is-pair .pair-imgs img{width:calc(50% - 1px);
+  max-width:calc(50% - 1px);height:auto}
+#advOverlay .adv-floor.is-pair .fl{font-size:9px;letter-spacing:0}
 #tutLayer .tut-bubble{max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
   overflow-y:auto;overscroll-behavior:contain}
 #tutLayer .tut-title,#tutLayer .tut-text{overflow-wrap:anywhere}
@@ -6851,12 +6865,13 @@ window.ResearchRewards = {
    漢字はダンジョンの敵撃破で手に入る。1体で複数個落ちる。
    学年は章で分ける：1章は小1のみ、2章は小2のみ、…6章は小6のみ。
    イベントは進行度に応じ、クリア済み章の学年まで（未クリアなら小1のみ）。
-   中学・高校の漢字は将来の章用で、現状はドロップしない。
+   章と学年の対応は本編と同じ：7〜9章は中学（g=7）、10〜12章は高校（g=8）、
+   13章以降は全開放（g=9、章別プールではなく全字が対象）。
    主やボスほど個数が多い。まだ持っていない字を優先して落とし、
    集める楽しさを保つ。 */
 function dropGrades(spec){
   if(spec && spec.event){
-    var max = Math.min(6, Math.max(1, Math.floor(spec.maxGrade) || 1));
+    var max = Math.min(9, Math.max(1, Math.floor(spec.maxGrade) || 1));
     var grades = [];
     for(var g = 1; g <= max; g++) grades.push(g);
     return grades;
@@ -9306,10 +9321,21 @@ function specialKind(e){
 }
 function decideIntent(e){
   var kind;
-  if (e.chargeStage === 1) kind = "charge2";
+  /* 第12章ボスの第2形態（2026-12-31 宿題対応）：HP半分以下では
+     溜めが1段階で解放され、特殊行動の半分（specialCount偶数）が
+     溜めに化ける。第二編の山場の圧を作るためのボス専用の変化で、
+     他の敵の行動パターンは変えない */
+  var phase2 = !!(e.boss && e.chapter === 12 && e.maxhp &&
+                  e.hp <= e.maxhp / 2);
+  if (phase2 && !e.phase2Seen){
+    e.phase2Seen = true;
+    log("<b>" + e.name + "の様子が変わった！</b> 溜めが速くなっている…");
+  }
+  if (e.chargeStage === 1) kind = phase2 ? "charged" : "charge2";
   else if (e.chargeStage === 2) kind = "charged";
   else if (e.actCount % 3 === 2 && specialKind(e)){
     kind = specialKind(e);
+    if (phase2 && (e.specialCount || 0) % 2 === 0) kind = "charge";
     e.specialCount = (e.specialCount || 0) + 1;
   }
   else if (e.big && (e.main ? e.actCount % 3 === 0 : e.actCount % 3 === 1))
@@ -9492,10 +9518,21 @@ function enemyAct(e){
   var kind = e.intent.kind || (e.intent.big ? "big" : "attack");
   if (kind === "charge" || kind === "charge2"){
     e.chargeStage = kind === "charge" ? 1 : 2;
+    if (kind === "charge" && (e.main || e.boss)){
+      /* 溜め開始時に構え直す（2026-12-31 宿題対応）：体勢を最大の
+         半分まで戻す。溜め前の削りが残ったままだと、解放前に
+         必ず崩れて溜めが形骸化するため */
+      e.posture = Math.min(e.pmax + e.resist,
+        e.posture + Math.ceil(e.pmax / 2));
+    }
     setFxStatus(e, "溜め", "guard_ivory");
-    log(e.name + "は力を溜めている…（あと" +
-        (kind === "charge" ? "2手" : "1手") +
-        "で大技1.6倍。ブレイクで止められる）");
+    /* 第12章ボスの第2形態では溜めが1手で解放される（decideIntent） */
+    var chargeLeft = (kind === "charge" &&
+      !(e.boss && e.chapter === 12 && e.hp <= e.maxhp / 2)) ? "2手" : "1手";
+    log(e.name + "は力を溜めている…（あと" + chargeLeft +
+        "で大技1.6倍。" +
+        ((e.main || e.boss) ? "構えが固く、ブレイクしにくい" : "ブレイクで止められる") +
+        "）");
     e.actCount++; decideIntent(e); return;
   }
   if (kind === "charged") e.chargeStage = 0;
@@ -9546,6 +9583,17 @@ function postureHit(e, amt, unit){
   if (!e.alive || e.brokenUntil >= round) return;
   /* 凍結中の敵は体勢が崩れやすい（凍結と睡眠の差別化） */
   if (statusActive(e, "freeze")) amt = Math.round(amt * 1.5);
+  /* 溜め中の主・ボスは構えが固い（2026-12-31 宿題対応）：予告が
+     溜め系の間は体勢ダメージを半分にする（切り上げ・最低1）。
+     従来は溜め前に削られた体勢が戻らず、第12章ボスの溜め解放が
+     ほぼ必ずブレイクで潰れていた。ブレイク自体は可能で、
+     溜めを止める対処は残る */
+  var charging = e.chargeStage > 0 ||
+    (e.intent && (e.intent.kind === "charge" ||
+                  e.intent.kind === "charge2" ||
+                  e.intent.kind === "charged"));
+  if (charging && (e.main || e.boss))
+    amt = Math.max(1, Math.ceil(amt / 2));
   e.posture -= amt;
   if (e.posture <= 0){
     var wasCharging = e.chargeStage > 0 ||
@@ -11929,7 +11977,7 @@ reset();
       return '<span class="adv-drop">' +
         (k.isNew ? '<span class="dnew">NEW</span>' : "") +
         '<span class="dch">' + esc(k.ch) + '</span>' +
-        '<span class="dn">' + (k.grade === 7 ? "中学" : k.grade === 8 ? "高校" : "小" + k.grade) +
+        '<span class="dn">' + (k.grade === 7 ? "中学" : k.grade === 8 ? "高校" : k.grade === 9 ? "全開放" : "小" + k.grade) +
         " ×" + k.n + "</span></span>";
     }).join("");
   }
@@ -11937,15 +11985,26 @@ reset();
   function rollFloorDrop(st, idx){
     var foe = FOES[st.floors[idx]];
     /* イベントのドロップ学年は進行度まで（クリア済み章の学年まで。
-       まだ1章もクリアしていなければ小1のみ） */
+       まだ1章もクリアしていなければ小1のみ）。
+       2026-12-31 宿題対応：従来は第1〜6章のクリアしか見ておらず、
+       第7章以降に進んでも小6止まりだった。章の最終ステージの
+       クリアで判定し、本編の章→学年対応（7〜9章=中学、10〜12章=高校、
+       13章〜=全開放）にそろえる */
     var maxGrade = 1;
     if(st.event){
-      for(var chNo = 1; chNo <= 6; chNo++){
-        if(cleared[chNo + "-5"]) maxGrade = chNo;
+      var lastStageOf = {};
+      STAGES.forEach(function(s){ lastStageOf[s.chapter] = s.id; });
+      for(var chNo = 1; chNo <= 22; chNo++){
+        if(lastStageOf[chNo] && cleared[lastStageOf[chNo]]){
+          maxGrade = chNo <= 6 ? chNo
+            : chNo <= 9 ? 7 : chNo <= 12 ? 8 : 9;
+        }
       }
     }
     var spec = {
-      chapter: st.event ? 1 : st.chapter,
+      /* イベントの chapter は 0 にする：全開放（g=9）の抽選で
+         章別プールの絞り込みを外し、全字を対象にするため */
+      chapter: st.event ? 0 : st.chapter,
       event: !!st.event,
       maxGrade: maxGrade,
       stage: st.event ? 3 : Number(String(st.id).split("-")[1]),
