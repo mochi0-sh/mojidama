@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-23">
+<meta name="app-version" content="2026.12.31-24">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1784,6 +1784,22 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #advOverlay .adv-btn-plain{
   color:#4a4234;background:rgba(255,252,244,.65);
   box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.8);
+}
+/* 深追い（第24段）：入場カードのトグル・警告・突入ボタン */
+#advOverlay .adv-fk-toggle{
+  font-family:inherit;font-size:13px;font-weight:900;letter-spacing:.14em;
+  padding:5px 16px;border-radius:999px;cursor:pointer;margin-right:8px;
+  color:#4a4234;background:rgba(255,252,244,.65);
+  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.8);border:0;
+}
+#advOverlay .adv-fk-toggle.is-on{
+  color:#fff;background:linear-gradient(180deg,#5a3a8c,#3c2560);
+  box-shadow:inset 0 0 0 1.5px rgba(232,200,122,.75);
+}
+#advOverlay .adv-fk-warn b{color:#b03a2a}
+#advOverlay .adv-btn-fukaoi{
+  background:linear-gradient(180deg,#5a3a8c,#3c2560);
+  box-shadow:inset 0 0 0 1.5px rgba(232,200,122,.75),0 4px 14px rgba(60,37,96,.45);
 }
 #advOverlay .adv-floorcard{
   text-align:center;color:#f3ead8;
@@ -7607,6 +7623,35 @@ window.ResearchBridge = {
     if(out.length) renderAll(); /* 研究・所持品への反映と保存 */
     return out;
   },
+  /* 深追いのレア枠用（2027-01-01 第24段）：その章のドロッププールの
+     範囲内で、新聞頻度の下位＝普段出にくい字（rar 3。無ければ rar 2、
+     それも無ければプール全体）から1字だけ抽選する。所持へは反映
+     しない（深追い側で保留し、ステージクリア時に grantRolled で
+     一括付与する。敗北・リタイアでは保留分は消える）。
+     熟語ゼロ字の線引きには触れない（現行プール内のみ） */
+  previewRareKanji: function(spec){
+    if(!state.ready) return [];
+    spec = spec || {};
+    var grades = dropGrades(spec);
+    var pool = [];
+    grades.forEach(function(g){
+      (KANJI_BY_GRADE[g] || []).forEach(function(k){
+        if(BLOCKED_KANJI.has(k.ch)) return;
+        /* 全開放（g=9）は章別プールで絞る（通常ドロップと同一） */
+        if(g === 9 && spec.chapter && k.chapter !== spec.chapter) return;
+        pool.push(k);
+      });
+    });
+    if(!pool.length) return [];
+    var low = pool.filter(function(k){ return k.rar === 3; });
+    if(!low.length) low = pool.filter(function(k){ return k.rar === 2; });
+    if(!low.length) low = pool;
+    var fresh = low.filter(function(k){ return !(state.stock[k.ch] > 0); });
+    var src = (fresh.length && Math.random() < 0.65) ? fresh : low;
+    var pick = src[Math.floor(Math.random() * src.length)];
+    return [{ch:pick.ch, n:1, grade:pick.grade, rar:pick.rar,
+             isNew:!(state.stock[pick.ch] > 0)}];
+  },
   /* 発見した熟語（発見順）。未発見は図鑑に出さない */
   codex: function(){
     if (!state.ready) return [];
@@ -12620,23 +12665,58 @@ reset();
     };
   }
   function loopMul(st){ return loopMulFor(loopLevel(st)); }
-  function effectiveReward(st, firstClear, loop){
+  /* 深追い（2027-01-01 第24段・監督決定。設計書
+     design-fukaoi-2026-12-31.md）：クリア済みステージで任意に選べる
+     危険ルート。入場カードでONにすると全フロアが文字喰いになり、
+     敵が強化される（HP×1.30／攻撃・術力×1.20／防御・抵抗+4／
+     体勢+5。周回倍率の後に適用）代わりに、字片は第7〜12章で×3・
+     第13〜22章で×2、経験値は×1.5、クリア時に15%で薄墨か濃墨が
+     どちらかランダムで1個、フロアごとに20%でレア枠（章プールの
+     低頻度字。クリアまで保留し、敗北・リタイアで失う）が付く。
+     フロア条件と新規ギミックは深追い中は付かない。追加のスタミナ
+     消費はない。対象は第7章以降の通常ステージで、章の最終ステージ
+     （ボスステージ）と第一編は対象外。数値は試遊未確認の暫定値 */
+  var FUKAOI_MUL = {hp:1.30, atk:1.20, def:4, posture:5};
+  function fukaoiStageOk(st){
+    if(!st || st.event || st.chapter < 7) return false;
+    var no = Number(String(st.id).split("-")[1]);
+    return no !== chapterStages(st.chapter).length;
+  }
+  function fukaoiEligible(st){
+    return fukaoiStageOk(st) && !!cleared[st.id];
+  }
+  function fukaoiShardMul(st){
+    return st && st.chapter >= 13 ? 2 : 3;
+  }
+  function rollFukaoiMaterial(){
+    if(Math.random() >= 0.15) return null;
+    return Math.random() < 0.5 ? "usuzumi" : "nouboku";
+  }
+  var confirmFukaoi = false; /* 入場カードを開くたびにOFFへ戻す */
+  function effectiveReward(st, firstClear, loop, fk){
     var r = st.reward;
     var L = st.event ? 0
       : (loop !== undefined ? loop
          : firstClear ? 0 : loopLevel(st));
     var m = loopMulFor(L);
-    return {exp:Math.round(r.exp * m.exp), theme:r.theme,
+    var exp = Math.round(r.exp * m.exp);
+    var shards = Math.max(1, Math.round(r.shards * m.shards));
+    if(fk && !st.event){
+      /* 深追い報酬：経験値×1.5、字片は編で倍率が変わる（第3部・第4部） */
+      exp = Math.round(exp * 1.5);
+      shards = Math.round(shards * fukaoiShardMul(st));
+    }
+    return {exp:exp, theme:r.theme,
             repeat:L > 0, loop:L, dropBonus:m.drop,
-            shards:Math.max(1, Math.round(r.shards * m.shards))};
+            shards:shards, fukaoi:!!fk};
   }
   /* ステージごとの「出やすい漢字」の表示文（一覧・突入確認・イベント） */
   function dropKanjiText(st){
     var theme = (st.reward && st.reward.theme) || [];
     return theme.length ? theme.join("・") : "";
   }
-  function rewardText(st){
-    var r = effectiveReward(st);
+  function rewardText(st, fk){
+    var r = effectiveReward(st, undefined, undefined, fk);
     var parts = [];
     if(r.exp) parts.push("経験値+" + r.exp);
     if(r.shards) parts.push("字片" + r.shards +
@@ -13173,20 +13253,26 @@ reset();
   }
 
   /* ---------- 突入確認 ---------- */
-  function showConfirm(st){
+  function showConfirm(st, fk){
     if(!isUnlocked(st)) return;
+    /* 深追いは対象ステージでのみONにできる。既定は常にOFFで、
+       カードを開くたびにOFFへ戻る（前回のONを引き継がない） */
+    fk = !!fk && fukaoiEligible(st);
+    confirmFukaoi = fk;
     var boss = FOES[st.boss];
     var short = stamina < st.stamina;
     var floorsHtml = st.floors.map(function(key, i){
       var f = FOES[key], last = i === st.floors.length - 1;
       var partnerKey = floorPartnerKey(st, i);
       var partner = partnerKey ? FOES[partnerKey] : null;
-      var cond = floorCondOf(st, i);
-      var gim = floorGimmickOf(st, i);
+      /* 深追い中は全フロアが文字喰いで、条件・ギミックは付かない */
+      var cond = fk ? null : floorCondOf(st, i);
+      var gim = fk ? null : floorGimmickOf(st, i);
+      var mk = fk || isMojikuiFloor(st, i);
       return (i ? '<span class="adv-floor-arrow" aria-hidden="true">›</span>' : "") +
         '<span class="adv-floor' + (last ? " is-boss" : "") +
           (partner ? " is-pair" : "") +
-          (isMojikuiFloor(st, i) ? " is-mojikui" : "") +
+          (mk ? " is-mojikui" : "") +
           (cond ? " is-cond" : "") +
           (gim ? " is-gimmick" : "") + '">' +
           (partner
@@ -13196,7 +13282,7 @@ reset();
           '<span class="fl">' + (i + 1) + "F" + (partner ? "・敵2体" : "") + "</span>" +
           '<span class="fn">' + esc(f.name) +
             (partner ? "＋" + esc(partner.name) : "") + "</span>" +
-          (isMojikuiFloor(st, i)
+          (mk
             ? '<span class="fm">文字喰い</span>' : "") +
           (cond ? '<span class="fc">' + esc(cond.label) + "</span>" : "") +
           (gim ? '<span class="fg">' + esc(gim.label) +
@@ -13230,7 +13316,21 @@ reset();
               loopMul(st).hp.toFixed(2) + '・攻撃×' + loopMul(st).atk.toFixed(2) +
               '<small>（報酬・漢字ドロップも強化。クリアするたび周回が進む）</small></b></div>'
             : "") +
-          '<div class="adv-row"><span>クリア報酬</span><b>' + esc(rewardText(st)) + "</b></div>" +
+          (fukaoiEligible(st)
+            ? '<div class="adv-row"><span>深追い</span><b>' +
+              '<button type="button" class="adv-fk-toggle' + (fk ? " is-on" : "") +
+                '" id="advFukaoiToggle" aria-pressed="' + (fk ? "true" : "false") + '">' +
+                (fk ? "ON" : "OFF") + '</button>' +
+              '<small>（字が濃く集まっている道を、あえて進む）</small></b></div>'
+            : "") +
+          (fk
+            ? '<div class="adv-row"><span>敵の強さ</span><b>HP×1.30・攻撃×1.20・防御+4・体勢+5' +
+              '<small>（全フロアが文字喰いになる。フロア条件・ギミックは付かない）</small></b></div>' +
+              '<div class="adv-row adv-fk-warn"><span>警告</span><b>' +
+              '字が濃く集まっている。敵は強く、全フロアで漢字を奪われる。' +
+              'そのぶん、報酬は大きい。</b></div>'
+            : "") +
+          '<div class="adv-row"><span>クリア報酬</span><b>' + esc(rewardText(st, fk)) + "</b></div>" +
           '<div class="adv-row"><span>出やすい漢字</span><b>' +
             esc(dropKanjiText(st)) +
             (st.eventKind === "weekday"
@@ -13262,16 +13362,20 @@ reset();
         "</div>" +
         '<div class="adv-btns">' +
           '<button type="button" class="adv-btn adv-btn-plain" id="advCancel">やめる</button>' +
-          '<button type="button" class="adv-btn adv-btn-primary" id="advEnter"' +
-            (short ? " disabled" : "") + ">突入する</button>" +
+          '<button type="button" class="adv-btn adv-btn-primary' +
+            (fk ? " adv-btn-fukaoi" : "") + '" id="advEnter"' +
+            (short ? " disabled" : "") + ">" +
+            (fk ? "深追いで突入する" : "突入する") + "</button>" +
         "</div>" +
       "</div>");
     wireBtn("advCancel", hideOverlay);
     wireBtn("advEnter", function(){ enterDungeon(st); });
+    if(fukaoiEligible(st))
+      wireBtn("advFukaoiToggle", function(){ showConfirm(st, !fk); });
   }
 
   /* ---------- ダンジョン進行 ---------- */
-  function floorDef(st, idx, loop){
+  function floorDef(st, idx, loop, fk){
     var key = st.floors[idx], base = FOES[key], def = {};
     for(var k in base) def[k] = base[k];
     var last = idx === st.floors.length - 1;
@@ -13353,22 +13457,39 @@ reset();
         e.posture += st.trialMul.def;
       });
     }
+    /* 深追い（第24段）：倍率は周回・試練倍率の後に掛ける。
+       fk が未指定なら現在のダンジョン状態から判定する */
+    var fkRun = fk !== undefined ? !!fk
+      : !!(dungeon && dungeon.fukaoi && dungeon.stage === st);
+    if(fkRun){
+      [def, def.partner].forEach(function(e){
+        if(!e) return;
+        e.hp = Math.max(1, Math.round(e.hp * FUKAOI_MUL.hp));
+        e.atk = Math.max(1, Math.round(e.atk * FUKAOI_MUL.atk));
+        e.mag = Math.max(1, Math.round((e.mag || e.atk) * FUKAOI_MUL.atk));
+        e.dfn += FUKAOI_MUL.def; e.res += FUKAOI_MUL.def;
+        e.posture += FUKAOI_MUL.posture;
+      });
+    }
     /* 文字喰いフロアでは、このフロアのドロップを先に抽選して
-       敵に取り込ませる（所持へはまだ反映しない。撃破で取り戻す） */
-    if(isMojikuiFloor(st, idx)){
+       敵に取り込ませる（所持へはまだ反映しない。撃破で取り戻す）。
+       深追い中は全フロアが文字喰いになる */
+    if(isMojikuiFloor(st, idx) || fkRun){
       var held = previewFloorDrop(st, idx);
       if(held.length) def.mojikui = held;
     }
-    /* フロア条件（第13段）：戦闘へは def.cond で渡す */
-    var cond = floorCondOf(st, idx);
+    /* フロア条件（第13段）：戦闘へは def.cond で渡す。
+       深追い中は付かない */
+    var cond = fkRun ? null : floorCondOf(st, idx);
     if(cond){
       def.cond = cond.kind; def.condLabel = cond.label;
       def.condDesc = cond.desc;
     }
     /* フロアギミック拡充（第18段）：戦闘へは def.gimmick で渡す。
        岩壁は数値（体勢×1.8・HP×0.65）、弱点変化は弱点属性を
-       ここで反映する。連鎖の風・字漏れは戦闘側で効く */
-    var gim = floorGimmickOf(st, idx);
+       ここで反映する。連鎖の風・字漏れは戦闘側で効く。
+       深追い中は付かない */
+    var gim = fkRun ? null : floorGimmickOf(st, idx);
     if(gim){
       def.gimmick = gim.kind; def.gimmickLabel = gim.label;
       def.gimmickDesc = gim.desc;
@@ -13395,7 +13516,12 @@ reset();
     saveAdventure(); /* スタミナ・挑戦回数は突入時点で確定する */
     renderRes(); renderAdventure();
     dungeon = {stage:st, floorIdx:0, carry:null, battleStarted:false, drops:[],
-               loop:loopLevel(st)};
+               loop:loopLevel(st),
+               /* 深追い：入場カードでONにしたときだけ有効。
+                  rareHeld はレア枠の保留分（クリアで一括付与、
+                  敗北・リタイアで dungeon ごと消える） */
+               fukaoi:confirmFukaoi && fukaoiEligible(st), rareHeld:[]};
+    confirmFukaoi = false;
     window.BattleDungeon.onEnd = handleBattleEnd;
     window.__goScreen("battle");
     showFloorCard();
@@ -13423,25 +13549,29 @@ reset();
     var st = dungeon.stage, idx = dungeon.floorIdx;
     var foe = FOES[st.floors[idx]];
     var last = idx === st.floors.length - 1;
-    var cond = floorCondOf(st, idx);
-    var gim = floorGimmickOf(st, idx);
+    /* 深追い中は条件・ギミックを表示しない（実際にも付かない） */
+    var fkRun = !!dungeon.fukaoi;
+    var cond = fkRun ? null : floorCondOf(st, idx);
+    var gim = fkRun ? null : floorGimmickOf(st, idx);
     if(window.GameAudio) window.GameAudio.bgm(dungeonBgmKey(st, idx));
     dungeon.battleStarted = false;
     $("floorPill").hidden = false;
     $("floorPill").textContent = stageLabel(st) +
       (dungeon.loop ? "　周回" + dungeon.loop : "") +
+      (fkRun ? "　深追い" : "") +
       "　" + (idx + 1) + "/" + st.floors.length + "F";
     showOverlay(
       '<div class="adv-floorcard" role="status">' +
         '<div class="fc-stage">' + stageLabel(st) +
-          (dungeon.loop ? "　周回" + dungeon.loop : "") + "</div>" +
+          (dungeon.loop ? "　周回" + dungeon.loop : "") +
+          (fkRun ? "　深追い" : "") + "</div>" +
         '<div class="fc-floor">' + (idx + 1) + "F <small>/ " + st.floors.length + "F</small></div>" +
         '<div class="fc-enemy">' + esc(floorFoeNames(st, idx).join("＋")) + "</div>" +
         '<div class="fc-note">' +
           (cond
             ? "フロア条件「" + esc(cond.label) + "」― " + esc(cond.desc) + "。" +
               (floorPartnerKey(st, idx) ? "敵が2体！対象を選ぼう。" : "タップで進む")
-            : isMojikuiFloor(st, idx)
+            : (fkRun || isMojikuiFloor(st, idx))
             ? "文字喰いがいる！漢字を先取りされている。倒せば全部取り戻せる。" +
               (floorPartnerKey(st, idx) ? "敵が2体！対象を選ぼう。" : "タップで進む")
             : gim
@@ -13458,7 +13588,7 @@ reset();
       if(manual && window.GameAudio) window.GameAudio.se("button");
       hideOverlay();
       dungeon.battleStarted = true;
-      var def = floorDef(st, idx, dungeon.loop);
+      var def = floorDef(st, idx, dungeon.loop, !!dungeon.fukaoi);
       dungeon.mojikuiHeld = def.mojikui || null;
       window.BattleDungeon.startFloor(def, dungeon.carry);
     };
@@ -13691,7 +13821,13 @@ reset();
     floorCondOf: floorCondOf,
     floorGimmickOf: floorGimmickOf,
     floorDef: floorDef,
-    gimmickStats: function(){ return buildFloorGimmickMap().__stats; }
+    gimmickStats: function(){ return buildFloorGimmickMap().__stats; },
+    /* 深追い（第24段）の検証用フック */
+    fukaoiStageOk: fukaoiStageOk,
+    fukaoiEligible: fukaoiEligible,
+    fukaoiShardMul: fukaoiShardMul,
+    rollFukaoiMaterial: rollFukaoiMaterial,
+    effectiveReward: effectiveReward
   };
   function dropSpecFor(st, idx){
     var foe = FOES[st.floors[idx]];
@@ -13817,6 +13953,22 @@ reset();
     dungeon.mojikuiHeld = null;
     var got = held && held.length
       ? grantHeldDrop(held) : rollFloorDrop(st, dungeon.floorIdx);
+    /* 深追いのレア枠（第24段）：フロアごとに20%で、その章プールの
+       低頻度字を1字追加で引く。通常ドロップと違い即時付与せず、
+       ステージクリアまで保留する（敗北・リタイアで保留分は消える。
+       これが深追い唯一の「賭け金」らしい喪失になる） */
+    if(dungeon.fukaoi && window.ResearchBridge &&
+       window.ResearchBridge.previewRareKanji && Math.random() < 0.20){
+      var rare = window.ResearchBridge.previewRareKanji(
+        dropSpecFor(st, dungeon.floorIdx));
+      (rare || []).forEach(function(k){
+        var ex = null;
+        dungeon.rareHeld.forEach(function(h){ if(h.ch === k.ch) ex = h; });
+        if(ex) ex.n += k.n;
+        else dungeon.rareHeld.push({ch:k.ch, n:k.n, grade:k.grade,
+                                    isNew:k.isNew});
+      });
+    }
     if(dungeon.floorIdx < st.floors.length - 1){
       if(got.length) showDropCard(st, dungeon.floorIdx, got, !!(held && held.length));
       else { dungeon.floorIdx++; showFloorCard(); }
@@ -13864,7 +14016,8 @@ reset();
       : (firstClear && !next
           ? "中学・高校の章を制覇した！その先の漢字は、まだ世界のどこかで眠っている" : "");
     var runLoop = dungeon ? dungeon.loop : loopLevel(st);
-    var effReward = effectiveReward(st, firstClear, runLoop);
+    var effReward = effectiveReward(st, firstClear, runLoop,
+      !!(dungeon && dungeon.fukaoi));
     if(!st.event){
       cleared[st.id] = true;
       loops[st.id] = runLoop + 1; /* 次回挑戦は周回が1つ進む */
@@ -13903,6 +14056,19 @@ reset();
       weekdayUsed.done[st.weekKey + "-" + st.weekStage] = true;
       saveAdventure();
       weekdayKanjiGot = grantWeekdayKanji(st);
+    }
+    /* 深追い（第24段）：クリア時に15%で薄墨か濃墨のどちらかが
+       ランダムで1個。レア枠の保留分はここで一括付与する
+       （敗北・リタイアでは showClear に来ないため保留分は消える） */
+    var fukaoiMat = null, fukaoiRareGot = [];
+    if(dungeon && dungeon.fukaoi){
+      fukaoiMat = rollFukaoiMaterial();
+      if(fukaoiMat && window.Materials)
+        window.Materials.add(fukaoiMat, 1);
+      if(dungeon.rareHeld && dungeon.rareHeld.length &&
+         window.ResearchBridge && window.ResearchBridge.grantRolled)
+        fukaoiRareGot = window.ResearchBridge.grantRolled(dungeon.rareHeld);
+      dungeon.rareHeld = [];
     }
     /* 冒険者経験値。レベルアップ時はフックでスタミナが全回復する */
     var advResult = effReward.exp && window.Adventurer
@@ -13957,6 +14123,11 @@ reset();
           (trialDrops.nouboku
             ? '<span class="adv-reward"><img class="mat-icon" src="assets/battle/icons2/nouboku.png" alt="">濃墨 ×' +
               trialDrops.nouboku + "</span>" : "")
+        : "") +
+      (fukaoiMat === "usuzumi"
+        ? '<span class="adv-reward"><img class="mat-icon" src="assets/battle/icons2/usuzumi.png" alt="">薄墨 ×1</span>'
+        : fukaoiMat === "nouboku"
+        ? '<span class="adv-reward"><img class="mat-icon" src="assets/battle/icons2/nouboku.png" alt="">濃墨 ×1</span>'
         : "");
     showOverlay(
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="ステージクリア">' +
@@ -14005,6 +14176,10 @@ reset();
             esc(st.weekName) + '）</p>' +
             '<div class="adv-drops">' + dropTilesHtml(weekdayKanjiGot) + "</div>"
           : "") +
+        (fukaoiRareGot.length
+          ? '<p class="adv-drop-head">深追いのレア枠</p>' +
+            '<div class="adv-drops">' + dropTilesHtml(fukaoiRareGot) + "</div>"
+          : "") +
         (advResult && advResult.leveled
           ? '<div class="adv-levelup"><b>冒険者Lv.' + advResult.lvAfter +
             'に上がった！</b><span>スタミナ全回復・字霊のレベル上限が' +
@@ -14034,7 +14209,10 @@ reset();
         '<div class="adv-card-kicker">' + stageLabel(st) + "</div>" +
         '<h2 class="adv-card-title">敗北…</h2>' +
         '<p class="adv-card-sub">字霊たちは倒れた。クリア報酬は得られない' +
-          (dungeon && dungeon.drops.length ? "が、手に入れた漢字は持ち帰れる" : "") + "。</p>" +
+          (dungeon && dungeon.drops.length ? "が、手に入れた漢字は持ち帰れる" : "") + "。" +
+          (dungeon && dungeon.fukaoi && dungeon.rareHeld && dungeon.rareHeld.length
+            ? "<br>深追いで保留していたレア漢字は失われた。"
+            : "") + "</p>" +
         '<div class="adv-btns">' +
           '<button type="button" class="adv-btn adv-btn-plain" id="advToHome">ホームへ</button>' +
           '<button type="button" class="adv-btn adv-btn-primary" id="advToStages">ステージ選択へ</button>' +
@@ -14059,7 +14237,9 @@ reset();
         '<p class="adv-card-sub">' +
           (st ? stageLabel(st) + " から退出する。" : "ダンジョンから退出する。") +
           "<br>クリア報酬は得られず、消費したスタミナは戻らない。" +
-          (dungeon.drops.length ? "手に入れた漢字は持ち帰れる。" : "") + "</p>" +
+          (dungeon.drops.length ? "手に入れた漢字は持ち帰れる。" : "") +
+          (dungeon.fukaoi && dungeon.rareHeld && dungeon.rareHeld.length
+            ? "深追いで保留していたレア漢字は失われる。" : "") + "</p>" +
         '<div class="adv-btns">' +
           '<button type="button" class="adv-btn adv-btn-plain" id="advStay">戦い続ける</button>' +
           '<button type="button" class="adv-btn adv-btn-primary" id="advRetire">リタイアする</button>' +
