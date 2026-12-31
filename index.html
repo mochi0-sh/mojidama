@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-14">
+<meta name="app-version" content="2026.12.31-15">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -5831,8 +5831,9 @@ document.addEventListener("visibilitychange", function(){
   if (document.visibilityState === "hidden") window.GameSave.flush();
 });
 /* ===== 音（BGM・効果音） =====
-   BGMは画面ごとに切り替え（ホーム系／研究／章選択／ステージ／
-   ボス／字片の洞窟／経験値ダンジョン）、クロスフェードでループする。
+   BGMは画面ごとに切り替え（ホーム系／研究／章選択／字片の洞窟／
+   経験値ダンジョン）、戦闘は章別の通常戦曲／ボス曲（全22章）、
+   クロスフェードでループする。
    ブラウザの制約で初回タップ（またはキー）までは鳴らせないため、
    効果音とホームBGMは先に読み込んでおき、最初の操作で再生を始める。
    音量とミュートは設定画面で変えられ、進行データとは別に保存する
@@ -5845,7 +5846,51 @@ window.GameAudio = (function(){
     stage:"assets/audio/stage.mp3",
     boss:"assets/audio/boss.mp3",
     cave:"assets/audio/cave.mp3",
-    exp:"assets/audio/exp.mp3"
+    exp:"assets/audio/exp.mp3",
+    "ch01-battle":"assets/audio/stage.mp3",
+    "ch01-boss":"assets/audio/boss.mp3",
+    "ch02-battle":"assets/audio/bgm-ch02-battle.mp3",
+    "ch02-boss":"assets/audio/bgm-ch02-boss.mp3",
+    "ch03-battle":"assets/audio/bgm-ch03-battle.mp3",
+    "ch03-boss":"assets/audio/bgm-ch03-boss.mp3",
+    "ch04-battle":"assets/audio/bgm-ch04-battle.mp3",
+    "ch04-boss":"assets/audio/bgm-ch04-boss.mp3",
+    "ch05-battle":"assets/audio/bgm-ch05-battle.mp3",
+    "ch05-boss":"assets/audio/bgm-ch05-boss.mp3",
+    "ch06-battle":"assets/audio/bgm-ch06-battle.mp3",
+    "ch06-boss":"assets/audio/bgm-ch06-boss.mp3",
+    "ch07-battle":"assets/audio/bgm-ch07-battle.mp3",
+    "ch07-boss":"assets/audio/bgm-ch07-boss.mp3",
+    "ch08-battle":"assets/audio/bgm-ch08-battle.mp3",
+    "ch08-boss":"assets/audio/bgm-ch08-boss.mp3",
+    "ch09-battle":"assets/audio/bgm-ch09-battle.mp3",
+    "ch09-boss":"assets/audio/bgm-ch09-boss.mp3",
+    "ch10-battle":"assets/audio/bgm-ch10-battle.mp3",
+    "ch10-boss":"assets/audio/bgm-ch10-boss.mp3",
+    "ch11-battle":"assets/audio/bgm-ch11-battle.mp3",
+    "ch11-boss":"assets/audio/bgm-ch11-boss.mp3",
+    "ch12-battle":"assets/audio/bgm-ch12-battle.mp3",
+    "ch12-boss":"assets/audio/bgm-ch12-boss.mp3",
+    "ch13-battle":"assets/audio/bgm-ch13-battle.mp3",
+    "ch13-boss":"assets/audio/bgm-ch13-boss.mp3",
+    "ch14-battle":"assets/audio/bgm-ch14-battle.mp3",
+    "ch14-boss":"assets/audio/bgm-ch14-boss.mp3",
+    "ch15-battle":"assets/audio/bgm-ch15-battle.mp3",
+    "ch15-boss":"assets/audio/bgm-ch15-boss.mp3",
+    "ch16-battle":"assets/audio/bgm-ch16-battle.mp3",
+    "ch16-boss":"assets/audio/bgm-ch16-boss.mp3",
+    "ch17-battle":"assets/audio/bgm-ch17-battle.mp3",
+    "ch17-boss":"assets/audio/bgm-ch17-boss.mp3",
+    "ch18-battle":"assets/audio/bgm-ch18-battle.mp3",
+    "ch18-boss":"assets/audio/bgm-ch18-boss.mp3",
+    "ch19-battle":"assets/audio/bgm-ch19-battle.mp3",
+    "ch19-boss":"assets/audio/bgm-ch19-boss.mp3",
+    "ch20-battle":"assets/audio/bgm-ch20-battle.mp3",
+    "ch20-boss":"assets/audio/bgm-ch20-boss.mp3",
+    "ch21-battle":"assets/audio/bgm-ch21-battle.mp3",
+    "ch21-boss":"assets/audio/bgm-ch21-boss.mp3",
+    "ch22-battle":"assets/audio/bgm-ch22-battle.mp3",
+    "ch22-boss":"assets/audio/bgm-ch22-boss.mp3"
   };
   var SE_FILES = {
     button:"assets/audio/button.mp3",
@@ -5928,7 +5973,16 @@ window.GameAudio = (function(){
     if (end - start < buf.sampleRate) return {start:0, end:buf.duration};
     return {start:start / buf.sampleRate, end:end / buf.sampleRate};
   }
+  /* 章別戦闘曲はデコード後1曲で数十MBになるため、別の章の戦闘曲を
+     読み込むときは前に読み込んだ章別曲のバッファを手放す（再生中の
+     曲はソース側が参照を保持しているので音は切れない） */
+  function dropChapterBuffers(keepKey){
+    Object.keys(bgmBuffers).forEach(function(k){
+      if (/^ch\d\d-(battle|boss)$/.test(k) && k !== keepKey) delete bgmBuffers[k];
+    });
+  }
   function loadBgm(key){
+    if (/^ch\d\d-(battle|boss)$/.test(key)) dropChapterBuffers(key);
     if (bgmBuffers[key]) return Promise.resolve(bgmBuffers[key]);
     if (!bgmLoading[key]) {
       bgmLoading[key] = loadBuffer(BGM_FILES[key]).then(function(buf){
@@ -12375,15 +12429,17 @@ reset();
     showFloorCard();
   }
 
-  /* フロアごとのBGM：イベントは専用曲、通常ステージは章の最終
-     ステージの最終フロアだけボス曲、それ以外はステージ曲 */
+  /* フロアごとのBGM：イベントは専用曲、通常ステージは章別の曲。
+     章の最終ステージの最終フロアだけその章のボス曲、それ以外は
+     その章の通常戦曲（第1章は既存の stage／boss が割り当たる） */
   function dungeonBgmKey(st, idx){
     if(st.eventKind === "exp") return "exp";
     if(st.event) return "cave";
     var last = idx === st.floors.length - 1;
     var stageNo = Number(String(st.id).split("-")[1]);
+    var nn = ("0" + st.chapter).slice(-2);
     return last && stageNo === chapterStages(st.chapter).length
-      ? "boss" : "stage";
+      ? "ch" + nn + "-boss" : "ch" + nn + "-battle";
   }
 
   function showFloorCard(){
