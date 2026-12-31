@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-16">
+<meta name="app-version" content="2026.12.31-17">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1565,6 +1565,14 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   box-shadow:inset 0 0 0 1.5px rgba(159,208,200,.75),0 4px 14px rgba(0,0,0,.4);
 }
 #scr-adventure .adv-event-card.is-exp .adv-event-badge{background:#c9a44e;color:#26221c}
+/* 試練の間: 高難度の単発勝負。墨色で他のイベントと区別する */
+#scr-adventure .adv-event-card.is-trial{
+  background:
+    linear-gradient(90deg,rgba(16,14,22,.95) 0%,rgba(16,14,22,.72) 58%,rgba(16,14,22,.5) 100%),
+    url(assets/inline/d2c95ce402.webp) right 12% center/auto 150% no-repeat #1d1a26;
+  box-shadow:inset 0 0 0 1.5px rgba(148,132,196,.8),0 4px 14px rgba(0,0,0,.45);
+}
+#scr-adventure .adv-event-card.is-trial .adv-event-badge{background:#4a3f78;color:#efe9ff}
 #scr-adventure .adv-chapter-head{
   position:relative;display:flex;align-items:baseline;gap:10px;
   margin:6px 0 12px;padding:16px 16px 14px;border-radius:16px;overflow:hidden;
@@ -2313,6 +2321,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-growth .gr-sp-head{flex:none;display:flex;align-items:baseline;gap:9px;margin:1px 2px 7px;
   font-family:var(--serif);font-size:16px;font-weight:900;letter-spacing:.12em;color:#e8ddc2}
 #scr-growth .gr-sp-head span{font-family:var(--sans);font-size:10.5px;font-weight:700;letter-spacing:.03em;color:#b7ab8d}
+#scr-growth .gr-sp-head.gr-devo{margin-top:16px}
 #scr-growth .gr-sp-now{margin:0;text-align:center;font-family:var(--serif);font-size:13.5px;
   font-weight:900;letter-spacing:.08em;color:#6b5a2e;line-height:1.4}
 /* スキル装備: CSSの札。名前と文字力は区切り線で分けた別枠に置く */
@@ -4879,6 +4888,42 @@ window.GameSave = (function(){
    退避先キーは引き継ぎ（importData）の対象外で、書き出し文字列にも
    含まれない。確認モード中に読み込み・リセットを行っても退避側は
    触られない（読み込み先・リセット先は常に表示中のセーブだけ）。 */
+/* ===== 素材（字片以外の所持素材）=====
+   退化素材「薄墨」など、研究の字片とは別枠で数える素材の保存。
+   GameSave の "materials" セクションに持ち、冒険（試練の間の報酬）と
+   育成（退化の消費）の両方から window.Materials で読み書きする */
+window.Materials = (function(){
+  var data = null;
+  function load(){
+    if (data) return data;
+    var saved = window.GameSave ? window.GameSave.section("materials") : null;
+    data = {usuzumi: 0};
+    if (saved && isFinite(saved.usuzumi))
+      data.usuzumi = Math.max(0, Math.floor(saved.usuzumi));
+    return data;
+  }
+  function save(){
+    if (window.GameSave)
+      window.GameSave.update("materials", {usuzumi: load().usuzumi});
+  }
+  return {
+    count: function(kind){ return load()[kind] || 0; },
+    add: function(kind, n){
+      var d = load();
+      d[kind] = (d[kind] || 0) + n;
+      save();
+      return d[kind];
+    },
+    spend: function(kind, n){
+      var d = load();
+      if ((d[kind] || 0) < n) return false;
+      d[kind] -= n;
+      save();
+      return true;
+    }
+  };
+})();
+
 window.ReviewMode = (function(){
   var ENABLED = true; /* ← 本番リリースでは false にする */
   var SAVE_KEY = "zi-ling-save-v1";
@@ -5045,7 +5090,10 @@ window.ReviewMode = (function(){
           active: {}
         }
       },
-      playstats: {byKey: byKey}
+      playstats: {byKey: byKey},
+      /* 退化の確認用に薄墨を持たせる（試練の間は未クリアのままにして
+         初回報酬も確認できるようにする） */
+      materials: {usuzumi: 99}
     };
   }
   /* 退避と切り替え（リロードは呼び出し側）。戻り値 false は失敗 */
@@ -11599,37 +11647,45 @@ reset();
        並びは相方が新たに付かないよう調整した（c を奇数indexに
        置くのは、相方役 a の初登場が第2ステージ以降の章＝第12章のみ。
        FOE_DEBUT は相方の出現制御として従来どおり） */
-    [["b","a","c","b","a"], ["a","b","a","b","b"], ["a","c","b","a","mid"],
+    [["b","a","c","b","a"], ["a","b","c","b","b"], ["a","c","b","a","mid"],
      ["b","c","a","mid","strong"], ["c","a","mid","strong","boss"]],
-    [["c","a","b","a","a"], ["b","a","b","a","b"], ["b","a","c","b","c"],
+    [["c","a","b","a","a"], ["b","a","c","a","b"], ["b","a","c","b","c"],
      ["c","a","b","mid","strong"], ["a","c","mid","strong","boss"]],
-    [["a","b","c","b","a"], ["a","c","a","c","c"], ["c","a","b","c","b"],
+    [["a","b","c","b","a"], ["a","c","b","c","c"], ["c","a","b","c","b"],
      ["a","c","b","a","mid"], ["b","c","mid","a","strong"],
      ["c","a","mid","strong","boss"]],
-    [["b","a","c","a","b","a"], ["c","a","c","a","c","c"],
+    [["b","a","c","a","b","a"], ["c","a","b","a","b","c"],
      ["a","c","b","a","c","b"], ["c","b","a","c","b","mid"],
      ["b","c","mid","a","b","strong"], ["a","c","mid","b","strong","boss"]],
-    [["b","a","c","b","a","a"], ["a","c","a","c","a","c"],
+    [["b","a","c","b","a","a"], ["a","c","b","c","b","c"],
      ["c","a","b","c","a","mid"], ["a","b","c","b","a","mid"],
      ["c","b","mid","a","c","strong"], ["a","c","mid","b","strong","boss"]],
-    [["a","c","b","c","a","c"], ["c","a","c","a","c","a"],
+    [["a","c","b","c","a","c"], ["c","a","b","a","b","a"],
      ["a","c","b","a","c","b"], ["c","b","a","c","b","mid"],
      ["b","a","mid","c","b","strong"], ["c","a","mid","b","strong","boss"]],
     /* 第13〜22章（2026-12-30）：構成表どおりのステージ数・フロア数と
        初登場割り当て。初登場より前のステージにはその敵を出さない
        （相方も FOE_DEBUT で担保）。第1ステージは当初単調だったが、
        2026-12-31 第17段で第7〜12章と同じく雑魚3種の混成に変更した
-       （最終フロアの役割・相方編成・数値バランスは不変） */
-    [["a","b","c","a","b","a"], ["c","a","c","a","c","a"], ["b","a","c","b","a","c"], ["a","c","b","mid","c","mid"], ["a","c","b","a","c","strong"], ["a","c","b","mid","c","boss"]],
-    [["c","a","b","a","b","a"], ["b","a","b","a","b","a"], ["c","a","b","c","a","b"], ["a","b","c","mid","b","mid"], ["a","b","c","a","b","strong"], ["a","b","c","mid","b","boss"]],
-    [["c","b","a","b","a","a"], ["c","a","c","a","c","a"], ["b","a","c","b","a","c"], ["a","c","b","mid","c","mid"], ["a","c","b","a","c","strong"], ["a","c","b","mid","c","boss"]],
-    [["a","b","c","b","b","a"], ["b","a","b","a","b","a"], ["c","a","b","c","a","b"], ["a","b","c","mid","b","mid"], ["a","b","c","a","b","strong"], ["a","b","c","mid","b","boss"]],
-    [["c","b","a","b","c","b"], ["a","b","a","b","a","b"], ["c","b","a","c","b","a"], ["b","a","c","mid","a","mid"], ["b","a","c","b","a","strong"], ["b","a","c","mid","a","boss"]],
-    [["a","b","c","b","a","b","a"], ["c","a","c","a","c","a","c"], ["b","a","c","b","a","c","b"], ["a","c","b","a","mid","b","mid"], ["a","c","b","a","c","b","strong"], ["a","c","b","a","mid","b","strong"], ["a","c","b","a","c","b","boss"]],
-    [["c","a","b","a","c","b","a"], ["b","a","b","a","b","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","b","c","a"], ["a","b","c","a","b","c","mid"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
-    [["a","a","c","b","a","b","a"], ["b","a","b","a","b","a","b"], ["a","b","a","b","a","b","a"], ["a","b","a","b","mid","b","mid"], ["c","a","b","c","a","b","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
-    [["c","b","a","a","b","a","a"], ["b","a","b","a","b","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","mid","c","mid"], ["a","b","c","a","b","c","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
-    [["b","a","c","b","a","b","a"], ["b","a","b","a","b","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","mid","c","mid"], ["a","b","c","a","b","c","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]]
+       （最終フロアの役割・相方編成・数値バランスは不変）
+       2026-12-31 第18段：全件監査（audit-dungeon-composition）の
+       是正B（第2ステージへ3種目の本体初登場を前倒し。20-2は保留で
+       不変）・是正C（章間パターンの使い回し解消。代表ステージのみ。
+       Bと重なるステージではBを優先し、15-2／16-2／22-2は先頭2フロアの
+       入れ替えで双子章と分けた）・是正D（中ボスの同ステージ二重登場の
+       解消）を第7〜22章に適用した。最終フロアの役割・フロア数・
+       敵数値はすべて不変。FOE_DEBUT は相方の出現制御専用のため
+       変更していない（本体の初登場だけが1ステージ早まる） */
+    [["a","b","c","a","b","a"], ["c","a","b","a","b","a"], ["b","a","c","b","a","c"], ["a","c","b","b","c","mid"], ["a","c","b","a","c","strong"], ["a","c","b","mid","c","boss"]],
+    [["c","a","b","a","b","a"], ["b","a","c","a","c","a"], ["c","a","b","c","a","b"], ["a","b","c","b","b","mid"], ["a","b","c","a","b","strong"], ["a","b","c","mid","b","boss"]],
+    [["c","b","a","b","a","a"], ["a","c","b","a","b","a"], ["c","b","a","c","b","c"], ["a","c","b","mid","c","mid"], ["a","c","b","a","c","strong"], ["a","c","b","mid","c","boss"]],
+    [["a","b","c","b","b","a"], ["a","b","c","a","c","a"], ["c","a","b","c","a","b"], ["a","c","b","c","c","mid"], ["a","b","c","a","b","strong"], ["a","b","c","mid","b","boss"]],
+    [["c","b","a","b","c","b"], ["a","b","c","b","c","b"], ["c","b","a","c","b","a"], ["b","a","c","c","a","mid"], ["b","a","c","b","a","strong"], ["b","a","c","mid","a","boss"]],
+    [["a","b","c","b","a","b","a"], ["c","a","b","a","b","a","c"], ["b","a","c","b","a","c","b"], ["a","c","b","a","b","b","mid"], ["a","c","b","a","c","b","strong"], ["a","c","b","a","mid","b","strong"], ["a","c","b","a","c","b","boss"]],
+    [["c","a","b","a","c","b","a"], ["b","a","c","a","c","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","b","c","a"], ["a","b","c","a","b","c","mid"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
+    [["a","a","c","b","a","b","a"], ["b","a","b","a","b","a","b"], ["a","b","c","b","c","b","a"], ["a","b","a","b","b","b","mid"], ["c","a","b","c","a","b","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
+    [["c","b","a","a","b","a","a"], ["b","a","c","a","c","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","c","c","mid"], ["a","b","c","a","b","c","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
+    [["b","a","c","b","a","b","a"], ["a","b","c","a","c","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","c","c","mid"], ["a","c","b","a","c","b","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]]
   ];
   var STAGE_STAMINA = [5, 5, 8, 10, 12, 14, 16]; /* 7番目は第18章以降（7ステージ章）用 */ /* 章が進むごとに+1。6番目は第9章以降用 */
   var STAGE_EXP = [30, 35, 50, 65, 90, 120, 150];
@@ -11754,6 +11810,37 @@ reset();
   var EXP_DAILY_LIMIT = 1;
   var expEventUsed = {date:"", count:0};
 
+  /* 試練の間（2026-12-31 第18段・設計書 design-devolution-mission-event
+     第4部の高難度ダンジョンを、監督の追加決定で「1フロア構想」に
+     組み直したもの）：解放章のボスとの一発勝負（1フロアのみ）。
+     強さは試練専用の倍率 trialMul でボス級に締める（周回倍率の流用では
+     ない。倍率は暫定値）。薄墨の主経路として、クリアのたび薄墨×1が
+     確定で手に入る。初回クリアでは解放章プールの漢字3字（現行ドロップ
+     プールの範囲内・未所持優先の抽選で渡す）。
+     解放：I＝第6章クリア／II＝第12章クリア／III＝第22章クリア。
+     常設で回数制限はなく、スタミナ30が実質の制限になる */
+  var TRIAL_STAGES = [
+    {id:"TRIAL1", name:"試練の間 I", event:true, eventKind:"trial", trial:1,
+     trialChapter:6, unlockStage:"6-5",
+     boss:"6boss", floors:["6boss"], stamina:30,
+     bg:"assets/battle/bg/bg_6_5.webp",
+     trialMul:{hp:1.55, atk:1.35, def:6},
+     reward:{exp:150, shards:100, theme:["樹","株","模","誕"]}},
+    {id:"TRIAL2", name:"試練の間 II", event:true, eventKind:"trial", trial:2,
+     trialChapter:12, unlockStage:"12-6",
+     boss:"12boss", floors:["12boss"], stamina:30,
+     bg:"assets/battle/bg/bg_12_6.webp",
+     trialMul:{hp:1.65, atk:1.45, def:10},
+     reward:{exp:300, shards:200, theme:["璽","覇","顕","軟"]}},
+    {id:"TRIAL3", name:"試練の間 III", event:true, eventKind:"trial", trial:3,
+     trialChapter:22, unlockStage:"22-7",
+     boss:"22boss", floors:["22boss"], stamina:30,
+     bg:"assets/battle/bg/bg_22_7.webp",
+     trialMul:{hp:1.75, atk:1.50, def:10},
+     reward:{exp:600, shards:400, theme:["丱","丞","丕","牌"]}}
+  ];
+  var trialCleared = {}; /* 試練の間の初回クリア済み（初回報酬の判定） */
+
   var stamina = 100, staminaMax = 100; /* はじめからは満タン */
   /* スタミナ時間回復：3分で1回復（上限100）。staminaAt は回復の起点時刻で、
      オフライン経過も起動時にまとめて計算する。レベルアップ全回復は維持 */
@@ -11799,6 +11886,11 @@ reset();
                       count: Math.min(EXP_DAILY_LIMIT,
                                       Math.max(0, Math.floor(saved.expEventUsed.count)))};
     }
+    if(saved.trialCleared && typeof saved.trialCleared === "object"){
+      [1, 2, 3].forEach(function(n){
+        if(saved.trialCleared[n]) trialCleared[n] = true;
+      });
+    }
   })();
   function saveAdventure(){
     window.GameSave.update("adventure", {
@@ -11807,7 +11899,8 @@ reset();
       cleared: Object.assign({}, cleared),
       loops: Object.assign({}, loops),
       eventUsed: {date: eventUsed.date, count: eventUsed.count},
-      expEventUsed: {date: expEventUsed.date, count: expEventUsed.count}
+      expEventUsed: {date: expEventUsed.date, count: expEventUsed.count},
+      trialCleared: Object.assign({}, trialCleared)
     });
   }
 
@@ -11862,6 +11955,7 @@ reset();
     if(r.exp) parts.push("経験値+" + r.exp);
     if(r.shards) parts.push("字片" + r.shards +
       (r.loop ? "（周回" + r.loop + "）" : ""));
+    if(st.eventKind === "trial") parts.push("薄墨×1");
     parts.push("漢字ドロップ" + (r.dropBonus ? "+" + r.dropBonus : ""));
     return parts.join("・");
   }
@@ -11980,7 +12074,11 @@ reset();
   /* イベントは1章クリア（1-5）後に解放する。序盤は本編の成長曲線を
      イベント報酬（経験値300・字片50×2）が食ってしまうため */
   function eventsUnlocked(){ return !!cleared["1-5"]; }
+  /* 試練の間は解放章のクリアで開く（I＝第6章／II＝第12章／III＝第22章） */
+  function trialUnlocked(st){ return !!cleared[st.unlockStage]; }
   function isUnlocked(st){
+    if(st.eventKind === "trial")
+      return trialUnlocked(st);
     if(st.eventKind === "exp")
       return eventsUnlocked() && expEventRemaining() > 0;
     if(st.event)
@@ -12007,6 +12105,33 @@ reset();
     return Math.max(0, EXP_DAILY_LIMIT - expEventUsed.count);
   }
   function stageLabel(st){ return st.event ? st.name : "ステージ " + st.id; }
+
+  /* 試練の間のカード：常設・回数制限なし。解放前は解放条件だけ出す */
+  function trialCard(st){
+    var openTrial = trialUnlocked(st);
+    var stateText = !openTrial
+      ? "第" + st.trialChapter + "章クリアで解放"
+      : !trialCleared[st.trial]
+        ? "初回クリアで漢字3字・いつでも挑戦できる"
+        : "いつでも挑戦できる";
+    return '<button type="button" class="adv-event-card is-trial"' +
+      (openTrial ? "" : " disabled") +
+      ' id="advTrialBtn' + st.trial + '"' +
+      ' aria-label="高難度 ' + st.name + ' 全1フロア スタミナ' + st.stamina +
+        ' 報酬 ' + esc(rewardText(st)) + " " + stateText + '">' +
+      '<span class="adv-chapter-main">' +
+        '<span class="adv-event-badge">高難度・常設</span>' +
+        '<span class="adv-event-name">' + st.name + '</span>' +
+        '<span class="adv-event-sub">全1フロア・スタミナ <b>' + st.stamina +
+          '</b>（' + esc(FOES[st.boss].name) + 'との一発勝負）</span>' +
+        '<span class="adv-event-sub">報酬 <b>' + esc(rewardText(st)) + '</b></span>' +
+        '<span class="adv-event-sub">' + stateText + '</span>' +
+      '</span>' +
+      (openTrial
+        ? '<span class="adv-chapter-chev" aria-hidden="true">›</span>'
+        : '<span class="adv-lock" aria-hidden="true"></span>') +
+    '</button>';
+  }
 
   function renderEvent(){
     var unlocked = eventsUnlocked();
@@ -12062,7 +12187,8 @@ reset();
            unlocked ? expRemain : 0, EXP_DAILY_LIMIT) +
       card(EVENT_STAGE, "advEventBtn", "", "期間限定・隔日開催",
            shardState, !unlocked || !open || remain <= 0,
-           unlocked ? remain : 0, EVENT_DAILY_LIMIT);
+           unlocked ? remain : 0, EVENT_DAILY_LIMIT) +
+      TRIAL_STAGES.map(trialCard).join("");
     var expBtn = $("advExpEventBtn");
     if(expBtn && unlocked && expRemain > 0){
       expBtn.addEventListener("click", function(){ showConfirm(EXP_STAGE); });
@@ -12071,6 +12197,11 @@ reset();
     if(btn && unlocked && open && remain > 0){
       btn.addEventListener("click", function(){ showConfirm(EVENT_STAGE); });
     }
+    TRIAL_STAGES.forEach(function(st){
+      var tb = $("advTrialBtn" + st.trial);
+      if(tb && trialUnlocked(st))
+        tb.addEventListener("click", function(){ showConfirm(st); });
+    });
   }
 
   /* 章選択：第1章は最初から、以降は前の章の最終ステージクリアで解放。
@@ -12329,7 +12460,8 @@ reset();
     showOverlay(
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="' + stageLabel(st) + ' 突入確認">' +
         '<div class="adv-card-kicker">' +
-          (st.eventKind === "exp" ? "イベント・1日1回"
+          (st.eventKind === "trial" ? "高難度・試練の間"
+            : st.eventKind === "exp" ? "イベント・1日1回"
             : st.event ? "期間限定イベント・隔日開催"
             : "第" + st.chapter + "章 " + esc(st.chapterName)) + '</div>' +
         '<h2 class="adv-card-title">' + stageLabel(st) + "</h2>" +
@@ -12353,7 +12485,12 @@ reset();
           '<div class="adv-row"><span>出やすい漢字</span><b>' +
             esc(dropKanjiText(st)) +
             "<small>（ドロップの約1/4はこの字から）</small></b></div>" +
-          (st.event
+          (st.eventKind === "trial"
+            ? '<div class="adv-row"><span>試練の報酬</span><b>薄墨 ×1（クリアのたび）' +
+              (trialCleared[st.trial] ? ""
+                : '<small>（初回クリアで漢字3字）</small>') + "</b></div>"
+            : "") +
+          (st.event && st.eventKind !== "trial"
             ? '<div class="adv-row"><span>本日の挑戦</span><b>あと ' +
               (st.eventKind === "exp" ? expEventRemaining() : eventRemaining()) +
               "回<small>（1日" +
@@ -12442,6 +12579,18 @@ reset();
         e.posture += Math.min(10, lm.level * 2);
       });
     }
+    /* 試練の間：1フロアの単発勝負として、試練専用の倍率でボス級に
+       締める（暫定値。周回倍率とは別系統で、編成緩和・周回の後に掛ける） */
+    if(st.trialMul){
+      [def, def.partner].forEach(function(e){
+        if(!e) return;
+        e.hp = Math.max(1, Math.round(e.hp * st.trialMul.hp));
+        e.atk = Math.max(1, Math.round(e.atk * st.trialMul.atk));
+        e.mag = Math.max(1, Math.round((e.mag || e.atk) * st.trialMul.atk));
+        e.dfn += st.trialMul.def; e.res += st.trialMul.def;
+        e.posture += st.trialMul.def;
+      });
+    }
     /* 文字喰いフロアでは、このフロアのドロップを先に抽選して
        敵に取り込ませる（所持へはまだ反映しない。撃破で取り戻す） */
     if(isMojikuiFloor(st, idx)){
@@ -12462,7 +12611,7 @@ reset();
     applyStaminaRegen();
     if(!isUnlocked(st) || stamina < st.stamina) return;
     if(st.eventKind === "exp"){ expEventRemaining(); expEventUsed.count++; }
-    else if(st.event){ eventRemaining(); eventUsed.count++; } /* 挑戦回数は突入で消費 */
+    else if(st.event && st.eventKind !== "trial"){ eventRemaining(); eventUsed.count++; } /* 挑戦回数は突入で消費（試練の間は回数制限なし） */
     if(stamina >= staminaMax) staminaAt = Date.now();
     stamina -= st.stamina;
     saveAdventure(); /* スタミナ・挑戦回数は突入時点で確定する */
@@ -12479,6 +12628,8 @@ reset();
      その章の通常戦曲（第1章は既存の stage／boss が割り当たる） */
   function dungeonBgmKey(st, idx){
     if(st.eventKind === "exp") return "exp";
+    if(st.eventKind === "trial")
+      return "ch" + ("0" + st.trialChapter).slice(-2) + "-boss";
     if(st.event) return "cave";
     var last = idx === st.floors.length - 1;
     var stageNo = Number(String(st.id).split("-")[1]);
@@ -12677,6 +12828,28 @@ reset();
     return window.ResearchBridge && window.ResearchBridge.previewDrop
       ? window.ResearchBridge.previewDrop(dropSpecFor(st, idx)) : [];
   }
+  /* 試練の間の初回クリア報酬：解放章のプールから漢字3字。
+     抽選は現行ドロップと同じ仕組み（未所持優先を含む）で組み、
+     ドロップ対象プールの範囲を超えない。3字に満たない場合は
+     引けた分だけ渡す */
+  function grantTrialFirstKanji(st){
+    if(!window.ResearchBridge || !window.ResearchBridge.previewDrop ||
+       !window.ResearchBridge.grantRolled) return [];
+    var spec = {chapter: st.trialChapter, event: false, maxGrade: 1,
+                stage: chapterStages(st.trialChapter).length,
+                role: "boss", main: true, loop: 0, theme: []};
+    var seen = {}, picked = [];
+    for(var i = 0; i < 8 && picked.length < 3; i++){
+      var rolled = window.ResearchBridge.previewDrop(spec) || [];
+      rolled.forEach(function(k){
+        if(picked.length >= 3 || seen[k.ch]) return;
+        seen[k.ch] = true;
+        picked.push({ch: k.ch, n: 1, grade: k.grade, isNew: k.isNew});
+      });
+    }
+    if(!picked.length) return [];
+    return window.ResearchBridge.grantRolled(picked);
+  }
   /* 文字喰い：撃破時に、先取りされていた字を所持へ反映して取り戻す */
   function grantHeldDrop(held){
     var got = window.ResearchBridge && window.ResearchBridge.grantRolled
@@ -12782,6 +12955,16 @@ reset();
       ? window.SpiritUnlock.newlySince(prevUnlockCount) : [];
     if (pendingJoin.length && window.SpiritsUI) window.SpiritsUI.refresh();
     if(window.ResearchRewards) window.ResearchRewards.add(effReward);
+    /* 試練の間：薄墨×1は毎回確定。初回クリアは解放章プールの漢字3字 */
+    var trialFirstKanji = [];
+    if(st.eventKind === "trial"){
+      if(window.Materials) window.Materials.add("usuzumi", 1);
+      if(!trialCleared[st.trial]){
+        trialCleared[st.trial] = true;
+        trialFirstKanji = grantTrialFirstKanji(st);
+        saveAdventure();
+      }
+    }
     /* 冒険者経験値。レベルアップ時はフックでスタミナが全回復する */
     var advResult = effReward.exp && window.Adventurer
       ? window.Adventurer.gain(effReward.exp) : null;
@@ -12807,6 +12990,8 @@ reset();
         ? "イベントも解放された。経験値ダンジョンと字片の洞窟に挑戦できる"
         : pendingJoin.length
         ? "新しい仲間が待っている。ホームで編成と育成を確認しよう"
+        : st.eventKind === "trial"
+        ? "薄墨は育成画面の「退化」で使える。別の進化分岐へ進んでみよう"
         : st.event
         ? "ホームで字霊を育て、つぎのステージへ進もう"
         : hasNewDrop
@@ -12821,7 +13006,10 @@ reset();
         : "") +
       '<span class="adv-reward"><span class="seal" aria-hidden="true">字</span>字片 ×' +
         effReward.shards +
-        (effReward.loop ? "（周回" + effReward.loop + "）" : "") + "</span>";
+        (effReward.loop ? "（周回" + effReward.loop + "）" : "") + "</span>" +
+      (st.eventKind === "trial"
+        ? '<span class="adv-reward"><span class="seal" aria-hidden="true">墨</span>薄墨 ×1</span>'
+        : "");
     showOverlay(
       '<div class="adv-card" role="dialog" aria-modal="true" aria-label="ステージクリア">' +
         '<div class="adv-card-kicker">' + stageLabel(st) + "</div>" +
@@ -12831,7 +13019,9 @@ reset();
             ? "<br>次回は周回" + loops[st.id] +
               "。敵も報酬もさらに強化される。"
             : "") +
-          (st.eventKind === "exp"
+          (st.eventKind === "trial"
+            ? "<br>薄墨を手に入れた。試練の間には何度でも挑戦できる。"
+            : st.eventKind === "exp"
             ? "<br>本日の挑戦は終了。明日また挑戦できる。"
             : st.event
               ? (eventRemaining() > 0
@@ -12852,6 +13042,10 @@ reset();
         (dungeon && dungeon.drops.length
           ? '<p class="adv-drop-head">このダンジョンで手に入れた漢字</p>' +
             '<div class="adv-drops">' + dropTilesHtml(dungeon.drops) + "</div>"
+          : "") +
+        (trialFirstKanji.length
+          ? '<p class="adv-drop-head">初回クリア報酬の漢字</p>' +
+            '<div class="adv-drops">' + dropTilesHtml(trialFirstKanji) + "</div>"
           : "") +
         (advResult && advResult.leveled
           ? '<div class="adv-levelup"><b>冒険者Lv.' + advResult.lvAfter +
@@ -13108,6 +13302,11 @@ reset();
      状態は spirits セーブの special に保存する：
      unlocked＝解放済みの特殊形態キー、active＝基本キー→使用中の特殊形態キー */
   var specialState = {unlocked:{}, active:{}};
+  /* 退化で「現在の姿」を固定するピン（基本キー→現在の姿のキー）。
+     到達した姿（owned）は図鑑の記録として残るため、退化後は現在の姿を
+     「最も進んだ所持形態」では決められない。進化・退化・特殊形態の
+     切替のたびに更新し、spirits セーブに保存する（第18段） */
+  var formPin = {};
   (function restoreSpecial(){
     var saved = window.GameSave.section("spirits");
     if (!saved || !saved.special) return;
@@ -13124,6 +13323,14 @@ reset();
       });
     Object.keys(specialState.unlocked).forEach(function(k){
       byKey[k].owned = true;
+    });
+  })();
+  (function restoreFormPin(){
+    var saved = window.GameSave.section("spirits");
+    if (!saved || !saved.formPin || typeof saved.formPin !== "object") return;
+    Object.keys(saved.formPin).forEach(function(bk){
+      var fk = saved.formPin[bk];
+      if (byKey[bk] && byKey[fk] && byKey[fk].owned) formPin[bk] = fk;
     });
   })();
   function specialBaseKeyOf(sp){ return "base_" + sp.key.split("_")[1] + "_1"; }
@@ -13162,6 +13369,9 @@ reset();
      一覧には記録として残るが、育成・編成・戦闘の対象にはならない */
   function isRecordOnly(sp){
     if (!sp || sp.stage === "特殊形態") return false;
+    /* 退化のピンがある系統では、ピン以外の姿はすべて記録のみ */
+    var pin = formPin[specialBaseKeyOf(sp)];
+    if (pin && byKey[pin] && byKey[pin].owned) return sp.key !== pin;
     if (ownedDescendants(sp).length > 0) return true;
     /* 特殊形態を使用中のとき、第二進化の姿は表に出ない（記録と同じ扱い） */
     return !!activeSpecialOf(sp);
@@ -13177,6 +13387,9 @@ reset();
       var base = byKey[specialBaseKeyOf(sp)];
       if (base && base !== sp) return currentFormOf(base);
     }
+    /* 退化のピンがあれば、その姿が現在の姿（到達記録は残したまま） */
+    var pin = formPin[specialBaseKeyOf(sp)];
+    if (pin && byKey[pin] && byKey[pin].owned) return byKey[pin];
     var desc = ownedDescendants(sp);
     if (!desc.length) return sp;
     var rank = {"基本":0, "第一進化":1, "第二進化":2, "特殊形態":3};
@@ -13904,7 +14117,9 @@ reset();
       special: {
         unlocked: Object.keys(specialState.unlocked),
         active: specialState.active
-      }
+      },
+      /* 退化のピン（基本キー→現在の姿のキー） */
+      formPin: Object.assign({}, formPin)
     });
   }
   var grOrigin = "home";
@@ -13919,6 +14134,11 @@ reset();
   /* 特殊形態の育成状態は個体で共有する（姿が違うだけで同じ字霊）。
      保存先は、その系統で到達している第二進化の姿のキーに寄せる */
   function specialGrowthHost(sp){
+    /* 育成状態の持ち主は現在の姿のピン側を優先する（退化で複数の
+       第二進化が記録に残るようになったため） */
+    var pin = formPin[specialBaseKeyOf(sp)];
+    if (pin && byKey[pin] && byKey[pin].stage === "第二進化" &&
+        byKey[pin].owned) return byKey[pin];
     var en = sp.key.split("_")[1];
     for (var n = 1; n <= 9; n++){
       var k = "evo2_" + en + "_" + n;
@@ -14042,14 +14262,17 @@ reset();
               met: conds.every(function(c){ return c.cur >= c.need; })};
     });
     if (activeSpecialOf(s)) {
-      for (var n = 1; n <= 9; n++) {
+      /* 戻り先は退化のピンの姿を優先する（記録の若い番号ではない） */
+      var backKey = null;
+      var pin = formPin[specialBaseKeyOf(s)];
+      if (pin && byKey[pin] && byKey[pin].stage === "第二進化" &&
+          byKey[pin].owned) backKey = pin;
+      for (var n = 1; !backKey && n <= 9; n++) {
         var k = "evo2_" + en + "_" + n;
-        if (byKey[k] && byKey[k].owned) {
-          frames.push({spirit: byKey[k], back: true, unlocked: true,
-                       active: false, met: false, conds: []});
-          break;
-        }
+        if (byKey[k] && byKey[k].owned) backKey = k;
       }
+      if (backKey) frames.push({spirit: byKey[backKey], back: true,
+        unlocked: true, active: false, met: false, conds: []});
     }
     return frames;
   }
@@ -14203,6 +14426,32 @@ reset();
         '</div></div>';
     }).join("");
 
+    /* 退化（第18段）：薄墨で一つ前の姿へ戻る枠。進化パネルの下段に置く。
+       条件表示の文法は進化・特殊形態と揃える（✓／未＋現在値／必要値） */
+    var devInfo = grDevolveInfo(s);
+    var devHtml = "";
+    if (devInfo){
+      var devReady = devInfo.have >= devInfo.cost;
+      devHtml =
+        '<div class="gr-sp-head gr-devo">退化<span>薄墨で意味の向きをほぐし、一つ前の姿に戻る</span></div>' +
+        '<div class="gr-evo-grid" style="grid-template-columns:minmax(0,1fr)">' +
+        '<div class="gr-evo' + (devReady ? " met" : " locked") + '">' +
+          (devReady ? '<span class="gr-evo-seal">退化可能</span>' : "") +
+          '<span class="art"><img src="assets/spirits/full/' + devInfo.target.key + '.webp" alt=""></span>' +
+          '<span class="nm"><span class="nm-main">' + esc(devInfo.target.name) + '</span>' +
+            '<span class="nm-type">' + esc(devInfo.target.stage) + '・Lv.' +
+              devInfo.arrivalLv + 'まで下がる</span></span>' +
+          '<div class="gr-evo-foot">' +
+          (devReady
+            ? '<button type="button" class="gr-evo-btn" data-gr-devolve="' + devInfo.target.key +
+              '"><span class="btn-main">退化する</span></button>'
+            : '<div class="gr-conds"><div class="gr-cond ng">' +
+              '<div class="row"><span class="mark" aria-hidden="true">未</span>' +
+              '<span class="lab">薄墨 ' + devInfo.have + '/' + devInfo.cost +
+              '（試練の間で手に入る）</span></div></div></div>') +
+          '</div></div></div>';
+    }
+
     /* 枠は技名と文字力だけ。威力・属性・初期技・相性などの詳細は
        タップ先シートに出す（説明文が枠からはみ出すため。2026-12-29） */
     function skillSlotHtml(slot, name, label, isUlt){
@@ -14266,6 +14515,7 @@ reset();
             esc(s.name) + '（' + esc(s.lineage) + '系・' + esc(s.stage) + '）の全身"></div>' +
           (fx.leveled ? grFxHtml("LEVEL UP", "Lv." + g.lv + "！")
             : fx.evolved ? grFxHtml("進化", s.name, !!fx.evolvedFrom)
+            : fx.devolved ? grFxHtml("退化", s.name, !!fx.evolvedFrom)
             : fx.gain ? '<span class="gr-float" aria-hidden="true">経験値 +' + fx.gain + '</span>'
             : "") +
         '</div>' +
@@ -14338,6 +14588,7 @@ reset();
               '<div class="gr-evo-grid" style="grid-template-columns:repeat(' +
               specialFrames.length + ',minmax(0,1fr))">' + specialHtml + '</div>'
             : '<p class="gr-evo-final">最終形態</p>') +
+        devHtml +
       '</section>' +
       /* スキル装備 */
       '<section class="gr-panel' + (grTab === "skill" ? " on" : "") +
@@ -14373,6 +14624,11 @@ reset();
     Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-evo]"), function(btn){
       btn.addEventListener("click", function(){
         evolve(btn.getAttribute("data-gr-evo"));
+      });
+    });
+    Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-devolve]"), function(btn){
+      btn.addEventListener("click", function(){
+        devolve(btn.getAttribute("data-gr-devolve"));
       });
     });
     Array.prototype.forEach.call($("grBody").querySelectorAll("[data-gr-special-unlock]"), function(btn){
@@ -14439,7 +14695,7 @@ reset();
           (s.type ? "・" + s.type : "");
       }, 700);
     }
-    if (fx.leveled || fx.evolved) {
+    if (fx.leveled || fx.evolved || fx.devolved) {
       setTimeout(function(){
         var el = $("grFull") && $("grFull").querySelector(".gr-fx");
         if (el) el.remove();
@@ -14588,6 +14844,7 @@ reset();
       return w;
     });
     next.owned = true;
+    formPin[specialBaseKeyOf(next)] = newKey; /* 現在の姿のピンを進化先へ */
     /* 進化前の姿は記録として owned のまま残るが、編成に入っていたら
        同じ枠を進化後の姿に置き換える（育成・戦闘にも出さない） */
     var slot = party.indexOf(s.key);
@@ -14725,6 +14982,7 @@ reset();
       specialState.active[specialBaseKeyOf(target)] = key;
     } else {
       delete specialState.active[specialBaseKeyOf(target)];
+      formPin[specialBaseKeyOf(target)] = key; /* 戻り先を現在の姿として固定 */
     }
     var slot = party.indexOf(cur.key);
     if (slot >= 0) party[slot] = key;
@@ -14738,6 +14996,159 @@ reset();
     renderList();
     renderGrowth();
     grToast(target.name + "の姿になった");
+  }
+
+  /* ===== 退化（2026-12-31 第18段・設計書 design-devolution-mission-event
+     第1部）=====
+     薄墨で定まった意味の向きをほぐし、一つ前の姿に戻る。消費は段階制
+     【監督決定】（第一進化→基本＝薄墨1個／第二進化→第一進化＝2個／
+     特殊→第二進化＝3個）。レベルは維持せず、退化先の到達レベル
+     （基本Lv.1／第一進化Lv.8／第二進化Lv.18）まで下げ、経験値は
+     そのレベルの開始値に丸める。装備スキル・奥義は引き継ぎ、
+     退化先の役割で装備できない技は外れる（進化と同じ作法）。
+     到達した姿の記録（owned）・発見した語・文字強化・特殊形態の
+     解放・PlayStats は巻き戻らない。現在の姿は formPin で固定する */
+  function grDevolveInfo(s){
+    if (!s || s.stage === "基本") return null;
+    var en = s.key.split("_")[1];
+    var targetKey = null, cost = 0;
+    if (s.stage === "第一進化"){ targetKey = "base_" + en + "_1"; cost = 1; }
+    else if (s.stage === "第二進化"){
+      var n = Number(s.key.split("_")[2]);
+      targetKey = "evo1_" + en + "_" + (Math.floor((n - 1) / 3) + 1);
+      cost = 2;
+    } else if (s.stage === "特殊形態"){
+      var host = specialGrowthHost(s);
+      if (!host) return null;
+      targetKey = host.key; cost = 3;
+    }
+    var target = byKey[targetKey];
+    if (!target) return null;
+    return {target: target, cost: cost,
+            arrivalLv: target.stage === "基本" ? 1
+              : target.stage === "第一進化" ? 8 : 18,
+            have: window.Materials ? window.Materials.count("usuzumi") : 0};
+  }
+  /* 退化は確認シートを挟む（進化と同じ作法） */
+  function devolve(targetKey){
+    var s = byKey[grTarget];
+    var info = grDevolveInfo(s);
+    if (!info || info.target.key !== targetKey) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("退化できない");
+      renderGrowth();
+      return;
+    }
+    if (info.have < info.cost) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("薄墨が足りない（退化に薄墨" + info.cost + "）");
+      renderGrowth();
+      return;
+    }
+    var target = info.target, g = grState(s);
+    var before = grStats(s, g.lv), after = grStats(target, info.arrivalLv);
+    $("grSheet").innerHTML =
+      '<div class="gr-evo-confirm">' +
+      '<div class="gr-sheet-head"><div class="titles">' +
+        '<h2 id="grSheetTitle">退化する</h2>' +
+        '<p><span class="nb">' + esc(s.name) + 'が</span>' +
+        '<span class="nb">「' + esc(target.name) + '」に退化する。</span></p></div>' +
+        '<button type="button" class="gr-close" id="grSheetClose" aria-label="閉じる">✕</button></div>' +
+      '<div class="gr-evo-pair">' +
+        '<span class="fig"><img src="assets/spirits/full/' + s.key + '.webp" alt="' + esc(s.name) + 'の全身">' +
+          '<span class="nm">' + esc(s.name) + '</span>' +
+          '<span class="sub">' + esc(s.lineage) + '系・' + esc(s.stage) + '</span></span>' +
+        '<span class="arrow" aria-hidden="true">→</span>' +
+        '<span class="fig"><img src="assets/spirits/full/' + target.key + '.webp" alt="' + esc(target.name) + 'の全身">' +
+          '<span class="nm">' + esc(target.name) + '</span>' +
+          '<span class="sub">' + esc(target.lineage) + '系・' + esc(target.stage) +
+            (target.type ? '・' + esc(target.type) : '') + '</span></span>' +
+      '</div>' +
+      '<div class="gr-evo-deltas">' + STAT_LABS.map(function(lab, j){
+        return '<span class="gr-evo-delta"><span class="lab">' + lab + '</span>' +
+          '<span class="val">' + before[j] + ' → ' + after[j] +
+          ' <span class="up">' + (after[j] - before[j] >= 0 ? "+" : "") +
+          (after[j] - before[j]) + '</span></span></span>';
+      }).join("") + '</div>' +
+      '<p class="gr-evo-note">薄墨で、定まった意味の向きをほぐす。' +
+        '姿は一歩戻り、力もその段階まで薄まる。別の向きへは、' +
+        '育てなおして進む。退化に薄墨' + info.cost + 'を使う（所持' +
+        info.have + '）。</p>' +
+      '<p class="gr-evo-note">レベルは Lv.' + info.arrivalLv + 'まで下がり、' +
+        '経験値はリセットされる。装備スキル・奥義は引き継ぐ。' +
+        (function(){
+          var offs = g.skills.filter(function(w){
+            return w && roleForbiddenWord(target, w);
+          });
+          return offs.length
+            ? '退化先の役割では装備できない「' +
+              offs.map(esc).join("」「") + '」は外れる（発見記録は残る）。'
+            : '';
+        })() +
+        '到達した姿の記録は図鑑に残り、特殊形態の解放も失われない。' +
+        (s.party ? '編成の枠も「' + esc(target.name) + '」に置き換わる。' : '') +
+      '</p>' +
+      '<div class="gr-evo-actions">' +
+        '<button type="button" class="gr-evo-cancel" id="grDevoCancel">やめる</button>' +
+        '<button type="button" class="gr-evo-go" id="grDevoGo" data-se="none">退化する</button>' +
+      '</div></div>';
+    $("grScrim").classList.add("open");
+    $("grSheet").scrollTop = 0;
+    $("grSheetClose").addEventListener("click", closePicker);
+    $("grDevoCancel").addEventListener("click", closePicker);
+    $("grDevoGo").addEventListener("click", function(){
+      closePicker();
+      doDevolve(targetKey);
+    });
+    $("grDevoGo").focus();
+  }
+  function doDevolve(targetKey){
+    var s = byKey[grTarget];
+    var info = grDevolveInfo(s);
+    if (!info || info.target.key !== targetKey) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("退化できない");
+      renderGrowth();
+      return;
+    }
+    if (!window.Materials || !window.Materials.spend("usuzumi", info.cost)) {
+      if (window.GameAudio) window.GameAudio.se("button", {rate:.55, gain:.9});
+      grToast("薄墨が足りない（退化に薄墨" + info.cost + "）");
+      renderGrowth();
+      return;
+    }
+    var target = info.target, g = grState(s);
+    var devOffs = [];
+    var skills = g.skills.map(function(w){
+      if (w && roleForbiddenWord(target, w)){ devOffs.push(w); return null; }
+      return w;
+    });
+    growth[target.key] = {lv: info.arrivalLv, exp: 0,
+                          skills: skills, ult: g.ult};
+    /* 特殊形態から戻るときは使用中フラグを外し、ピンを第二進化へ */
+    if (s.stage === "特殊形態")
+      delete specialState.active[specialBaseKeyOf(s)];
+    formPin[specialBaseKeyOf(target)] = target.key;
+    var slot = party.indexOf(s.key);
+    if (slot >= 0) {
+      if (party.indexOf(target.key) >= 0) party.splice(slot, 1);
+      else party[slot] = target.key;
+    }
+    party = sanitizeParty(party);
+    syncPartyFlags();
+    if (homeSpiritKey === s.key) homeSpiritKey = target.key;
+    grTarget = target.key;
+    grTab = "evo"; /* 退化後は進化タブで新しい分岐を見せる（進化と同じ作法） */
+    saveSpirits(); /* 退化先の育成状態・ピン・編成の引き継ぎを保存する */
+    if (window.GameAudio)
+      window.GameAudio.se("evolution", {rate:.72, gain:.8});
+    renderPartyStrip();
+    renderList();
+    renderGrowth({devolved: true, evolvedFrom: s.key});
+    grToast(s.name + "が「" + target.name + "」に退化した");
+    if (devOffs.length)
+      showEquipNotice("「" + devOffs.join("」「") + "」は" + target.name +
+        "の役割では装備できないため外した。装備できる字霊に付け替えよう");
   }
 
   /* 装備変更シート：スキル枠＝単漢字（所持漢字）／二字熟語（発見）、奥義枠＝三字・四字熟語 */
