@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-15">
+<meta name="app-version" content="2026.12.31-16">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3397,6 +3397,46 @@ body{position:fixed;inset:0;width:100%}
 #advOverlay .adv-floor.is-pair .pair-imgs img{width:calc(50% - 1px);
   max-width:calc(50% - 1px);height:auto}
 #advOverlay .adv-floor.is-pair .fl{font-size:9px;letter-spacing:0}
+/* ===== 実機指摘6件の修正（2026-12-31 第17段・監督iPhoneスクショ）=====
+   1) 突入確認のフロア帯：文字喰い／フロア条件のバッジが nowrap で
+      自分のカラム幅（7フロア時 約42px）を超え、隣の敵名や隣の
+      バッジに重なっていた（実測：22-7で条件バッジが4Fの名前と重複、
+      22-1で隣同士のバッジが密着・重なり）。バッジはカラム内で
+      折り返して必ず収める。あわせてボス画像が height:64px 固定と
+      max-width:100% の競合で縦楕円（実測36×64）に歪んでいたため、
+      正方形を保って縮むようにする */
+#advOverlay .adv-floor .fm,#advOverlay .adv-floor .fc{
+  max-width:100%;white-space:normal;text-align:center;line-height:1.35;
+  padding:2px 5px;border-radius:8px;overflow-wrap:anywhere}
+#advOverlay .adv-floor.is-boss img{height:auto;aspect-ratio:1/1}
+/* 2) 図鑑の横はみ出し：.cx-skill が nowrap のため長い種別説明
+      （支援・威力143・味方1体 攻・術+28.6%・…）が右へはみ出し、
+      .lb-scroll の scrollWidth が 421px（画面390px）になって
+      横スクロールできていた（実測）。ピル内で折り返して収め、
+      縦リストが横にスクロールしないことも保証する */
+#scr-codex .cx-skill{white-space:normal;max-width:100%;box-sizing:border-box}
+#scr-codex .lb-scroll{overflow-x:hidden}
+/* 3) 研究ヘッダー：Lv.100＋字片7桁では「研究者」ラベル分の幅が
+      足りず、発見ピルが level-plate の右端を超えて字片ピルに
+      重なっていた（実測：ピル右端288 > プレート右端256）。
+      既存の374px以下ルール（ラベルを隠す）では足りなかった。
+      アプリ幅は最大430px固定で圧迫はビューポートでなくアプリ幅で
+      決まるため、ラベル2つ（研究者／字片。どちらも隣の見出しと
+      アイコンで伝わる）を無条件で隠して幅を確保する */
+#scr-research .level-top .lab{display:none}
+#scr-research .res-plate small{display:none}
+#scr-research .level-top .lv{font-size:15.5px}
+#scr-research .level-top .found{flex:none}
+/* 4) 図鑑の種別の道しるべ：.gd-row の背景が rgba .06 でほぼ透明、
+      背景画の上に暗い文字が乗り読めなかった（特に .none 行は
+      opacity .45 でさらに薄い）。図鑑の行（.cx-row）と同じ紙地に
+      して文字を確保し、.none は透明度でなく色で弱める */
+#scr-codex .gd-row{background:linear-gradient(180deg,#f8f1de,#efe3c8);
+  border-color:rgba(169,143,87,.7);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#scr-codex .gd-row .gd-state{color:#6b6252}
+#scr-codex .gd-row.none{opacity:1;background:linear-gradient(180deg,#eae1cb,#ded2b4)}
+#scr-codex .gd-row.none .gd-ch,#scr-codex .gd-row.none .gd-cnt{color:#8a7f68}
+#scr-codex .gd-sec h2,#scr-codex .gd-sec .gd-sub{text-shadow:0 1px 4px rgba(0,0,0,.6)}
 #tutLayer .tut-bubble{max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
   overflow-y:auto;overscroll-behavior:contain}
 #tutLayer .tut-title,#tutLayer .tut-text{overflow-wrap:anywhere}
@@ -11553,38 +11593,43 @@ reset();
        その敵を出さない（相方として複数敵フロアに出る場合も同じ。
        floorPartnerKey 側の FOE_DEBUT で担保）。道中の並びは小学生編の
        原則（雑魚→中ボス→強敵→主、最終フロアがそのステージの主）を踏襲。
-       第1ステージは初登場の雑魚1種しか出せないため単調になるが、
-       これは初登場割り当ての帰結として受け入れる */
-    [["a","a","a","a","a"], ["a","b","a","b","b"], ["a","c","b","a","mid"],
+       第1ステージは当初、初登場の雑魚1種だけで単調だったが、
+       2026-12-31 第17段（監督の実機指摘）で雑魚3種の混成に変更した。
+       最終フロアの役割は従来どおりで数値バランスは変えていない。
+       並びは相方が新たに付かないよう調整した（c を奇数indexに
+       置くのは、相方役 a の初登場が第2ステージ以降の章＝第12章のみ。
+       FOE_DEBUT は相方の出現制御として従来どおり） */
+    [["b","a","c","b","a"], ["a","b","a","b","b"], ["a","c","b","a","mid"],
      ["b","c","a","mid","strong"], ["c","a","mid","strong","boss"]],
-    [["a","a","a","a","a"], ["b","a","b","a","b"], ["b","a","c","b","c"],
+    [["c","a","b","a","a"], ["b","a","b","a","b"], ["b","a","c","b","c"],
      ["c","a","b","mid","strong"], ["a","c","mid","strong","boss"]],
-    [["a","a","a","a","a"], ["a","c","a","c","c"], ["c","a","b","c","b"],
+    [["a","b","c","b","a"], ["a","c","a","c","c"], ["c","a","b","c","b"],
      ["a","c","b","a","mid"], ["b","c","mid","a","strong"],
      ["c","a","mid","strong","boss"]],
-    [["a","a","a","a","a","a"], ["c","a","c","a","c","c"],
+    [["b","a","c","a","b","a"], ["c","a","c","a","c","c"],
      ["a","c","b","a","c","b"], ["c","b","a","c","b","mid"],
      ["b","c","mid","a","b","strong"], ["a","c","mid","b","strong","boss"]],
-    [["a","a","a","a","a","a"], ["a","c","a","c","a","c"],
+    [["b","a","c","b","a","a"], ["a","c","a","c","a","c"],
      ["c","a","b","c","a","mid"], ["a","b","c","b","a","mid"],
      ["c","b","mid","a","c","strong"], ["a","c","mid","b","strong","boss"]],
-    [["c","c","c","c","c","c"], ["c","a","c","a","c","a"],
+    [["a","c","b","c","a","c"], ["c","a","c","a","c","a"],
      ["a","c","b","a","c","b"], ["c","b","a","c","b","mid"],
      ["b","a","mid","c","b","strong"], ["c","a","mid","b","strong","boss"]],
     /* 第13〜22章（2026-12-30）：構成表どおりのステージ数・フロア数と
        初登場割り当て。初登場より前のステージにはその敵を出さない
-       （相方も FOE_DEBUT で担保）。第1ステージは初登場の雑魚1種しか
-       出せないため単調になるが、初登場割り当ての帰結として受け入れる */
-    [["a","a","a","a","a","a"], ["c","a","c","a","c","a"], ["b","a","c","b","a","c"], ["a","c","b","mid","c","mid"], ["a","c","b","a","c","strong"], ["a","c","b","mid","c","boss"]],
-    [["a","a","a","a","a","a"], ["b","a","b","a","b","a"], ["c","a","b","c","a","b"], ["a","b","c","mid","b","mid"], ["a","b","c","a","b","strong"], ["a","b","c","mid","b","boss"]],
-    [["a","a","a","a","a","a"], ["c","a","c","a","c","a"], ["b","a","c","b","a","c"], ["a","c","b","mid","c","mid"], ["a","c","b","a","c","strong"], ["a","c","b","mid","c","boss"]],
-    [["a","a","a","a","a","a"], ["b","a","b","a","b","a"], ["c","a","b","c","a","b"], ["a","b","c","mid","b","mid"], ["a","b","c","a","b","strong"], ["a","b","c","mid","b","boss"]],
-    [["b","b","b","b","b","b"], ["a","b","a","b","a","b"], ["c","b","a","c","b","a"], ["b","a","c","mid","a","mid"], ["b","a","c","b","a","strong"], ["b","a","c","mid","a","boss"]],
-    [["a","a","a","a","a","a","a"], ["c","a","c","a","c","a","c"], ["b","a","c","b","a","c","b"], ["a","c","b","a","mid","b","mid"], ["a","c","b","a","c","b","strong"], ["a","c","b","a","mid","b","strong"], ["a","c","b","a","c","b","boss"]],
-    [["a","a","a","a","a","a","a"], ["b","a","b","a","b","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","b","c","a"], ["a","b","c","a","b","c","mid"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
-    [["a","a","a","a","a","a","a"], ["b","a","b","a","b","a","b"], ["a","b","a","b","a","b","a"], ["a","b","a","b","mid","b","mid"], ["c","a","b","c","a","b","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
-    [["a","a","a","a","a","a","a"], ["b","a","b","a","b","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","mid","c","mid"], ["a","b","c","a","b","c","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
-    [["a","a","a","a","a","a","a"], ["b","a","b","a","b","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","mid","c","mid"], ["a","b","c","a","b","c","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]]
+       （相方も FOE_DEBUT で担保）。第1ステージは当初単調だったが、
+       2026-12-31 第17段で第7〜12章と同じく雑魚3種の混成に変更した
+       （最終フロアの役割・相方編成・数値バランスは不変） */
+    [["a","b","c","a","b","a"], ["c","a","c","a","c","a"], ["b","a","c","b","a","c"], ["a","c","b","mid","c","mid"], ["a","c","b","a","c","strong"], ["a","c","b","mid","c","boss"]],
+    [["c","a","b","a","b","a"], ["b","a","b","a","b","a"], ["c","a","b","c","a","b"], ["a","b","c","mid","b","mid"], ["a","b","c","a","b","strong"], ["a","b","c","mid","b","boss"]],
+    [["c","b","a","b","a","a"], ["c","a","c","a","c","a"], ["b","a","c","b","a","c"], ["a","c","b","mid","c","mid"], ["a","c","b","a","c","strong"], ["a","c","b","mid","c","boss"]],
+    [["a","b","c","b","b","a"], ["b","a","b","a","b","a"], ["c","a","b","c","a","b"], ["a","b","c","mid","b","mid"], ["a","b","c","a","b","strong"], ["a","b","c","mid","b","boss"]],
+    [["c","b","a","b","c","b"], ["a","b","a","b","a","b"], ["c","b","a","c","b","a"], ["b","a","c","mid","a","mid"], ["b","a","c","b","a","strong"], ["b","a","c","mid","a","boss"]],
+    [["a","b","c","b","a","b","a"], ["c","a","c","a","c","a","c"], ["b","a","c","b","a","c","b"], ["a","c","b","a","mid","b","mid"], ["a","c","b","a","c","b","strong"], ["a","c","b","a","mid","b","strong"], ["a","c","b","a","c","b","boss"]],
+    [["c","a","b","a","c","b","a"], ["b","a","b","a","b","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","b","c","a"], ["a","b","c","a","b","c","mid"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
+    [["a","a","c","b","a","b","a"], ["b","a","b","a","b","a","b"], ["a","b","a","b","a","b","a"], ["a","b","a","b","mid","b","mid"], ["c","a","b","c","a","b","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
+    [["c","b","a","a","b","a","a"], ["b","a","b","a","b","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","mid","c","mid"], ["a","b","c","a","b","c","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]],
+    [["b","a","c","b","a","b","a"], ["b","a","b","a","b","a","b"], ["c","a","b","c","a","b","c"], ["a","b","c","a","mid","c","mid"], ["a","b","c","a","b","c","strong"], ["a","b","c","a","mid","c","strong"], ["a","b","c","a","b","c","boss"]]
   ];
   var STAGE_STAMINA = [5, 5, 8, 10, 12, 14, 16]; /* 7番目は第18章以降（7ステージ章）用 */ /* 章が進むごとに+1。6番目は第9章以降用 */
   var STAGE_EXP = [30, 35, 50, 65, 90, 120, 150];
