@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-7">
+<meta name="app-version" content="2026.12.31-8">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1564,7 +1564,6 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 }
 #scr-adventure .adv-chapter-no{font-family:var(--serif);font-weight:900;font-size:15px;letter-spacing:.12em;color:#e8c87a}
 #scr-adventure .adv-chapter-name{font-family:var(--serif);font-weight:900;font-size:25px;letter-spacing:.1em;text-shadow:0 2px 8px rgba(0,0,0,.6)}
-#scr-adventure .adv-chapter-prog{margin-left:auto;flex:none;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:#e8ddc2}
 #scr-adventure .adv-stages{display:flex;flex-direction:column;gap:10px}
 #scr-adventure .adv-stage{
   display:grid;grid-template-columns:46px 58px minmax(0,1fr) 20px;align-items:center;gap:11px;
@@ -2880,7 +2879,7 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
 /* 冒険 */
 #scr-adventure .adv-title,#scr-adventure .adv-crumb,
 #scr-adventure .adv-chapter-no,#scr-adventure .adv-chapter-name,
-#scr-adventure .adv-chapter-sub,#scr-adventure .adv-chapter-prog{white-space:nowrap}
+#scr-adventure .adv-chapter-sub{white-space:nowrap}
 #scr-adventure .adv-chapter-main{min-width:0}
 #scr-adventure .adv-chapter-sub{overflow:hidden;text-overflow:ellipsis}
 #advOverlay .adv-card-kicker,#advOverlay .adv-card-title,
@@ -4404,7 +4403,6 @@ body{position:fixed;inset:0;width:100%}
         <div class="adv-chapter-head" id="advChapterHead">
           <span class="adv-chapter-no" id="advHeadNo">第1章</span>
           <span class="adv-chapter-name" id="advHeadName">ことばの森</span>
-          <span class="adv-chapter-prog" id="advHeadProg"></span>
         </div>
         <div class="adv-stages" id="advStages"></div>
       </section>
@@ -11614,7 +11612,6 @@ reset();
   function renderStages(){
     var ch = CHAPTERS[currentChapter - 1];
     var stages = chapterStages(ch.no);
-    var done = stages.filter(function(st){ return cleared[st.id]; }).length;
     var visible = stages.filter(function(st){ return isUnlocked(st); });
     $("advCrumb").innerHTML = '冒険<span class="sep">›</span>第' + ch.no +
       '章<span class="sep">›</span>ステージを選ぶ';
@@ -11625,7 +11622,6 @@ reset();
       chapterBg(ch.no) + ")";
     $("advHeadNo").textContent = "第" + ch.no + "章";
     $("advHeadName").textContent = ch.name;
-    $("advHeadProg").textContent = "クリア " + done + "/" + stages.length;
     $("advStages").innerHTML = visible.map(function(st){
       var i = STAGES.indexOf(st);
       var boss = FOES[st.boss];
