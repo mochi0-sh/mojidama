@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-11">
+<meta name="app-version" content="2026.12.31-12">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1027,6 +1027,8 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-battle .dmgfloat.big{font-size:68px;color:#ffc46b}
 #scr-battle .dmgfloat.react{top:calc(13% + 52px);font-size:34px;color:#ffb35c}
 #scr-battle .dmgfloat.burntick{font-size:36px;color:#ff9a5c}
+#scr-battle .dmgfloat.weakhit{color:#ffd23e}
+#scr-battle .dmgfloat.resisthit{font-size:40px;color:#b9c2cc}
 #scr-battle .dmgfloat.burntick img{width:26px;height:26px;vertical-align:-3px;margin-right:2px}
 @keyframes battle-floatup{0%{opacity:0;transform:translate(-50%,16px) scale(.55)}
     16%{opacity:1;transform:translate(-50%,0) scale(1.16)}
@@ -1195,6 +1197,10 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     box-shadow:inset 0 0 0 1px rgba(160,140,230,.7)}
 #scr-battle .statchip.break{background:rgba(46,90,90,.6);color:#9fe0d4;
     box-shadow:inset 0 0 0 1px rgba(127,196,178,.65)}
+#scr-battle .statchip.tweak{background:rgba(150,84,26,.7);color:#ffd9a0;
+    box-shadow:inset 0 0 0 1px rgba(255,190,100,.6)}
+#scr-battle .statchip.tstrong{background:rgba(40,80,110,.7);color:#bfe0f5;
+    box-shadow:inset 0 0 0 1px rgba(140,190,230,.55)}
 #scr-battle .estatus.mini .enameplate{flex-wrap:wrap;row-gap:3px}
 #scr-battle .estatus.mini .statchip{font-size:9px;padding:2px 6px 2px 4px}
 #scr-battle .estatus.mini .statchip img{width:11px;height:11px}
@@ -1691,6 +1697,9 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #advOverlay .adv-floor.is-mojikui img{box-shadow:inset 0 0 0 2px #5a4a8a,0 0 0 2px rgba(122,102,190,.55)}
 #advOverlay .adv-floor .fm{font-size:9px;font-weight:900;letter-spacing:.06em;color:#fff;
   background:linear-gradient(180deg,#6a5aa8,#4a3d7d);border-radius:999px;padding:2px 7px;white-space:nowrap}
+#advOverlay .adv-floor.is-cond img{box-shadow:inset 0 0 0 2px #2e6f6a,0 0 0 2px rgba(64,150,140,.5)}
+#advOverlay .adv-floor .fc{font-size:9px;font-weight:900;letter-spacing:.06em;color:#fff;
+  background:linear-gradient(180deg,#3d8a80,#25655d);border-radius:999px;padding:2px 7px;white-space:nowrap}
 #advOverlay .adv-floor-arrow{flex:none;padding-bottom:30px;color:#a98f57;font-weight:900;font-size:13px}
 #advOverlay .adv-rows{margin:14px 0 2px;border-top:1.5px solid rgba(169,143,87,.45)}
 #advOverlay .adv-row{
@@ -9026,6 +9035,12 @@ function addStatus(e, kind, opts, unit){
   if (unit && window.EvoForge &&
       window.EvoForge.roleOf(unit) === "debuff" &&
       window.EvoForge.favoredStates(unit).indexOf(kind) >= 0) rounds += 1;
+  /* 種別耐性・弱点（G3）：妨害が効きにくい敵は持続-1（最低1ラウンド）、
+     効きやすい敵は持続+1。得意状態の+1と同じ「持続で調整する」流儀で、
+     成功率は入れない（基本必中の原則を守る） */
+  var tp = foeTypeProfile(e);
+  if (tp && tp.resist === "debuff") rounds = Math.max(1, rounds - 1);
+  else if (tp && tp.weak === "debuff") rounds += 1;
   var until = round + rounds - 1;
   var list = statusList(e), found = null;
   list.forEach(function(st){ if (st.kind === kind) found = st; });
@@ -9061,12 +9076,42 @@ var party, enemies, mp, round, queue, chain, selTarget, over, activeUnit;
 var dungeonActive = false, endFired = false; /* ダンジョン戦闘かどうか／終了通知を送ったか */
 var selSkill = null, busy = false, fx = null, fxTimer = null;
 var chainSealUntil = -1; /* 連鎖封じが効く最後のラウンド */
+var floorCond = null; /* フロア条件（2026-12-31 第13段）：そのフロアだけ
+   戦闘ルールが変わる。startFloor が def.cond から受け取る（ダンジョン外
+   の戦闘では null）。種別は chainseal／mphafl／mpnoregen／allcharge／
+   healhalf／gaugeup。設計は design-floor-battle-gimmicks 第1部・案C */
 var allyDetail = null; /* 詳細表示中の味方名（数値はタップした時だけ） */
 var cmdStage = "root"; /* コマンド段階：root=1段階目 / skill=熟語技 / ult=奥義 */
 var lastActive = null; /* 行動者が変わったらコマンドを1段階目に戻す */
 function $(id){ return document.getElementById(id); }
 function log(s){ var l=$("log"); l.innerHTML += s + "<br>"; }
 function dmg(a,p,b,m){ return Math.round(a*p/100*100/(100+b)*(m||1)); }
+/* 種別への耐性・弱点（2026-12-31 第13段、設計案 第2部G3）：
+   敵の役割ごとに「効きにくい種別」と「よく効く種別」を1つずつ持つ。
+   種別は 物理（phys）／術（mag）／妨害（debuff） の3軸で、6役割に
+   （強い,弱い）の6通りの組み合わせを割り当てる（各種別が強い2・弱い2）。
+   ダメージ倍率は属性弱点と同じ物差し（弱点1.3／耐性0.7）。
+   妨害は成功率では調整しない（「基本必中」の原則と衝突するため、
+   addStatus 側で持続 ±1 ラウンドにする） */
+var ROLE_TYPE_PROFILE = {
+  a:      {resist:"debuff", weak:"mag"},
+  b:      {resist:"phys",   weak:"debuff"},
+  c:      {resist:"mag",    weak:"phys"},
+  mid:    {resist:"phys",   weak:"mag"},
+  strong: {resist:"mag",    weak:"debuff"},
+  boss:   {resist:"debuff", weak:"phys"}
+};
+var TYPE_DIM_LABEL = {phys:"物理", mag:"術", debuff:"妨害"};
+function foeTypeProfile(e){
+  return (e && e.role && ROLE_TYPE_PROFILE[e.role]) || null;
+}
+function foeTypeMul(e, dim){
+  var p = foeTypeProfile(e);
+  if (!p) return 1;
+  if (p.weak === dim) return 1.3;
+  if (p.resist === dim) return 0.7;
+  return 1;
+}
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 /* 戦闘のちらつき対策（2026-12-29 ユーザー動画）：
    render() のたびに innerHTML で敵・味方・ボタンアイコンまで作り直すと、
@@ -9259,6 +9304,7 @@ function reset(mode, forceFull){
   preloadBattleAssets();
   enemies.forEach(decideIntent);
   mp=6; round=0; chain=null; chainSealUntil=-1; selTarget=0; over=false; activeUnit=null;
+  floorCond=null;
   selSkill=null; fx=null; busy=false; cmdStage="root"; lastActive=null;
   $("floorPill").hidden = true;
   $("log").innerHTML="";
@@ -9268,6 +9314,7 @@ function reset(mode, forceFull){
 /* ダンジョンの1フロアを開始する。carry があれば味方のHP・奥義ゲージ・文字力を引き継ぐ */
 function startFloor(def, carry){
   dungeonActive = true; endFired = false;
+  floorCond = def.cond || null; /* フロア条件（第13段） */
   /* 戦闘背景はステージごとに差し替える。読み終わるまでは前の背景を残し、
      同じ背景なら差し替え自体をしない（空白・再描画のちらつき防止） */
   setBattleBg(def.bg || null);
@@ -9282,6 +9329,12 @@ function startFloor(def, carry){
     }
     return u;
   });
+  /* フロア条件「奥義さくれつ」（第13段・ご褒美型）：奥義ゲージが
+     +30から始まる。引き継ぎ時も+30する（上限100） */
+  if (floorCond === "gaugeup")
+    party.forEach(function(u){
+      if (u.alive) u.gauge = Math.min(100, u.gauge + 30);
+    });
   /* 4章以降の複数敵フロアは def.partner に2体目が入る。対象選択・
      全体技・予告・行動順は複数敵対応済みなので、ここで配列化するだけ */
   var foeDefs = [def].concat(def.partner ? [def.partner] : []);
@@ -9312,6 +9365,10 @@ function startFloor(def, carry){
   /* 文字力はダンジョン開始時6、以降はフロアをまたいで引き継ぐだけ
      （最低6保証は撤去。通常+1・防御+2で溜め直す） */
   mp = carry ? Math.max(0, Math.min(10, carry.mp)) : 6;
+  /* フロア条件「文字力半分から」（第13段）：開始時の文字力を半分にする
+     （持ち越し値を半減。上限は半分にしない。切り上げなので
+     6→3、5→3、1→1 と小さい値でも潰れない） */
+  if (floorCond === "mphafl") mp = Math.ceil(mp / 2);
   round=0; chain=null; chainSealUntil=-1; selTarget=0; over=false; activeUnit=null;
   selSkill=null; fx=null; busy=false; cmdStage="root"; lastActive=null; allyDetail=null;
   clearTimeout(fxTimer);
@@ -9326,6 +9383,8 @@ function startFloor(def, carry){
       log(e.name + "は漢字を先取りしている！（" + e.mojikui.join("・") +
           "）倒せば全部取り戻せる。");
   });
+  if (floorCond && def.condLabel)
+    log("<b>フロア条件：" + def.condLabel + "</b> " + (def.condDesc || ""));
   nextRound();
 }
 function notifyEnd(result){
@@ -9403,6 +9462,15 @@ function decideIntent(e){
   /* スキル封じ：特殊行動（全体小技・吸収・封じ・溜め）は通常攻撃になる */
   if (statusActive(e, "seal") &&
       ["aoe", "drain", "seal", "charge"].indexOf(kind) >= 0) kind = "attack";
+  /* フロア条件「敵全員溜め」（第13段）：大技・特殊行動の枠は溜め開始に
+     化ける（通常攻撃はそのまま）。2体フロアでは主（1体目）だけが
+     溜める――両方同時に溜めると防御の受け先がなくなるための逃がし
+     （設計案 第1部1-3）。雑魚・中ボスの溜めは構え強化（版-9）の
+     対象外なので、ブレイクで止める対処が残る */
+  if (floorCond === "allcharge" && e.chargeStage === 0 &&
+      enemies.indexOf(e) === 0 &&
+      (kind === "big" || kind === "aoe" || kind === "drain" ||
+       kind === "seal" || kind === "charge")) kind = "charge";
   var t = kind === "aoe" || kind === "charge" || kind === "charge2"
     ? null : pickTarget(e);
   /* 混乱：予告の対象がランダムになる（性格の狙いは効かない） */
@@ -9486,7 +9554,10 @@ function nextRound(){
       log("連鎖が" + from + "→" + chain.count + "に減衰した（ラウンド終了）");
     }
   }
-  round++; if (round > 1) mp = Math.min(10, mp+2);
+  round++;
+  /* フロア条件「文字力回復なし」（第13段）：ラウンドごとの自然回復+2が
+     ない。通常攻撃+1・防御+2は残るので、溜め直す行動で回す */
+  if (round > 1 && floorCond !== "mpnoregen") mp = Math.min(10, mp+2);
   /* 防御はラウンド開始では解けない。自分の次の番が来た時に解ける
      （敵より遅い味方も、予告を見て前ラウンドに防御すれば大技を受け止められる） */
   enemies.forEach(function(e){
@@ -9701,10 +9772,12 @@ function chainUpdate(unit, skillName){
     skillInitial = !!(sdef && sdef.initial);
   } catch (e) { skillInitial = false; }
   var head = skillName[0], tail = skillName[skillName.length-1];
-  if (round <= chainSealUntil){
+  if (round <= chainSealUntil || floorCond === "chainseal"){
     /* 連鎖封じ中は熟語技で連鎖が進まず、組み直しになる。
-       通常攻撃・防御・回復・奥義では封じは消費されないので、待つ選択もある */
-    chainSealUntil = -1;
+       通常攻撃・防御・回復・奥義では封じは消費されないので、待つ選択もある。
+       敵の封じは1回の使用で消費されるが、フロア条件の封じ（第13段）は
+       消費されず、そのフロアの間ずっと効く */
+    if (round <= chainSealUntil) chainSealUntil = -1;
     chain = {count:1, unit:unit, tail:tail, names:[skillName], kinds:[]};
     log("<b>連鎖封じ</b>で連鎖は進まなかった");
     return {posture:0, mul:1, flat:0, count:1, sealed:true};
@@ -9833,7 +9906,8 @@ function comboShortage(c){
 /* 奥義のダメージ・回復・支援・妨害の共通処理（単独・合体で共用） */
 function ultDamage(stat, power, def, t, phys){
   var m = (t.brokenUntil >= round ? 1.6 : 1) *
-    (def && def.e === t.weak ? 1.3 : 1);
+    (def && def.e === t.weak ? 1.3 : 1) *
+    foeTypeMul(t, phys ? "phys" : "mag");
   var d = dmg(stat, power, phys ? t.dfn : t.res, m);
   t.hp -= d;
   setFxDmg(t, d, "big");
@@ -9911,11 +9985,13 @@ function act(unit, cmd, skillName, combo, allyTarget){
     recordPlay(unit, "normal");
     /* 通常攻撃・防御・回復・奥義では連鎖は途切れない */
     if(window.GameAudio) window.GameAudio.se("attack");
-    var d = dmg(unit.atk * buffMul(unit), 40, t.dfn, t.brokenUntil >= round ? 1.6 : 1);
+    var tmN = foeTypeMul(t, "phys");
+    var d = dmg(unit.atk * buffMul(unit), 40, t.dfn,
+      (t.brokenUntil >= round ? 1.6 : 1) * tmN);
     t.hp -= d; unit.gauge = Math.min(100, unit.gauge+5);
     mp = Math.min(10, mp+1); /* 通常攻撃は文字力を溜める行動 */
     log(unit.name + "の通常攻撃 → " + t.name + "に" + d + "（文字力+1）");
-    setFxDmg(t, d);
+    setFxDmg(t, d, tmN > 1 ? "weakhit" : tmN < 1 ? "resisthit" : "");
     postureHit(t, 3, unit); checkEnemy(t);
   } else if (cmd === "defend"){
     recordPlay(unit, "defend");
@@ -9938,7 +10014,8 @@ function act(unit, cmd, skillName, combo, allyTarget){
       var usummary;
       if (udef && udef.type === "heal"){
         var uh = Math.round(unit.mag * buffMul(unit) * upower / 100 *
-          (udef.all ? (udef.effectMul || 0.6) : 1));
+          (udef.all ? (udef.effectMul || 0.6) : 1) *
+          (floorCond === "healhalf" ? 0.5 : 1));
         var utargets = ultHeal(uh, udef.all);
         usummary = (udef.all ? "味方全体" : utargets[0].name) + "を" + uh + "回復";
       } else if (udef && udef.type === "support"){
@@ -9988,7 +10065,8 @@ function act(unit, cmd, skillName, combo, allyTarget){
         var cmag = combo.units.reduce(function(s, u){
           return s + u.mag * buffMul(u);
         }, 0) / combo.n;
-        var ch = Math.round(cmag * combo.power / 100 * 0.4);
+        var ch = Math.round(cmag * combo.power / 100 * 0.4 *
+          (floorCond === "healhalf" ? 0.5 : 1));
         ultHeal(ch, true);
         csummary = "味方全体を" + ch + "回復";
       } else if (cdef.type === "support"){
@@ -10028,7 +10106,8 @@ function act(unit, cmd, skillName, combo, allyTarget){
       /* 全体回復の効果率は約6割。相性が合う字霊が使うと緩む
          （○65%／◎75%。EvoForge.applyAffinity の effectMul） */
       var h = Math.round(unit.mag * buffMul(unit) * s.p / 100 *
-        (s.all ? (s.effectMul || 0.6) : 1));
+        (s.all ? (s.effectMul || 0.6) : 1) *
+        (floorCond === "healhalf" ? 0.5 : 1));
       targets.forEach(function(ally){
         var healed = Math.min(ally.maxhp, ally.hp + h) - ally.hp;
         ally.hp = Math.min(ally.maxhp, ally.hp + h);
@@ -10059,15 +10138,16 @@ function act(unit, cmd, skillName, combo, allyTarget){
       if(window.GameAudio) window.GameAudio.se("attack");
       var cbF = chainUpdate(unit, skillName);
       enemies.filter(function(e){return e.alive;}).forEach(function(e){
+        var tmF = foeTypeMul(e, s.k === "phys" ? "phys" : "mag");
         var mF = (e.brokenUntil >= round ? 1.6 : 1) *
-          (s.e === e.weak ? 1.3 : 1) * cbF.mul;
+          (s.e === e.weak ? 1.3 : 1) * cbF.mul * tmF;
         var dF = dmg((s.k === "phys" ? unit.atk : unit.mag) * buffMul(unit),
           s.dmgP, effDef(e, s.k === "phys" ? e.dfn : e.res), mF) +
           (e === t ? cbF.flat : 0);
         e.hp -= dF;
         if (s.state === "sleep") wakeCheck(e, dF);
         log(unit.name + "の" + skillName + " → " + e.name + "に" + dF);
-        setFxDmg(e, dF, "");
+        setFxDmg(e, dF, tmF > 1 ? "weakhit" : tmF < 1 ? "resisthit" : "");
         if (e.hp > 0) applyDebuffState(e, s, unit, s.effectMul || 0.6);
         postureHit(e, 3 + (s.e === e.weak ? 4 : 0) +
           (e === t ? cbF.posture : 0), unit);
@@ -10077,12 +10157,14 @@ function act(unit, cmd, skillName, combo, allyTarget){
       if(window.GameAudio) window.GameAudio.se("attack");
       var cbA = chainUpdate(unit, skillName);
       enemies.filter(function(e){return e.alive;}).forEach(function(e){
-        var m = (e.brokenUntil >= round ? 1.6 : 1) * (s.e === e.weak ? 1.3 : 1) * cbA.mul;
+        var tmA = foeTypeMul(e, "mag");
+        var m = (e.brokenUntil >= round ? 1.6 : 1) * (s.e === e.weak ? 1.3 : 1) * cbA.mul * tmA;
         var dd = dmg(unit.mag * buffMul(unit), s.dmgP, effDef(e, e.res), m) + (e === t ? cbA.flat : 0); e.hp -= dd;
         if (s.state === "sleep") wakeCheck(e, dd);
         log(unit.name + "の" + skillName + " → " + e.name + "に" + dd +
             (cbA.count >= 2 && e === t ? "（" + cbA.count + "連鎖 +" + cbA.flat + "）" : ""));
-        setFxDmg(e, dd, cbA.count >= 3 && e === t ? "big" : "");
+        setFxDmg(e, dd, cbA.count >= 3 && e === t ? "big"
+          : tmA > 1 ? "weakhit" : tmA < 1 ? "resisthit" : "");
         if (s.burn){ if (e.burn <= 0 && e.hp > 0) setFxStatus(e, "燃焼", "burn_ivory"); e.burn = 2; }
         /* 全体になる妨害字（波・嵐など）も状態は全員に付ける（効果は約6割） */
         if (s.type === "debuff" && e.hp > 0)
@@ -10096,18 +10178,24 @@ function act(unit, cmd, skillName, combo, allyTarget){
       var cb = chainUpdate(unit, skillName);
       var stat = (s.k === "phys" ? unit.atk : unit.mag) * buffMul(unit);
       var def  = effDef(t, s.k === "phys" ? t.dfn : t.res);
-      var mm = (t.brokenUntil >= round ? 1.6 : 1) * (s.e === t.weak ? 1.3 : 1) * cb.mul;
+      var tmS = foeTypeMul(t, s.k === "phys" ? "phys" : "mag");
+      var mm = (t.brokenUntil >= round ? 1.6 : 1) * (s.e === t.weak ? 1.3 : 1) * cb.mul * tmS;
       var d2 = dmg(stat, s.dmgP, def, mm) + cb.flat; t.hp -= d2;
       if (s.type === "debuff" && s.state === "sleep") wakeCheck(t, d2);
       log(unit.name + "の" + skillName + " → " + t.name + "に" + d2 +
           (cb.count >= 2 ? "（" + cb.count + "連鎖 +" + cb.flat + "）" : ""));
-      setFxDmg(t, d2, cb.count >= 3 ? "big" : "");
+      setFxDmg(t, d2, cb.count >= 3 ? "big"
+        : tmS > 1 ? "weakhit" : tmS < 1 ? "resisthit" : "");
       var post = 4 + (s.e === t.weak ? 4 : 0) + cb.posture;
       if (s.type === "debuff" && t.hp > 0){
         /* 状態は決め手の字で決まる（弱＝攻撃低下が従来の姿） */
         applyDebuffState(t, s, unit, 1);
         post += 2;
-        log(t.name + "に" + (s.stateLabel || "攻撃低下") + "（3ラウンド）");
+        /* 持続は種別耐性・弱点（G3）で変わるため、実効値を表示する */
+        var appliedSt = statusList(t).filter(function(st){
+          return st.kind === (s.state || "weak"); })[0];
+        log(t.name + "に" + (s.stateLabel || "攻撃低下") + "（" +
+            (appliedSt ? appliedSt.until - round + 1 : 3) + "ラウンド）");
       }
       if (s.e === "風" && t.burn > 0){
         var r = 1; /* 延焼倍率は現行（1倍）固定 */
@@ -10245,6 +10333,9 @@ function enemyStatus(e, size){
     (e.burn > 0 && e.alive ? " 燃焼・残り" + e.burn : "") +
     (e.mojikui && e.mojikui.length && e.alive
       ? " 漢字を先取り：" + e.mojikui.join("") : "") +
+    (foeTypeProfile(e)
+      ? " " + TYPE_DIM_LABEL[foeTypeProfile(e).weak] + "に弱い・" +
+        TYPE_DIM_LABEL[foeTypeProfile(e).resist] + "に強い" : "") +
     (low ? " HP低下" : "") + (broken ? " ブレイク中" : nearBreak ? " ブレイク直前" : "");
   return '<div class="estatus ' + size + (low ? " low" : "") + (broken ? " break" : "") +
     (nearBreak ? " nearbreak" : "") +
@@ -10266,6 +10357,12 @@ function enemyStatus(e, size){
     (broken ? '<span class="statchip break">ブレイク</span>' : "") +
     (e.mojikui && e.mojikui.length && e.alive
       ? '<span class="statchip mojikui">奪 ' + esc(e.mojikui.join("")) + "</span>"
+      : "") +
+    (e.alive && foeTypeProfile(e)
+      ? '<span class="statchip tweak">' +
+          esc(TYPE_DIM_LABEL[foeTypeProfile(e).weak]) + "に弱い</span>" +
+        '<span class="statchip tstrong">' +
+          esc(TYPE_DIM_LABEL[foeTypeProfile(e).resist]) + "に強い</span>"
       : "") +
     "</div>" +
     egauge("hp", e, mini) +
@@ -10489,7 +10586,7 @@ function render(){
   var cb = $("chainband");
   var cbCls = "chainband" + (fx && fx.chainFlash ? " flash" : "");
   if (cb.className !== cbCls) cb.className = cbCls;
-  var sealed = round <= chainSealUntil;
+  var sealed = round <= chainSealUntil || floorCond === "chainseal";
   cb.hidden = !chain && !sealed;
   if (!chain && sealed){
     setBattleHtml(cb, '<span class="cbadge">連鎖封じ</span>' +
@@ -11849,10 +11946,12 @@ reset();
       var f = FOES[key], last = i === st.floors.length - 1;
       var partnerKey = floorPartnerKey(st, i);
       var partner = partnerKey ? FOES[partnerKey] : null;
+      var cond = floorCondOf(st, i);
       return (i ? '<span class="adv-floor-arrow" aria-hidden="true">›</span>' : "") +
         '<span class="adv-floor' + (last ? " is-boss" : "") +
           (partner ? " is-pair" : "") +
-          (isMojikuiFloor(st, i) ? " is-mojikui" : "") + '">' +
+          (isMojikuiFloor(st, i) ? " is-mojikui" : "") +
+          (cond ? " is-cond" : "") + '">' +
           (partner
             ? '<span class="pair-imgs"><img src="' + f.img + '" alt="">' +
               '<img src="' + partner.img + '" alt=""></span>'
@@ -11862,6 +11961,7 @@ reset();
             (partner ? "＋" + esc(partner.name) : "") + "</span>" +
           (isMojikuiFloor(st, i)
             ? '<span class="fm">文字喰い</span>' : "") +
+          (cond ? '<span class="fc">' + esc(cond.label) + "</span>" : "") +
         "</span>";
     }).join("");
     showOverlay(
@@ -11986,6 +12086,12 @@ reset();
       var held = previewFloorDrop(st, idx);
       if(held.length) def.mojikui = held;
     }
+    /* フロア条件（第13段）：戦闘へは def.cond で渡す */
+    var cond = floorCondOf(st, idx);
+    if(cond){
+      def.cond = cond.kind; def.condLabel = cond.label;
+      def.condDesc = cond.desc;
+    }
     def.bg = st.bg; /* 戦闘背景はステージごとに差し替える */
     return def;
   }
@@ -12021,6 +12127,7 @@ reset();
     var st = dungeon.stage, idx = dungeon.floorIdx;
     var foe = FOES[st.floors[idx]];
     var last = idx === st.floors.length - 1;
+    var cond = floorCondOf(st, idx);
     if(window.GameAudio) window.GameAudio.bgm(dungeonBgmKey(st, idx));
     dungeon.battleStarted = false;
     $("floorPill").hidden = false;
@@ -12034,7 +12141,10 @@ reset();
         '<div class="fc-floor">' + (idx + 1) + "F <small>/ " + st.floors.length + "F</small></div>" +
         '<div class="fc-enemy">' + esc(floorFoeNames(st, idx).join("＋")) + "</div>" +
         '<div class="fc-note">' +
-          (isMojikuiFloor(st, idx)
+          (cond
+            ? "フロア条件「" + esc(cond.label) + "」― " + esc(cond.desc) + "。" +
+              (floorPartnerKey(st, idx) ? "敵が2体！対象を選ぼう。" : "タップで進む")
+            : isMojikuiFloor(st, idx)
             ? "文字喰いがいる！漢字を先取りされている。倒せば全部取り戻せる。" +
               (floorPartnerKey(st, idx) ? "敵が2体！対象を選ぼう。" : "タップで進む")
             : floorPartnerKey(st, idx)
@@ -12080,6 +12190,75 @@ reset();
   }
   function isMojikuiFloor(st, idx){
     return mojikuiFloorIdx(st) === idx;
+  }
+  /* フロア条件（2026-12-31 第13段）：設計案（design-floor-battle-
+     gimmicks-2026-12-31.md 第1部・案C ハイブリッド方式）の実装。
+     条件種別は章の特殊行動ローテーションと揃え（全体小技の章＝回復
+     ひかえめ／吸収の章＝文字力系／封じの章＝連鎖封じ／溜めの章＝
+     敵全員溜め／全種ローテーションの章＝条件もローテーション）、
+     付けるフロアは位置ルールで自動決定する。条件フロアの約2割は
+     ご褒美型（奥義さくれつ）にし、条件＝罰という印象を避ける。
+     除外：第1章（序盤の学習）、最終フロア（ボス・主は既に濃い）。
+     文字喰いフロアとは重ねない（設計案に重なりの指定が無く、
+     1フロアに顔は1つが事前表示の読みやすさにも適うため）。
+     実測：全727フロア中114フロア（15.7%）が条件フロアになる */
+  var FLOOR_COND_DEFS = {
+    chainseal:{label:"連鎖封じ", desc:"熟語技で連鎖が進まない"},
+    mphafl:{label:"文字力半分", desc:"フロア開始時の文字力が半分になる"},
+    mpnoregen:{label:"文字力回復なし", desc:"ラウンドごとの文字力の自然回復がない"},
+    allcharge:{label:"敵全員溜め", desc:"敵の大技・特殊行動が溜めに化ける"},
+    healhalf:{label:"回復ひかえめ", desc:"味方の回復量が半分になる"},
+    gaugeup:{label:"奥義さくれつ", desc:"味方の奥義ゲージが+30から始まる"}
+  };
+  function floorCondKindFor(st){
+    var ch = st.chapter;
+    var si = Number(String(st.id).split("-")[1]) - 1; /* 章内ステージ番号-1 */
+    if (ch === 2 || ch === 7 || ch === 11) return "healhalf";
+    if (ch === 3 || ch === 8)
+      return si % 2 === 0 ? "mphafl" : "mpnoregen";
+    if (ch === 4 || ch === 9) return "chainseal";
+    if (ch === 5 || ch === 10) return "allcharge";
+    /* 全種ローテーションの章（6・12・13〜22）：条件もローテーション。
+       並びは特殊行動の順（溜め・全体小技・吸収・封じ）に対応させる */
+    var rot = si % 4;
+    if (rot === 0) return "allcharge";
+    if (rot === 1) return "healhalf";
+    if (rot === 2)
+      return Math.floor(si / 4) % 2 === 0 ? "mphafl" : "mpnoregen";
+    return "chainseal";
+  }
+  var floorCondMap = null; /* stageId -> {idx, kind}（初回に全ステージ分を決める） */
+  function buildFloorCondMap(){
+    if (floorCondMap) return floorCondMap;
+    floorCondMap = {};
+    var assigned = 0;
+    STAGES.forEach(function(st){
+      if (st.chapter < 2) return;
+      var mi = mojikuiFloorIdx(st), idx = -1, i, role;
+      /* 位置ルール：中ボス／強敵が主のフロア（最終を除く）→
+         最終フロアの1つ手前 → 2つ手前の順。文字喰いのフロアは避ける */
+      for (i = 0; i < st.floors.length - 1 && idx < 0; i++){
+        role = FOES[st.floors[i]].role;
+        if ((role === "mid" || role === "strong") && i !== mi) idx = i;
+      }
+      if (idx < 0 && st.floors.length - 2 !== mi &&
+          st.floors.length - 2 >= 0) idx = st.floors.length - 2;
+      if (idx < 0 && st.floors.length - 3 !== mi &&
+          st.floors.length - 3 >= 1) idx = st.floors.length - 3;
+      if (idx < 0) return;
+      assigned++;
+      /* ご褒美型は条件フロアの約2割（5件に1件） */
+      var kind = assigned % 5 === 0 ? "gaugeup" : floorCondKindFor(st);
+      floorCondMap[st.id] = {idx:idx, kind:kind};
+    });
+    return floorCondMap;
+  }
+  function floorCondOf(st, idx){
+    if (!st || st.event || st.chapter < 2) return null;
+    var rec = buildFloorCondMap()[st.id];
+    if (!rec || rec.idx !== idx) return null;
+    var d = FLOOR_COND_DEFS[rec.kind];
+    return {kind:rec.kind, label:d.label, desc:d.desc};
   }
   function dropSpecFor(st, idx){
     var foe = FOES[st.floors[idx]];
