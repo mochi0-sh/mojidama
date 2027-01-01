@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-30">
+<meta name="app-version" content="2026.12.31-31">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3385,6 +3385,28 @@ body{position:fixed;inset:0;width:100%}
    ・受け取りボタン：ti-sheet-btn.danger の式そのまま
      （明朝＋金の内側リング.85＋角丸13px）
    機能・文言・DOMは第28段のまま。変えるのは見た目だけ */
+/* ミッションシートの見た目（2027-01-01 第32段・3度目の作り直し）：
+   第31段は研究シート（帳面型）に寄せたが、監督の実機判定は
+   「変わらんね」。監督が示した見本（他ゲームのプレゼント一覧／
+   ミッション画面）の文法は帳面ではなく「報酬画面」のものだった：
+   ・見出しは色帯（朱〜金）が画面の顔になる
+   ・各行はアイコン絵を持ち、1件ずつ「物」として区切られる
+   ・達成した行には印（スタンプ）が重なる
+   ・受け取りボタンは立体感のある「押せるボタン」
+   今回はこの文法を字霊の色（和紙・墨・金・朱）に翻訳する：
+   ・見出し：ms-head を朱グラデの帯にし、金の内枠と菱形装飾を置く
+   ・行：破線区切りのフラット行をやめ、金茶の枠と影で「札」として
+     立てるカードに戻す（第28段の真っ白ベタ＋汎用ピルには戻さない）
+   ・報酬アイコン：検収合格済みの部品素材2点（字片＝墨の結晶、
+     漢字＝絵馬型の木札）を各行の左に絵として置く
+   ・達成シール：落款風「達成」の印を、達成した行（受け取り可能と
+     受け取り済みの両方）のアイコン台座の左上に数度傾けて重ねる。
+     受け取り済みにも残すのは「達成の記録」を一貫して見せるため
+   ・受け取りボタン：ti-sheet-btn.danger の式を土台に、上部の
+     ハイライトと底の厚み影で立体感を一段強める
+   ・タブ：連結ストリップの形は維持し、帯と合わせて微調整
+   機能・文言・進捗・受け取り動作は不変。変えるのは見た目と
+   素材の組み込みだけ。行HTMLにアイコンと印の img が増える */
 #missionSheet{position:fixed;inset:0;z-index:90;background:rgba(18,20,19,.66);
   display:flex;align-items:flex-end;justify-content:center}
 #missionSheet[hidden]{display:none}
@@ -3392,21 +3414,39 @@ body{position:fixed;inset:0;width:100%}
   overscroll-behavior:contain;
   background:#f3eee2;color:var(--ink);
   border:2px solid var(--ink);border-bottom:none;border-radius:18px 18px 0 0;
-  padding:14px 16px calc(18px + var(--safe-b));
+  padding:0 16px calc(18px + var(--safe-b));
   animation:spSheetUp .26s ease}
 @media (prefers-reduced-motion:reduce){#missionSheet .ms-sheet{animation:none}}
-#missionSheet .ms-head{display:flex;align-items:center;justify-content:space-between}
-#missionSheet .ms-head h2{margin:0;font-family:var(--serif);font-size:19px;
-  font-weight:900;letter-spacing:.12em;color:var(--ink)}
-#missionSheet .ms-close{flex:none;width:38px;height:38px;border-radius:50%;cursor:pointer;
+/* 見出し帯：朱グラデ＋金の内枠＋下辺の金ラインでシートの顔にする。
+   帯はシートの端まで広げ、上角丸はシート内側の半径に合わせる */
+#missionSheet .ms-head{display:flex;align-items:center;justify-content:center;
+  position:relative;
+  margin:0 -16px;padding:11px 52px 10px;
+  background:linear-gradient(180deg,#c9502f,#a83a22 58%,#93301d);
+  border-radius:16px 16px 0 0;
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.75),
+  inset 0 1px 0 rgba(255,226,170,.45),
+  inset 0 -2px 0 rgba(201,164,78,.9)}
+#missionSheet .ms-head h2{margin:0;font-family:var(--serif);font-size:20px;
+  font-weight:900;letter-spacing:.22em;text-indent:.22em;color:#f8efdb;
+  text-shadow:0 1px 2px rgba(70,20,8,.5);
+  display:flex;align-items:center;gap:12px}
+#missionSheet .ms-head h2::before,
+#missionSheet .ms-head h2::after{content:"";flex:none;width:8px;height:8px;
+  transform:rotate(45deg);
+  background:linear-gradient(135deg,#f0d488,#bd9136);
+  box-shadow:0 0 0 1px rgba(120,80,20,.55),0 1px 2px rgba(70,30,5,.4)}
+#missionSheet .ms-close{position:absolute;right:10px;top:50%;
+  transform:translateY(-50%);
+  flex:none;width:36px;height:36px;border-radius:50%;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
-  background:rgba(35,33,28,.92);color:#f3ead8;
-  border:1.5px solid rgba(201,164,78,.65);
-  font-size:17px;font-weight:900;line-height:1}
-#missionSheet .ms-close:active{transform:translateY(1px)}
+  background:rgba(52,18,10,.5);color:#f8efdb;
+  border:1.5px solid rgba(240,212,136,.8);
+  font-size:16px;font-weight:900;line-height:1}
+#missionSheet .ms-close:active{transform:translateY(calc(-50% + 1px))}
 #missionSheet .ms-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;
-  margin:12px 0 10px;background:#fbf7ec;
-  border:1.5px solid rgba(41,45,48,.65);border-radius:7px 15px 7px 15px;
+  margin:12px 0 10px;background:#f6eeda;
+  border:1.5px solid rgba(41,45,48,.7);border-radius:7px 15px 7px 15px;
   overflow:hidden;box-shadow:0 2px 0 rgba(41,45,48,.35)}
 #missionSheet .ms-tab{min-height:44px;padding:6px 4px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
@@ -3415,24 +3455,56 @@ body{position:fixed;inset:0;width:100%}
   color:#5c564c}
 #missionSheet .ms-tab:first-child{border-left:0}
 #missionSheet .ms-tab.is-on{background:var(--ink);color:#f3ead8;
-  box-shadow:inset 0 0 0 2px rgba(181,167,140,.45)}
-#missionSheet .ms-note{margin:0 0 8px;font-size:11.5px;font-weight:700;
+  box-shadow:inset 0 0 0 2px rgba(201,164,78,.55)}
+#missionSheet .ms-note{margin:0 0 10px;font-size:11.5px;font-weight:700;
   line-height:1.55;color:#6d6350;min-height:1.2em}
-#missionSheet .ms-row{display:flex;align-items:center;justify-content:space-between;
-  gap:10px;padding:11px 2px 11px 10px;
-  border-bottom:1px dashed rgba(41,45,48,.3)}
-#missionSheet .ms-row.is-ready{box-shadow:inset 4px 0 0 rgba(176,58,42,.85)}
-#missionSheet .ms-row-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+#missionSheet .ms-list{display:flex;flex-direction:column;gap:9px}
+/* 行は「札」として立てる：生成りの濃淡グラデ＋金茶の枠＋落影。
+   第28段の真っ白ベタとは地の色も枠も影も別物にしてある */
+#missionSheet .ms-row{display:flex;align-items:center;
+  gap:10px;padding:9px 10px;
+  background:linear-gradient(180deg,#faf3e0,#f0e3c2);
+  border:2px solid rgba(169,143,87,.85);border-radius:12px;
+  box-shadow:inset 0 0 0 1px rgba(255,252,240,.65),
+  0 2px 5px rgba(74,52,20,.2)}
+#missionSheet .ms-row.is-ready{border-color:rgba(176,58,42,.8);
+  box-shadow:inset 0 0 0 1px rgba(255,252,240,.65),
+  inset 3px 0 0 rgba(176,58,42,.8),
+  0 3px 7px rgba(74,52,20,.28)}
+#missionSheet .ms-row.is-done{background:linear-gradient(180deg,#f3ecda,#e9dfc6)}
+/* 報酬アイコンの台座：濃い生成りの窪みに金の内枠、絵を52pxで置く */
+#missionSheet .ms-ico{position:relative;flex:none;width:52px;height:52px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#e9dcb8,#dcc894);
+  border-radius:10px;
+  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.9),
+  inset 0 2px 4px rgba(90,64,20,.35)}
+#missionSheet .ms-ico img{width:47px;height:47px;object-fit:contain;
+  filter:drop-shadow(0 1px 1px rgba(60,40,10,.35))}
+/* 達成シール：落款の印を台座の左上に傾けて重ねる（押印の見え方） */
+#missionSheet .ms-seal{position:absolute;left:-11px;top:-13px;z-index:2;
+  width:44px;height:44px;object-fit:contain;pointer-events:none;
+  transform:rotate(-8deg);
+  filter:drop-shadow(0 1px 2px rgba(80,25,10,.4))}
+#missionSheet .ms-row-main{display:flex;flex-direction:column;gap:2px;
+  min-width:0;flex:1}
 #missionSheet .ms-row-label{font-family:var(--serif);font-size:15px;font-weight:900;
   letter-spacing:.04em;color:var(--ink);overflow-wrap:anywhere}
 #missionSheet .ms-row-reward{font-size:12px;color:#a4762a;font-weight:700}
+/* 受け取りボタン：ti-sheet-btn.danger を土台に、上部の光と底の
+   厚み影で「押せるボタン」の立体感を一段強める */
 #missionSheet .ms-claim{flex:none;min-height:44px;padding:9px 18px;border:0;
   border-radius:13px;cursor:pointer;
-  background:linear-gradient(180deg,#b8432f,#9c3222);
-  color:#f7efe0;box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.85),
-  0 3px 10px rgba(60,30,16,.35);
+  background:linear-gradient(180deg,#cd5a3c,#b8432f 46%,#9c3222);
+  color:#f7efe0;
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.85),
+  inset 0 1px 0 rgba(255,238,200,.55),
+  0 3px 0 #7c2718,0 5px 9px rgba(60,30,16,.35);
   font-family:var(--serif);font-size:14px;font-weight:900;letter-spacing:.1em}
-#missionSheet .ms-claim:active{transform:translateY(1px)}
+#missionSheet .ms-claim:active{transform:translateY(2px);
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.85),
+  inset 0 1px 0 rgba(255,238,200,.4),
+  0 1px 0 #7c2718,0 3px 6px rgba(60,30,16,.35)}
 #missionSheet .ms-done{flex:none;font-size:12px;color:var(--ink-soft);font-weight:700}
 #missionSheet .ms-prog{flex:none;font-size:13px;font-weight:900;color:#4a4234;
   font-variant-numeric:tabular-nums}
@@ -5442,7 +5514,17 @@ window.Missions = (function(){
       : state === "ready"
         ? '<button type="button" class="ms-claim" ' + attrs + '>受け取る</button>'
         : '<span class="ms-prog">' + Math.min(prog, target) + " / " + target + unit + '</span>';
-    return '<div class="ms-row' + (state === "ready" ? " is-ready" : "") + '">' +
+    /* 報酬アイコン（第32段）：字片＝墨の結晶、漢字＝絵馬の木札。
+       達成した行（ready／done）には落款の「達成」印を重ねる */
+    var ico = reward.kanji
+      ? "assets/battle/icons2/mission_kanji.png"
+      : "assets/battle/icons2/mission_shard.png";
+    var seal = (state === "ready" || state === "done")
+      ? '<img class="ms-seal" src="assets/battle/icons2/mission_seal.png" alt="達成">'
+      : "";
+    return '<div class="ms-row' +
+      (state === "ready" ? " is-ready" : state === "done" ? " is-done" : "") + '">' +
+      '<span class="ms-ico"><img src="' + ico + '" alt="">' + seal + '</span>' +
       '<div class="ms-row-main"><span class="ms-row-label">' + label + '</span>' +
       '<span class="ms-row-reward">' + rewardLabel(reward) + '</span></div>' +
       right + '</div>';
