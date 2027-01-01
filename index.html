@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-37">
+<meta name="app-version" content="2026.12.31-38">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -193,12 +193,15 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-title .ti-install-steps b{font-weight:900;color:var(--ink)}
 #scr-title .ti-install-note{margin:14px 0 0;font-size:12.5px;font-weight:700;
   line-height:1.7;color:var(--ink-soft)}
-/* STUDIO HANIWO ロゴ（2027-01-01 第36段／第37段／第38段で表示を調整）:
+/* STUDIO HANIWO ロゴ（2027-01-01 第36段／第37段／第38段／第39段で調整）:
    起動直後のスプラッシュとタイトル下部のクレジット。素材は透過PNG
-   （assets/studio-haniwo-logo.png）。第38段で素材を「紺一色の版」
-   （シルエット）に作り直した: 絵と文字はすべて紺で不透明、内部の
-   表情線だけを生成りの抜きにした版画形式（実機で白い塗りが写真
-   背景に紛れて幽霊に見えた「中途半端な透過」への対応・監督指示）。
+   （assets/studio-haniwo-logo.png）。第39段で素材を「紺の線だけの
+   透過ロゴ」に作り直した（監督が仕様を確定）: 背景の生成りと輪郭内
+   の白い塗りを透過にし、残すのは紺のアウトライン・内部の線・文字
+   だけ。色の塗り替えは一切しない。第38段の単色シルエット化（内側
+   を紺で埋める）は監督判定で失敗となり差し戻された。抽出は色キー
+   方式（チャンネル別の混合係数の最小値）で線のアンチエイリアスを
+   保持し、頬のピンクは紺でない色として落ちる。
    スプラッシュの地は生成り: 紺のロゴが最も読みやすく、元のロゴの
    世界観（生成り背景）とも揃う。
    スプラッシュ→タイトルはクロスフェード（第37段・監督指示）:
