@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-28">
+<meta name="app-version" content="2026.12.31-29">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -13976,7 +13976,7 @@ reset();
   }
 
   /* ---------- オーバーレイ ---------- */
-  var overlay = $("advOverlay"), floorTimer = null;
+  var overlay = $("advOverlay"), floorTimer = null, floorCardAt = 0;
   function showOverlay(html){
     clearTimeout(floorTimer);
     overlay.innerHTML = html;
@@ -13986,6 +13986,7 @@ reset();
     clearTimeout(floorTimer);
     overlay.hidden = true;
     overlay.innerHTML = "";
+    overlay.onclick = null;
   }
   function wireBtn(id, fn){
     var b = $(id);
@@ -14342,6 +14343,7 @@ reset();
       (dungeon.loop ? "　周回" + dungeon.loop : "") +
       (fkRun ? "　深追い" : "") +
       "　" + (idx + 1) + "/" + st.floors.length + "F";
+    floorCardAt = Date.now();
     showOverlay(
       '<div class="adv-floorcard" role="status">' +
         '<div class="fc-stage">' + stageLabel(st) +
@@ -14374,7 +14376,15 @@ reset();
       dungeon.mojikuiHeld = def.mojikui || null;
       window.BattleDungeon.startFloor(def, dungeon.carry);
     };
-    overlay.onclick = function(){ go(true); };
+    overlay.onclick = function(){
+      /* 表示直後（400ms以内）のクリックは無視する。突入ボタンや
+         「つぎのフロアへ」ボタンはこのオーバーレイの中にあり、その
+         タップがバブリングで届くと、表示されたばかりのフロアカードが
+         即座に消えて告知が見えなくなる（2027-01-01監査で発見）。
+         本人の意思でのタップはこの時間では届かない */
+      if(Date.now() - floorCardAt < 400) return;
+      go(true);
+    };
     floorTimer = setTimeout(function(){ go(false); }, 1400);
   }
 
@@ -14765,10 +14775,19 @@ reset();
     var wasEvent = !!(st && st.event);
     if(st && !st.event) currentChapter = st.chapter;
     dungeon = null;
-    /* イベントからはイベントタブへ、通常ステージからはその章のステージ選択へ戻る */
+    /* イベントからはイベントタブへ、通常ステージからはその章のステージ選択へ戻る。
+       施設（試練の間・部首めぐり）のステージからはイベント一覧ではなく
+       施設画面（第2階層）に戻る（第25段の階層化の仕様。2027-01-01監査で、
+       一覧まで戻ってしまう不具合を発見） */
     if(to === "adventure"){
-      setAdvTab(wasEvent ? "event" : "normal");
-      setAdvLevel(wasEvent ? "chapters" : "stages");
+      if(st && (st.eventKind === "trial" || st.eventKind === "weekday")){
+        advFacility = st.eventKind;
+        setAdvTab("event");
+        setAdvLevel("facility");
+      } else {
+        setAdvTab(wasEvent ? "event" : "normal");
+        setAdvLevel(wasEvent ? "chapters" : "stages");
+      }
     }
     window.BattleDungeon.onEnd = null;
     overlay.onclick = null;
@@ -19488,13 +19507,17 @@ window.Tutorial = (function(){
   if ("serviceWorker" in navigator && window.isSecureContext){
     navigator.serviceWorker.register("sw.js", {scope: "./"})
       .then(function(reg){
-        if (reg.waiting) showUpdate();
+        /* SW の更新検知だけではバナーを出さない。本体の版が実際に
+           新しいことを checkUpdate で確かめてから出す。sw.js だけが
+           変わった場合に、表示中と同じ版でバナーが出る誤表示があった
+           （2027-01-01監査） */
+        if (reg.waiting) checkUpdate(true);
         reg.addEventListener("updatefound", function(){
           var sw = reg.installing;
           if (!sw) return;
           sw.addEventListener("statechange", function(){
             if (sw.state === "installed" && navigator.serviceWorker.controller)
-              showUpdate();
+              checkUpdate(true);
           });
         });
       })
@@ -19521,10 +19544,24 @@ window.Tutorial = (function(){
   }
 
   /* --- 更新チェック: 本体の版が変わっていたら知らせる --- */
+  /* 版数の比較: 「2026.12.31-26」形式を日付と連番に分けて比べる。
+     文字列の単純比較では連番の桁数で前後が逆転する（"-9" > "-10"）ため、
+     連番は数値として比べる */
+  function parseVersion(v){
+    var m = /^(\d{4}\.\d{2}\.\d{2})-(\d+)$/.exec(v || "");
+    return m ? {date: m[1], seq: parseInt(m[2], 10)} : null;
+  }
+  function isNewerVersion(remote, local){
+    var r = parseVersion(remote), l = parseVersion(local);
+    if (!r || !l) return false;
+    if (r.date !== l.date) return r.date > l.date;
+    return r.seq > l.seq;
+  }
   var lastCheck = 0;
-  function checkUpdate(){
+  function checkUpdate(force){
     var now = Date.now();
-    if (now - lastCheck < 60000 || bannerShown) return;
+    if (bannerShown) return;
+    if (!force && now - lastCheck < 60000) return;
     lastCheck = now;
     try {
       fetch("./", {cache: "no-store", credentials: "same-origin"})
@@ -19532,7 +19569,10 @@ window.Tutorial = (function(){
         .then(function(text){
           if (!text) return;
           var m = text.match(/name="app-version"\s+content="([^"]+)"/);
-          if (m && VERSION && m[1] !== VERSION) showUpdate();
+          /* 配信側が表示中より「新しい」ときだけ出す。取得できた版が
+             同じ／古い場合は出さない（CDN の伝播遅れで古い版が返ると、
+             不一致というだけで誤表示になっていた。2027-01-01監査） */
+          if (m && VERSION && isNewerVersion(m[1], VERSION)) showUpdate();
         })
         .catch(function(){});
     } catch (e) {}
