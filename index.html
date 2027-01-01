@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-26">
+<meta name="app-version" content="2026.12.31-27">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1616,7 +1616,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-adventure .adv-chapter-name{font-family:var(--serif);font-weight:900;font-size:25px;letter-spacing:.1em;text-shadow:0 2px 8px rgba(0,0,0,.6)}
 #scr-adventure .adv-stages{display:flex;flex-direction:column;gap:10px}
 #scr-adventure .adv-stage{
-  display:grid;grid-template-columns:46px 58px minmax(0,1fr) 20px;align-items:center;gap:11px;
+  display:grid;grid-template-columns:46px 58px minmax(0,1fr) 20px;align-items:center;gap:9px;
   width:100%;text-align:left;padding:10px 12px 10px 10px;border-radius:16px;
   background:linear-gradient(180deg,#f8f1de,#efe3c8);
   box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.75),0 3px 10px rgba(0,0,0,.3);
@@ -1638,7 +1638,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-adventure .adv-stage-main{min-width:0;display:flex;flex-direction:column;gap:2px}
 #scr-adventure .adv-stage-name{
   display:flex;align-items:center;gap:7px;min-width:0;
-  font-family:var(--serif);font-weight:900;font-size:18px;letter-spacing:.04em;line-height:1.25;
+  font-family:var(--serif);font-weight:900;font-size:18px;letter-spacing:.02em;line-height:1.25;
 }
 #scr-adventure .adv-stage-name .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #scr-adventure .adv-cleared{
@@ -1651,7 +1651,10 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   font-size:10.5px;font-weight:900;letter-spacing:.05em;line-height:1.5;
   box-shadow:inset 0 0 0 1px rgba(232,200,122,.6);
 }
-#scr-adventure .adv-stage-meta{font-size:11.5px;font-weight:700;color:var(--ink-soft);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scr-adventure .adv-stage-meta{font-size:11.5px;font-weight:700;color:var(--ink-soft);letter-spacing:.03em;display:flex;align-items:center;gap:5px}
+#scr-adventure .adv-stage-meta .mt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scr-adventure .adv-stage-meta .adv-cleared{width:18px;height:18px;font-size:10px;line-height:18px}
+#scr-adventure .adv-stage-meta .adv-loop{font-size:9.5px;padding:0 6px}
 #scr-adventure .adv-stage-meta b{color:var(--ink)}
 #scr-adventure .adv-stage-meta .stam{color:#2e6b57}
 #scr-adventure .adv-stage-reward{font-size:11.5px;font-weight:700;color:#8a6a1e;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -3352,6 +3355,46 @@ body{position:fixed;inset:0;width:100%}
   background:#b03a2a;color:#fff;font-size:11px;letter-spacing:.1em}
 #scr-home .home-goal .goal-text{min-width:0;overflow-wrap:anywhere}
 @media (max-height:720px){#scr-home .home-goal{top:calc(var(--safe-t) + 88px);font-size:12.5px;padding:6px 12px}}
+/* ===== ミッション（2027-01-01 第28段）=====
+   導線は「つぎの目標」ピルの近くの小さなピル。未受取がある間だけ
+   バッジ（件数）を出す。下部バーには追加しない */
+#scr-home .home-mission{position:absolute;z-index:20;top:calc(var(--safe-t) + 136px);
+  right:var(--inset-x);display:flex;align-items:center;gap:7px;
+  padding:6px 12px;border:0;border-radius:999px;cursor:pointer;
+  background:rgba(38,34,28,.84);color:#f3ead8;
+  box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.75),0 4px 14px rgba(24,20,14,.35);
+  font-size:12.5px;font-weight:900;letter-spacing:.08em}
+#scr-home .home-mission .mission-badge{flex:none;min-width:19px;height:19px;
+  padding:0 5px;border-radius:999px;background:#b03a2a;color:#fff;
+  font-size:11px;font-weight:900;line-height:19px;text-align:center}
+@media (max-height:720px){#scr-home .home-mission{top:calc(var(--safe-t) + 130px)}}
+#missionSheet{position:fixed;inset:0;z-index:90;background:rgba(18,20,19,.66);
+  display:flex;align-items:flex-end;justify-content:center}
+#missionSheet[hidden]{display:none}
+#missionSheet .ms-sheet{width:100%;max-width:520px;max-height:82vh;overflow:auto;
+  background:#fbf7ec;color:#33302a;border-radius:20px 20px 0 0;
+  padding:16px 16px calc(18px + var(--safe-b));box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+#missionSheet .ms-head{display:flex;align-items:center;justify-content:space-between}
+#missionSheet .ms-head h2{margin:0;font-size:19px;letter-spacing:.06em}
+#missionSheet .ms-close{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;
+  background:#e8dfc9;color:#4a4234;font-size:18px;font-weight:900;line-height:1}
+#missionSheet .ms-tabs{display:flex;gap:8px;margin:12px 0 8px}
+#missionSheet .ms-tab{flex:1;padding:8px 0;border-radius:999px;border:1.5px solid #c9b98f;
+  background:#fffdf6;color:#6b5f45;font-size:13.5px;font-weight:900;cursor:pointer}
+#missionSheet .ms-tab.is-on{background:#3d5f5b;border-color:#3d5f5b;color:#fff}
+#missionSheet .ms-note{margin:4px 0 10px;font-size:12.5px;color:#8a7c5c;min-height:1.2em}
+#missionSheet .ms-row{display:flex;align-items:center;justify-content:space-between;
+  gap:10px;padding:11px 12px;margin-bottom:8px;border-radius:14px;background:#fffdf6;
+  box-shadow:inset 0 0 0 1px #e3d7ba}
+#missionSheet .ms-row.is-ready{box-shadow:inset 0 0 0 1.5px #c9a44e}
+#missionSheet .ms-row-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+#missionSheet .ms-row-label{font-size:14px;font-weight:900;overflow-wrap:anywhere}
+#missionSheet .ms-row-reward{font-size:12px;color:#a4762a;font-weight:700}
+#missionSheet .ms-claim{flex:none;padding:8px 14px;border:0;border-radius:999px;
+  background:#b03a2a;color:#fff;font-size:13px;font-weight:900;cursor:pointer}
+#missionSheet .ms-done{flex:none;font-size:12px;color:#8a7c5c;font-weight:700}
+#missionSheet .ms-prog{flex:none;font-size:13px;font-weight:900;color:#4a4234}
+
 #advOverlay .adv-next-step{margin:14px auto 0;max-width:100%;padding:9px 14px;
   border-radius:14px;background:rgba(255,250,240,.85);
   box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.65);
@@ -4273,6 +4316,23 @@ body{position:fixed;inset:0;width:100%}
 
   <!-- つぎの目標：次に何をすればいいかを1行で示す（序盤導線） -->
   <p class="home-goal" id="homeGoal" role="status"><span class="goal-lab">つぎの目標</span><span class="goal-text" id="homeGoalText">ステージ1-1をクリアしよう</span></p>
+  <!-- ミッション導線（2027-01-01 第28段）：未受取があるときだけバッジを出す -->
+  <button type="button" class="home-mission" id="homeMissionBtn" aria-haspopup="dialog"><span>ミッション</span><span class="mission-badge" id="missionBadge" hidden>0</span></button>
+
+  <!-- ミッションシート：デイリー／ウィークリー／累計の3タブ（第28段） -->
+  <div id="missionSheet" hidden>
+    <div class="ms-sheet" role="dialog" aria-modal="true" aria-label="ミッション">
+      <div class="ms-head"><h2>ミッション</h2><button type="button" class="ms-close" id="missionClose" aria-label="閉じる">×</button></div>
+      <div class="ms-tabs" role="tablist">
+        <button type="button" class="ms-tab is-on" data-ms-tab="daily">デイリー</button>
+        <button type="button" class="ms-tab" data-ms-tab="weekly">ウィークリー</button>
+        <button type="button" class="ms-tab" data-ms-tab="total">累計</button>
+      </div>
+      <p class="ms-note" id="missionNote"></p>
+      <div class="ms-list" id="missionList"></div>
+    </div>
+  </div>
+
 
   <!-- 中央: メイン字霊1体のみ（タップで所持している現在の姿から選べる） -->
   <div class="char">
@@ -5093,6 +5153,359 @@ window.CodexRewards = (function(){
     }
   };
 })();
+
+/* ===== ミッション（2027-01-01 第28段・設計書
+   design-devolution-mission-event-2026-12-31.md 第2部）=====
+   デイリー（毎日0時リセット・4件）／ウィークリー（月曜0時
+   リセット・3件）／累計（段階式）の3枠。条件カウントと受け取り
+   記録は GameSave の "missions" セクションに持つ。受け取りは
+   手動ボタン制で、未受取がある間はホームの導線にバッジを出す。
+   【薄墨について】設計書ではウィークリー「イベント5回クリア」の
+   報酬が薄墨1個だったが、未決事項（イベント主経路の価値を薄める
+   懸念）のため、監督への事前説明どおり薄墨はミッション報酬に
+   入れない。代替として字片200を置く【暫定】。
+   【累計の数え方】発見熟語は ResearchBridge.discoveredCount()
+   （既存セーブでも遡って数えられる）をそのまま使う。戦闘勝利と
+   進化回数には全体カウンタが無かったため、本モジュールの
+   stats で実装日から数える（既存セーブは0から）【暫定】。
+   設計書の条件・報酬の数値はすべて【提案】のまま実装した。 */
+window.Missions = (function(){
+  var DEFS = {
+    daily: [
+      {id:"d_win", label:"戦闘に3回勝つ", kind:"win", target:3,
+       reward:{shards:30}},
+      {id:"d_res", label:"研究を1回行う", kind:"research", target:1,
+       reward:{shards:20}},
+      {id:"d_disc", label:"熟語を1つ発見する", kind:"discover", target:1,
+       reward:{kanji:1}},
+      {id:"d_event", label:"イベントダンジョンを1回クリアする",
+       kind:"event", target:1, reward:{shards:40}}
+    ],
+    weekly: [
+      {id:"w_win", label:"戦闘に25回勝つ", kind:"win", target:25,
+       reward:{shards:150}},
+      {id:"w_disc", label:"熟語を10語発見する", kind:"discover", target:10,
+       reward:{kanji:2}},
+      {id:"w_event", label:"イベントダンジョンを5回クリアする",
+       kind:"event", target:5, reward:{shards:200}}
+    ],
+    total: [
+      {id:"c_disc", label:"発見した熟語", unit:"語", kind:"discoverTotal",
+       tiers:[50, 200, 500, 1000],
+       rewards:[{shards:100}, {shards:200}, {shards:300}, {shards:500}]},
+      {id:"c_win", label:"戦闘勝利", unit:"回", kind:"winTotal",
+       tiers:[100, 500, 1500],
+       rewards:[{shards:100}, {shards:250}, {shards:500}]},
+      {id:"c_evo", label:"進化させた回数", unit:"回", kind:"evolveTotal",
+       tiers:[3, 10, 20],
+       rewards:[{kanji:1}, {kanji:2}, {kanji:3}]}
+    ]
+  };
+  var NOTES = {
+    daily:"毎日0時にリセットされます",
+    weekly:"月曜0時にリセットされます",
+    total:"これまでの積み上げで受け取れます"
+  };
+  var data = null, tab = "daily";
+  function dayKey(){ return new Date().toDateString(); }
+  function weekKey(){
+    var d = new Date();
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); /* 月曜へ戻す */
+    return d.toDateString();
+  }
+  function blankPeriod(key){
+    return {key:key, counts:{win:0, research:0, discover:0, event:0},
+            claimed:{}};
+  }
+  function load(){
+    if (data) return data;
+    data = {daily: blankPeriod(dayKey()), weekly: blankPeriod(weekKey()),
+            totalClaimed:{}, stats:{wins:0, evolves:0}};
+    var saved = window.GameSave ? window.GameSave.section("missions") : null;
+    if (saved){
+      ["daily", "weekly"].forEach(function(p){
+        var s = saved[p];
+        if (s && typeof s.key === "string" && s.counts){
+          data[p].key = s.key;
+          ["win", "research", "discover", "event"].forEach(function(k){
+            if (isFinite(s.counts[k]))
+              data[p].counts[k] = Math.max(0, Math.floor(s.counts[k]));
+          });
+          if (s.claimed && typeof s.claimed === "object")
+            Object.keys(s.claimed).forEach(function(id){
+              if (s.claimed[id]) data[p].claimed[id] = true;
+            });
+        }
+      });
+      if (saved.totalClaimed && typeof saved.totalClaimed === "object")
+        Object.keys(saved.totalClaimed).forEach(function(k){
+          if (saved.totalClaimed[k]) data.totalClaimed[k] = true;
+        });
+      if (saved.stats){
+        if (isFinite(saved.stats.wins))
+          data.stats.wins = Math.max(0, Math.floor(saved.stats.wins));
+        if (isFinite(saved.stats.evolves))
+          data.stats.evolves = Math.max(0, Math.floor(saved.stats.evolves));
+      }
+    }
+    rollover(false);
+    return data;
+  }
+  /* 日付・週が変わっていたら、その枠だけ数え直しにする */
+  function rollover(saveIt){
+    var d = data, changed = false;
+    if (d.daily.key !== dayKey()){ d.daily = blankPeriod(dayKey()); changed = true; }
+    if (d.weekly.key !== weekKey()){ d.weekly = blankPeriod(weekKey()); changed = true; }
+    if (changed && saveIt !== false) save();
+    return changed;
+  }
+  function save(){
+    if (window.GameSave) window.GameSave.update("missions", data);
+  }
+  /* プレイ行動の記録。kind: win / research / discover / event / evolve */
+  function record(kind, n){
+    var d = load();
+    n = Math.max(1, Math.floor(n) || 1);
+    rollover();
+    if (kind === "evolve"){ d.stats.evolves += n; }
+    else {
+      if (kind === "win") d.stats.wins += n;
+      if (d.daily.counts[kind] !== undefined) d.daily.counts[kind] += n;
+      if (d.weekly.counts[kind] !== undefined) d.weekly.counts[kind] += n;
+    }
+    save();
+    refreshBadge();
+  }
+  function totalValue(kind){
+    var d = load();
+    if (kind === "discoverTotal")
+      return (window.ResearchBridge && window.ResearchBridge.discoveredCount)
+        ? window.ResearchBridge.discoveredCount() : 0;
+    if (kind === "winTotal") return d.stats.wins;
+    if (kind === "evolveTotal") return d.stats.evolves;
+    return 0;
+  }
+  function claimableCount(){
+    var d = load(); rollover(false);
+    var n = 0;
+    ["daily", "weekly"].forEach(function(p){
+      DEFS[p].forEach(function(m){
+        if (!d[p].claimed[m.id] && d[p].counts[m.kind] >= m.target) n++;
+      });
+    });
+    DEFS.total.forEach(function(m){
+      var v = totalValue(m.kind);
+      m.tiers.forEach(function(t){
+        if (!d.totalClaimed[m.id + "_" + t] && v >= t) n++;
+      });
+    });
+    return n;
+  }
+  function refreshBadge(){
+    var b = document.getElementById("missionBadge");
+    if (!b) return;
+    var n = claimableCount();
+    b.hidden = n <= 0;
+    b.textContent = n;
+  }
+  /* 漢字報酬のプール：到達済み章（最終ステージをクリアした最大の章。
+     未クリアでも第1章は到達済みとして扱う）のドロップ範囲の字。
+     熟語ゼロ字（codexOnly）はドロップ対象外なので除く */
+  function reachedChapter(){
+    var adv = window.GameSave ? window.GameSave.section("adventure") : null;
+    var cleared = (adv && adv.cleared) || {};
+    var reached = 1;
+    if (window.AdventureDebug && window.AdventureDebug.stages){
+      var lastOf = {};
+      window.AdventureDebug.stages().forEach(function(st){
+        if (!st.event) lastOf[st.chapter] = st.id;
+      });
+      Object.keys(lastOf).forEach(function(ch){
+        if (cleared[lastOf[ch]]) reached = Math.max(reached, Number(ch));
+      });
+    }
+    return reached;
+  }
+  function kanjiPool(){
+    if (!window.ResearchBridge || !window.ResearchBridge.inventory) return [];
+    var reached = reachedChapter();
+    return window.ResearchBridge.inventory().filter(function(k){
+      if (k.codexOnly) return false;
+      if (k.grade <= 6) return k.grade <= Math.min(6, Math.max(1, reached));
+      if (k.grade === 7) return reached >= 7;
+      if (k.grade === 8) return reached >= 10;
+      if (k.grade === 9) return k.chapter && k.chapter <= reached;
+      return false;
+    }).map(function(k){ return k.ch; });
+  }
+  function rewardLabel(r){
+    if (r.shards) return "字片 " + r.shards;
+    if (r.kanji) return "漢字 " + r.kanji + "字";
+    return "";
+  }
+  /* 報酬の付与。漢字が付与できない（読み込み中）ときは false を返し、
+     受け取り済みにしない */
+  function grant(reward){
+    if (reward.kanji){
+      if (!window.ResearchBridge || !window.ResearchBridge.ready ||
+          !window.ResearchBridge.ready()){
+        note("読み込み中です。少し待ってからもう一度押してください");
+        return false;
+      }
+      var got = window.ResearchBridge.pickRewardKanji(kanjiPool(), reward.kanji);
+      if (!got.length) return false; /* 渡せなかったら受け取り済みにしない */
+      return got.map(function(k){ return "「" + k.ch + "」"; }).join("");
+    }
+    if (reward.shards && window.ResearchRewards)
+      window.ResearchRewards.add({shards: reward.shards});
+    return true;
+  }
+  function claim(period, id){
+    var d = load(); rollover();
+    var m = null;
+    DEFS[period].forEach(function(x){ if (x.id === id) m = x; });
+    if (!m || d[period].claimed[id]) return;
+    if (d[period].counts[m.kind] < m.target) return;
+    var res = grant(m.reward);
+    if (res === false) return;
+    d[period].claimed[id] = true;
+    save();
+    note("報酬を受け取った（" + rewardLabel(m.reward) +
+      (typeof res === "string" && res ? "：" + res : "") + "）");
+    renderList(); refreshBadge();
+  }
+  function claimTier(id, tier){
+    var d = load();
+    var m = null;
+    DEFS.total.forEach(function(x){ if (x.id === id) m = x; });
+    if (!m) return;
+    var idx = m.tiers.indexOf(tier);
+    if (idx < 0 || d.totalClaimed[id + "_" + tier]) return;
+    if (totalValue(m.kind) < tier) return;
+    var res = grant(m.rewards[idx]);
+    if (res === false) return;
+    d.totalClaimed[id + "_" + tier] = true;
+    save();
+    note("報酬を受け取った（" + rewardLabel(m.rewards[idx]) +
+      (typeof res === "string" && res ? "：" + res : "") + "）");
+    renderList(); refreshBadge();
+  }
+  function note(msg){
+    var el = document.getElementById("missionNote");
+    if (el) el.textContent = msg;
+  }
+  function rowHtml(label, prog, target, unit, reward, state, attrs){
+    var right = state === "done"
+      ? '<span class="ms-done">受け取り済み</span>'
+      : state === "ready"
+        ? '<button type="button" class="ms-claim" ' + attrs + '>受け取る</button>'
+        : '<span class="ms-prog">' + Math.min(prog, target) + " / " + target + unit + '</span>';
+    return '<div class="ms-row' + (state === "ready" ? " is-ready" : "") + '">' +
+      '<div class="ms-row-main"><span class="ms-row-label">' + label + '</span>' +
+      '<span class="ms-row-reward">' + rewardLabel(reward) + '</span></div>' +
+      right + '</div>';
+  }
+  function renderList(){
+    var box = document.getElementById("missionList");
+    if (!box) return;
+    var d = load(); rollover(false);
+    var html = "";
+    if (tab === "total"){
+      DEFS.total.forEach(function(m){
+        var v = totalValue(m.kind);
+        m.tiers.forEach(function(t, i){
+          var claimed = !!d.totalClaimed[m.id + "_" + t];
+          var state = claimed ? "done" : (v >= t ? "ready" : "prog");
+          html += rowHtml(m.label + " " + t + m.unit, v, t, m.unit,
+            m.rewards[i], state,
+            'data-ms-tier="' + m.id + '" data-ms-tval="' + t + '"');
+        });
+      });
+    } else {
+      DEFS[tab].forEach(function(m){
+        var claimed = !!d[tab].claimed[m.id];
+        var c = d[tab].counts[m.kind];
+        var state = claimed ? "done" : (c >= m.target ? "ready" : "prog");
+        html += rowHtml(m.label, c, m.target, "回", m.reward, state,
+          'data-ms-period="' + tab + '" data-ms-id="' + m.id + '"');
+      });
+    }
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll("[data-ms-period]"),
+      function(btn){
+        btn.addEventListener("click", function(){
+          claim(btn.getAttribute("data-ms-period"),
+                btn.getAttribute("data-ms-id"));
+        });
+      });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-ms-tier]"),
+      function(btn){
+        btn.addEventListener("click", function(){
+          claimTier(btn.getAttribute("data-ms-tier"),
+                    Number(btn.getAttribute("data-ms-tval")));
+        });
+      });
+  }
+  function openSheet(){
+    var s = document.getElementById("missionSheet");
+    if (!s) return;
+    load(); rollover();
+    note(NOTES[tab]);
+    renderList(); refreshBadge();
+    s.hidden = false;
+  }
+  function closeSheet(){
+    var s = document.getElementById("missionSheet");
+    if (s) s.hidden = true;
+  }
+  function wire(){
+    var btn = document.getElementById("homeMissionBtn");
+    if (btn && !btn.__msWired){
+      btn.__msWired = true;
+      btn.addEventListener("click", function(){
+        if (window.GameAudio) window.GameAudio.se("button");
+        openSheet();
+      });
+    }
+    var close = document.getElementById("missionClose");
+    if (close && !close.__msWired){
+      close.__msWired = true;
+      close.addEventListener("click", closeSheet);
+    }
+    var sheet = document.getElementById("missionSheet");
+    if (sheet && !sheet.__msWired){
+      sheet.__msWired = true;
+      sheet.addEventListener("click", function(e){
+        if (e.target === sheet) closeSheet();
+      });
+    }
+    Array.prototype.forEach.call(
+      document.querySelectorAll("[data-ms-tab]"), function(t){
+        if (t.__msWired) return;
+        t.__msWired = true;
+        t.addEventListener("click", function(){
+          tab = t.getAttribute("data-ms-tab");
+          Array.prototype.forEach.call(
+            document.querySelectorAll("[data-ms-tab]"), function(x){
+              x.classList.toggle("is-on", x === t);
+            });
+          note(NOTES[tab]);
+          renderList();
+        });
+      });
+    refreshBadge();
+  }
+  if (document.readyState === "loading")
+    document.addEventListener("DOMContentLoaded", wire);
+  else wire();
+  return {record: record, refreshBadge: refreshBadge,
+          claimableCount: claimableCount,
+          openSheet: openSheet, closeSheet: closeSheet,
+          /* 検証用フック */
+          _defs: DEFS, _load: load, _totalValue: totalValue,
+          _reachedChapter: reachedChapter};
+})();
+
 
 /* ===== 目撃（2026-12-31 第18段）=====
    敵が熟語スキルで使った未発見の語を記録する。図鑑に「目撃」と
@@ -8158,6 +8571,10 @@ window.GattaiBridge = {
     var entry = {word:word, read:t.read, mean:t.mean, grade:t.grade, gattai:true};
     state.gattaiSet.add(word);
     state.gattaiList.push(entry);
+    if(window.Missions){
+      window.Missions.record("research", 1);
+      window.Missions.record("discover", 1);
+    }
     state.xp += 80;
     if(window.Adventurer) window.Adventurer.gain(12);
     state.records.unshift({pair:word, ok:true, cost:cost,
@@ -8969,6 +9386,7 @@ function doResearch(){
     dirtyTiles.add(ch);
   });
   var entry = null, lvBefore = researcher().lv, lvAfter = lvBefore;
+  var missionFound = 0; /* ミッション用：この研究で新しく発見した語数 */
   var refund = 0;
   if(indices){
     var entryIdx = indices.filter(function(i){ return WORDS[i].indexOf("々") >= 0; })[0];
@@ -8977,6 +9395,7 @@ function doResearch(){
     var advGain = 0;
     indices.forEach(function(i){
       if(state.discovered[i]) return;
+      missionFound++;
       state.discovered[i] = true;
       state.discoveredList.push(i);
       state.foundByLen[WORDS[i].length]++;
@@ -8998,6 +9417,10 @@ function doResearch(){
     if(refund > 0) state.material += refund;
     state.tried[key] = {ok:false, hint:failHintText.text};
     state.records.unshift({pair:key, ok:false, cost:cost - refund, note:failHintText.text.replace("言葉にはならなかった。","")});
+  }
+  if(window.Missions){
+    window.Missions.record("research", 1);
+    if(missionFound > 0) window.Missions.record("discover", missionFound);
   }
   renderAll(); /* 消費と判定結果を一緒に保存する */
   if(window.GameSave) window.GameSave.flush(); /* 演出中に閉じても確定済みにする */
@@ -13021,6 +13444,7 @@ reset();
   /* スタミナ・字片の表示をホーム／冒険でそろえる */
   function renderRes(){
     renderGoal();
+    if(window.Missions) window.Missions.refreshBadge();
     applyStaminaRegen();
     $("homeStaminaNum").textContent = stamina;
     $("homeStaminaMax").textContent = "/" + staminaMax;
@@ -13489,11 +13913,14 @@ reset();
         '<span class="adv-stage-main">' +
           '<span class="adv-stage-name"><span class="nm">' +
             esc(st.name) + "</span>" +
+          "</span>" +
+          /* 済・周回バッジはメタ行へ（第26段：ステージ名がバッジに押されて
+             省略される問題の是正。名前行は名前だけにして全幅を使わせる） */
+          '<span class="adv-stage-meta">' +
             (cleared[st.id] ? '<span class="adv-cleared" aria-label="クリア済み">済</span>' : "") +
             (loopLevel(st) ? '<span class="adv-loop">周回' + loopLevel(st) + '</span>' : "") +
-          "</span>" +
-          '<span class="adv-stage-meta">全<b>' + st.floors.length + 'フロア</b>　' +
-            'スタミナ <b class="stam">' + st.stamina + "</b></span>" +
+            '<span class="mt">全<b>' + st.floors.length + 'フロア</b> ' +
+            'スタミナ <b class="stam">' + st.stamina + "</b></span></span>" +
           '<span class="adv-stage-reward">' + esc(rewardText(st)) + "</span>" +
               '<span class="adv-stage-drop">出やすい漢字 <b>' +
               esc(dropKanjiText(st)) + "</b></span>" +
@@ -14266,6 +14693,7 @@ reset();
     dungeon.battleStarted = false;
     var st = dungeon.stage;
     if(result === "lose"){ showDefeat(st); return; }
+    if(window.Missions) window.Missions.record("win", 1);
     dungeon.carry = snap;
     /* 文字喰いフロアでは、先取りされていた字を取り戻す（通常の
        抽選ドロップは行わない。先取り分がそのフロアのドロップそのもの）。
@@ -14324,6 +14752,7 @@ reset();
   }
 
   function showClear(st){
+    if(st.event && window.Missions) window.Missions.record("event", 1);
     var next = st.event ? null : STAGES[STAGES.indexOf(st) + 1];
     var firstClear = !st.event && !cleared[st.id];
     var prevUnlockCount = window.SpiritUnlock
@@ -16552,6 +16981,7 @@ reset();
     grTarget = newKey;
     grTab = "status"; /* 進化後は新しいステータスを見せる */
     saveSpirits(); /* 進化先の解放・育成状態・編成の引き継ぎを保存する */
+    if(window.Missions) window.Missions.record("evolve", 1);
     if (window.GameAudio) {
       window.GameAudio.se("evolution");
       window.GameAudio.se("chain", {delay:.72, gain:.8});
