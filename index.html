@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-29">
+<meta name="app-version" content="2026.12.31-30">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3368,61 +3368,70 @@ body{position:fixed;inset:0;width:100%}
   padding:0 5px;border-radius:999px;background:#b03a2a;color:#fff;
   font-size:11px;font-weight:900;line-height:19px;text-align:center}
 @media (max-height:720px){#scr-home .home-mission{top:calc(var(--safe-t) + 130px)}}
-/* ミッションシートの見た目（2027-01-01 作り直し）：
-   白ベタ＋ピル型タブの汎用UIが世界観から浮くという監督指摘を受け、
-   既存シート（字霊詳細・育成・所持品）の和紙グラデ＋金の内側リング、
-   研究シートのタブ（生成り＋墨枠＋非対称角丸、選択中は墨地に生成り文字）、
-   タイトル確認シートの朱ボタン（ti-sheet-btn.danger）に統一した。
+/* ミッションシートの見た目（2027-01-01 第31段・2度目の作り直し）：
+   第30段は色・グラデ・角丸の数値だけを既存シートに寄せたが、監督の
+   実機判定は「タブがまだピル型、行カードが白く浮く」のままだった。
+   原因は表層ではなく文型：独立した角丸ボタン×3＋白い浮遊カードの
+   リストは汎用モバイルUIの文型で、数値を寄せても崩れない。
+   今回は形そのものを、タブ＋リストを持つ唯一の既存シートである
+   研究シート（発見図鑑）に合わせた：
+   ・枠：和紙グラデ＋金の細リングをやめ、研究シートと同じ
+     「フラットな生成り地＋2px墨の実線枠＋上18px角丸」
+   ・タブ：3つの独立ボタンをやめ、墨枠で連結した1本の帳面
+     ストリップにする（区切りは墨の縦線、全体に非対称角丸と
+     硬いオフセット影、選択中は墨地＋金の内側リング）
+   ・行：白カードをやめ、研究シートの dict-row と同じ
+     「紙の上に直接置く行＋破線の罫」。受け取り可能は朱の左帯
+   ・受け取りボタン：ti-sheet-btn.danger の式そのまま
+     （明朝＋金の内側リング.85＋角丸13px）
    機能・文言・DOMは第28段のまま。変えるのは見た目だけ */
 #missionSheet{position:fixed;inset:0;z-index:90;background:rgba(18,20,19,.66);
   display:flex;align-items:flex-end;justify-content:center}
 #missionSheet[hidden]{display:none}
-#missionSheet .ms-sheet{width:100%;max-width:480px;max-height:82vh;overflow:auto;
+#missionSheet .ms-sheet{width:100%;max-width:430px;max-height:82vh;overflow:auto;
   overscroll-behavior:contain;
-  background:linear-gradient(180deg,#f8f1de,#f1e6cb);color:var(--ink);
-  border-radius:20px 20px 0 0;
+  background:#f3eee2;color:var(--ink);
+  border:2px solid var(--ink);border-bottom:none;border-radius:18px 18px 0 0;
   padding:14px 16px calc(18px + var(--safe-b));
-  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.8),0 -8px 32px rgba(0,0,0,.45);
   animation:spSheetUp .26s ease}
 @media (prefers-reduced-motion:reduce){#missionSheet .ms-sheet{animation:none}}
 #missionSheet .ms-head{display:flex;align-items:center;justify-content:space-between}
-#missionSheet .ms-head h2{margin:0;font-family:var(--serif);font-size:20px;
-  font-weight:900;letter-spacing:.1em;color:var(--ink)}
+#missionSheet .ms-head h2{margin:0;font-family:var(--serif);font-size:19px;
+  font-weight:900;letter-spacing:.12em;color:var(--ink)}
 #missionSheet .ms-close{flex:none;width:38px;height:38px;border-radius:50%;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
   background:rgba(35,33,28,.92);color:#f3ead8;
   border:1.5px solid rgba(201,164,78,.65);
   font-size:17px;font-weight:900;line-height:1}
 #missionSheet .ms-close:active{transform:translateY(1px)}
-#missionSheet .ms-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;
-  margin:12px 0 10px}
+#missionSheet .ms-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;
+  margin:12px 0 10px;background:#fbf7ec;
+  border:1.5px solid rgba(41,45,48,.65);border-radius:7px 15px 7px 15px;
+  overflow:hidden;box-shadow:0 2px 0 rgba(41,45,48,.35)}
 #missionSheet .ms-tab{min-height:44px;padding:6px 4px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
-  background:#fbf7ec;border:1.5px solid rgba(41,45,48,.65);
-  border-radius:5px 13px 5px 13px;box-shadow:0 2px 0 rgba(41,45,48,.35);
+  background:transparent;border:0;border-left:1.5px solid rgba(41,45,48,.65);
   font-family:var(--serif);font-size:15px;font-weight:900;letter-spacing:.08em;
   color:#5c564c}
+#missionSheet .ms-tab:first-child{border-left:0}
 #missionSheet .ms-tab.is-on{background:var(--ink);color:#f3ead8;
-  border-color:var(--gold);
-  box-shadow:0 2px 0 rgba(41,45,48,.6),inset 0 0 0 2px rgba(181,167,140,.45)}
-#missionSheet .ms-tab:active{transform:translateY(1px)}
-#missionSheet .ms-note{margin:2px 0 10px;font-size:12.5px;font-weight:700;
-  color:#6d6350;min-height:1.2em}
+  box-shadow:inset 0 0 0 2px rgba(181,167,140,.45)}
+#missionSheet .ms-note{margin:0 0 8px;font-size:11.5px;font-weight:700;
+  line-height:1.55;color:#6d6350;min-height:1.2em}
 #missionSheet .ms-row{display:flex;align-items:center;justify-content:space-between;
-  gap:10px;padding:11px 12px;margin-bottom:8px;border-radius:12px;
-  background:linear-gradient(180deg,#fffdf4,#faf1dc);
-  box-shadow:inset 0 0 0 1.5px rgba(169,143,87,.55),0 2px 6px rgba(74,60,28,.10)}
-#missionSheet .ms-row.is-ready{box-shadow:inset 0 0 0 2px #c9a44e,
-  0 2px 8px rgba(74,60,28,.16)}
+  gap:10px;padding:11px 2px 11px 10px;
+  border-bottom:1px dashed rgba(41,45,48,.3)}
+#missionSheet .ms-row.is-ready{box-shadow:inset 4px 0 0 rgba(176,58,42,.85)}
 #missionSheet .ms-row-main{display:flex;flex-direction:column;gap:2px;min-width:0}
-#missionSheet .ms-row-label{font-size:14px;font-weight:900;letter-spacing:.02em;
-  color:var(--ink);overflow-wrap:anywhere}
+#missionSheet .ms-row-label{font-family:var(--serif);font-size:15px;font-weight:900;
+  letter-spacing:.04em;color:var(--ink);overflow-wrap:anywhere}
 #missionSheet .ms-row-reward{font-size:12px;color:#a4762a;font-weight:700}
-#missionSheet .ms-claim{flex:none;padding:9px 16px;border:0;border-radius:11px;
-  cursor:pointer;background:linear-gradient(180deg,#b8432f,#9c3222);
-  color:#f7efe0;box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.6),
-  0 3px 8px rgba(60,30,16,.30);
-  font-size:13px;font-weight:900;letter-spacing:.06em}
+#missionSheet .ms-claim{flex:none;min-height:44px;padding:9px 18px;border:0;
+  border-radius:13px;cursor:pointer;
+  background:linear-gradient(180deg,#b8432f,#9c3222);
+  color:#f7efe0;box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.85),
+  0 3px 10px rgba(60,30,16,.35);
+  font-family:var(--serif);font-size:14px;font-weight:900;letter-spacing:.1em}
 #missionSheet .ms-claim:active{transform:translateY(1px)}
 #missionSheet .ms-done{flex:none;font-size:12px;color:var(--ink-soft);font-weight:700}
 #missionSheet .ms-prog{flex:none;font-size:13px;font-weight:900;color:#4a4234;
