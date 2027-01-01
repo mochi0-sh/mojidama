@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-25">
+<meta name="app-version" content="2026.12.31-26">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1493,6 +1493,9 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-adventure .adv-res-lab{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#cbbd97}
 #scr-adventure .adv-res-num{flex:none;font-size:16px;font-weight:900;line-height:1}
 #scr-adventure .adv-res-num small{font-size:10.5px;font-weight:700;color:#cbbd97}
+#scr-adventure .adv-res-stack{flex:none;display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0}
+#scr-adventure .adv-res-next{font-size:9.5px;font-weight:700;line-height:1.1;color:#cbbd97;white-space:nowrap}
+#scr-adventure .adv-res-next[hidden]{display:none}
 #scr-adventure .adv-gauge{flex:1;min-width:14px;height:7px;border-radius:999px;overflow:hidden;background:rgba(243,234,216,.22)}
 #scr-adventure .adv-gauge span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3e7d6b,#63b294);transition:width .35s}
 #scr-adventure .shard-seal{
@@ -3389,6 +3392,42 @@ body{position:fixed;inset:0;width:100%}
   background:linear-gradient(90deg,rgba(38,34,28,.94),rgba(74,55,84,.94));color:#f3ead8;
   box-shadow:inset 0 0 0 1.5px rgba(201,164,78,.7);font-size:12.5px;font-weight:800;line-height:1.65}
 #scr-spirits .sp-special-clue b{color:#e8c87a}
+/* ===== 系統の図鑑：進捗と完成報酬（2027-01-01 第27段・設計書
+   design-devolution-mission-event 第3部）=====
+   進捗は「登録済みの姿の並び」だけを見せる。未発見の全体総数を
+   分母にした到達度表示はしない（先を見せない方針・版-6〜-8と整合）。
+   完成した系統には受け取りボタン、全姿完成には専用の帯を出す */
+#scr-spirits .sp-codex-row{margin:0 0 10px;padding:10px 12px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(240,233,216,.94),rgba(228,218,196,.94));
+  box-shadow:inset 0 0 0 1.5px rgba(120,110,88,.4)}
+#scr-spirits .sp-codex-row.is-complete{box-shadow:inset 0 0 0 2px #c9a44e,0 3px 10px rgba(0,0,0,.3)}
+#scr-spirits .sp-codex-head{display:flex;align-items:center;gap:8px;min-height:32px}
+#scr-spirits .sp-codex-head .dot{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}
+#scr-spirits .sp-codex-head b{font-family:var(--serif);font-size:15px;font-weight:900;letter-spacing:.1em;color:#3a3226}
+#scr-spirits .sp-codex-done{margin-left:auto;flex:none;font-size:11px;font-weight:900;letter-spacing:.05em;color:#3d6b57}
+#scr-spirits .sp-codex-claim{margin-left:auto;flex:none;border:0;cursor:pointer;
+  min-height:32px;padding:6px 14px;border-radius:999px;
+  background:linear-gradient(180deg,#8a6a2f,#6d5322);color:#fdf6dd;
+  font-size:12px;font-weight:900;letter-spacing:.06em;
+  box-shadow:inset 0 0 0 1.5px rgba(253,246,221,.55),0 3px 8px rgba(0,0,0,.3)}
+#scr-spirits .sp-codex-claim:active{transform:translateY(1px)}
+#scr-spirits .sp-codex-faces{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#scr-spirits .sp-codex-faces img{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(120,110,88,.35)}
+#scr-spirits .sp-codex-none{font-size:11px;font-weight:700;color:#8a7f68}
+#scr-spirits .sp-codex-all{margin:0 0 12px;padding:12px 14px;border-radius:14px;
+  background:linear-gradient(90deg,rgba(38,34,28,.96),rgba(109,83,34,.96));color:#f3ead8;
+  box-shadow:inset 0 0 0 2px #c9a44e;font-size:13px;font-weight:900;line-height:1.6;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#scr-spirits .sp-codex-all .sp-codex-claim{margin-left:auto}
+#scr-spirits .sp-codex-all .sp-codex-done{color:#e8c87a}
+#scr-spirits .sp-toast{
+  position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 152px);
+  transform:translate(-50%,-8px);z-index:120;opacity:0;pointer-events:none;
+  background:rgba(35,33,28,.96);color:#f3ead8;border:1.5px solid #a98f57;border-radius:999px;
+  padding:10px 20px;font-size:13px;font-weight:700;letter-spacing:.03em;
+  max-width:94vw;text-align:center;
+  box-shadow:0 6px 20px rgba(0,0,0,.4);transition:opacity .22s ease,transform .22s ease}
+#scr-spirits .sp-toast.show{opacity:1;transform:translate(-50%,0)}
 #scr-adventure .adv-future-door{opacity:.82;background-image:linear-gradient(90deg,rgba(22,26,24,.92),rgba(74,55,84,.88))}
 #scr-battle .foeinfo-multi{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 @media (max-width:380px){
@@ -4319,12 +4358,14 @@ body{position:fixed;inset:0;width:100%}
       <div class="sp-party-faces" id="spPartyFaces"></div>
     </section>
     <nav class="sp-filters" id="spFilters" aria-label="系統で絞り込む"></nav>
+    <div id="spCodex"></div>
     <div id="spList"></div>
     <p class="sp-note"><span class="nb">朱の「編」は編成中の字霊（4体まで）。</span> <span class="nb">字霊をタップすると編成を入れ替えられる。</span> <span class="nb">シルエットは未加入・未所持の字霊。</span> <span class="nb">進化前の姿は「記録」として残る。</span> <span class="nb">基本の字霊は冒険を進めると仲間になる。</span></p>
   </div>
   <div class="sp-scrim" id="spScrim">
     <div class="sp-sheet" role="dialog" aria-modal="true" aria-labelledby="spDetailName" id="spSheet"></div>
   </div>
+  <div class="sp-toast" id="spToast" role="status" aria-live="polite"></div>
 </main>
 </div>
 
@@ -4522,7 +4563,10 @@ body{position:fixed;inset:0;width:100%}
     <h1 class="adv-title" id="advTitle">冒険</h1>
     <div class="adv-res" aria-label="スタミナ">
       <span class="adv-res-lab">スタミナ</span>
-      <span class="adv-res-num"><span id="advStaminaNum">100</span><small id="advStaminaMax">/100</small></span>
+      <span class="adv-res-stack">
+        <span class="adv-res-num"><span id="advStaminaNum">100</span><small id="advStaminaMax">/100</small></span>
+        <span class="adv-res-next" id="advStaminaNext" hidden></span>
+      </span>
       <span class="adv-gauge" aria-hidden="true"><span id="advStaminaGauge" style="width:100%"></span></span>
     </div>
     <div class="adv-res adv-res-shard" aria-label="字片">
@@ -5004,6 +5048,48 @@ window.Materials = (function(){
       d[kind] -= n;
       save();
       return true;
+    }
+  };
+})();
+
+/* ===== 図鑑完成報酬の受け取り記録（2027-01-01 第27段）=====
+   系統の全形態を登録したときの完成報酬と、全姿完成の報酬は
+   それぞれ1回だけ受け取れる。受け取り済みかどうかを GameSave の
+   "codexRewards" セクションに持つ。旧セーブ（セクション無し）は
+   未受け取りとして読むため、既に完成している系統でもそのまま
+   受け取れる（互換） */
+window.CodexRewards = (function(){
+  var data = null;
+  function load(){
+    if (data) return data;
+    var saved = window.GameSave ? window.GameSave.section("codexRewards") : null;
+    data = {lineages: {}, all: false};
+    if (saved){
+      if (saved.lineages && typeof saved.lineages === "object")
+        Object.keys(saved.lineages).forEach(function(k){
+          if (saved.lineages[k]) data.lineages[k] = true;
+        });
+      data.all = !!saved.all;
+    }
+    return data;
+  }
+  function save(){
+    if (window.GameSave)
+      window.GameSave.update("codexRewards",
+        {lineages: load().lineages, all: load().all});
+  }
+  return {
+    lineageClaimed: function(lin){ return !!load().lineages[lin]; },
+    claimLineage: function(lin){
+      var d = load();
+      if (d.lineages[lin]) return false;
+      d.lineages[lin] = true; save(); return true;
+    },
+    allClaimed: function(){ return !!load().all; },
+    claimAll: function(){
+      var d = load();
+      if (d.all) return false;
+      d.all = true; save(); return true;
     }
   };
 })();
@@ -7697,6 +7783,38 @@ window.ResearchBridge = {
     var pick = src[Math.floor(Math.random() * src.length)];
     return [{ch:pick.ch, n:1, grade:pick.grade, rar:pick.rar,
              isNew:!(state.stock[pick.ch] > 0)}];
+  },
+  /* 図鑑完成報酬用（2027-01-01 第27段）：候補の字（系統ゆかりの字）から
+     n字を未所持優先で選び、所持へ反映して返す。漢字データに無い字と
+     ブロック字は対象外（幽霊の所持を作らない）。未所持が尽きたら
+     所持済みの字から補う。返すのは [{ch,n,grade,isNew}] */
+  pickRewardKanji: function(chars, n){
+    if(!state.ready) return [];
+    var seen = {}, pool = [];
+    (chars || []).forEach(function(ch){
+      if(seen[ch] || !K[ch] || BLOCKED_KANJI.has(ch)) return;
+      seen[ch] = true; pool.push(ch);
+    });
+    if(!pool.length) return [];
+    function shuffled(a){
+      for(var i = a.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    var fresh = shuffled(pool.filter(function(ch){ return !(state.stock[ch] > 0); }));
+    var rest = shuffled(pool.filter(function(ch){ return state.stock[ch] > 0; }));
+    var picks = fresh.concat(rest).slice(0, Math.max(0, Math.floor(n) || 0));
+    var out = picks.map(function(ch){
+      var isNew = !(state.stock[ch] > 0);
+      state.stock[ch] = (state.stock[ch] || 0) + 1;
+      dirtyTiles.add(ch);
+      return {ch:ch, n:1, grade:K[ch].grade, isNew:isNew};
+    });
+    if(out.length && window.StoryKana) window.StoryKana.note(picks);
+    if(out.length) renderAll(); /* 研究・所持品への反映と保存 */
+    return out;
   },
   /* 発見した熟語（発見順）。未発見は図鑑に出さない */
   codex: function(){
@@ -12320,12 +12438,40 @@ reset();
     [["壷","壺","壽","祷"], ["扞","扣","扮","膏"], ["卜","卦","卩","胡"], ["牒","牘","爿","挽"], ["魁","魃","魄","叛"], ["竣","竦","竪","脆"], ["丱","丞","丕","牌"]]
   ];
   function round5(x){ return Math.round(x / 5) * 5; }
+  /* ステージ名（2027-01-01 第26段・正本 design-stage-names-2026-12-31）：
+     場所＋情景、全角10字以内、敵名の流用なし。物語の漢字復元ギミックの
+     対象には含めない（未決事項のため現行は対象外） */
+  var STAGE_NAMES = {
+    "1-1":"声のない森の入り口", "1-2":"木漏れ日の小径", "1-3":"川音のする洞口", "1-4":"颪の吹く山の頂", "1-5":"原初の樹の根もと",
+    "2-1":"季節のまざる郷はずれ", "2-2":"夏の海辺の集落", "2-3":"実りの秋の田畑", "2-4":"雪の降る冬の夜道", "2-5":"四季の集まる郷の奥",
+    "3-1":"雲へ続く坂道", "3-2":"雲海の浮かぶ島々", "3-3":"雲の上の蔵の跡", "3-4":"寒さの厳しい峠道", "3-5":"雲の果ての宮",
+    "4-1":"旗のなびく城跡", "4-2":"干潟の漁村の跡", "4-3":"書庫のある学び舎跡", "4-4":"静まり返った都の跡", "4-5":"眠れる王の玉座",
+    "5-1":"燃える鉱の山", "5-2":"濁りの混ざる大河", "5-3":"焦げた幹の森", "5-4":"地鳴りのする大地", "5-5":"反対の力のぶつかる地",
+    "6-1":"源の泉のほとり", "6-2":"灰の積もる暮れの里", "6-3":"宙を見上げる祠", "6-4":"深い地層の底", "6-5":"名を失った白い広場",
+    "7-1":"灯りの絶えた夜市", "7-2":"帰り道のない石畳の坂", "7-3":"ため息の漂う水路", "7-4":"涙の結晶光る大橋", "7-5":"天をつく楼閣の頂",
+    "8-1":"霧の船着き場", "8-2":"沈んだ村の面影", "8-3":"藻の絡まる回廊", "8-4":"沈んだ鐘の眠る淵", "8-5":"口をつぐんだ深み",
+    "9-1":"色幕の大通り", "9-2":"糸の切れた楽屋裏", "9-3":"扇の舞う花道", "9-4":"うわさの回る舞台", "9-5":"闇の沈む奈落", "9-6":"緞帳の降りる大櫓",
+    "10-1":"歯車の止まらない街", "10-2":"ぜんまい工房の奥", "10-3":"振り子の回廊", "10-4":"蒸気の大炉の前", "10-5":"鉄路の駅の発車場", "10-6":"止まった大時計塔",
+    "11-1":"両替通りの朝", "11-2":"黄金の蔵の奥", "11-3":"質草の迷路", "11-4":"主のいない金殿", "11-5":"天秤の塔の頂", "11-6":"宝の眠る港",
+    "12-1":"高札の立つ門", "12-2":"鎖のかかる橋", "12-3":"封印の書院", "12-4":"石牢の回廊", "12-5":"無言の法廷", "12-6":"王冠の眠る間",
+    "13-1":"珊瑚の浅瀬", "13-2":"鰯の群れる大河", "13-3":"貝塚の積もる島", "13-4":"渦潮の巻く門", "13-5":"沈み船の墓場", "13-6":"巨魚の眠る海",
+    "14-1":"朽ち木の入り口", "14-2":"繭の垂れる林", "14-3":"兜虫の通る道", "14-4":"蟬の声の満ちる堂", "14-5":"蜜蠟の大樹", "14-6":"大壺の眠る森の奥",
+    "15-1":"羽毛の舞う谷", "15-2":"火口の巣の跡", "15-3":"風切りの尾根", "15-4":"雲の上の宿", "15-5":"羽音の絶えた断崖", "15-6":"四方から風の吹く頂",
+    "16-1":"茸の生える小径", "16-2":"豆の棚の続く畑", "16-3":"栗の実る斜面", "16-4":"壺草の湿地", "16-5":"竹林の関所", "16-6":"枯れた陽の昇る丘",
+    "17-1":"臼石の坑道", "17-2":"玉の沈む泉", "17-3":"珊瑚の段々", "17-4":"翡翠の光る壁", "17-5":"黒曜の尖る谷", "17-6":"晶洞のいちばん奥",
+    "18-1":"兜の転がる野", "18-2":"破れ旗の丘", "18-3":"車輪の墓場", "18-4":"矢の雨の跡の砦", "18-5":"刃の並ぶ並木道", "18-6":"鉄門の廃城", "18-7":"千の刀の塚",
+    "19-1":"鞍の残る草原", "19-2":"革袋の井戸", "19-3":"天幕の砂丘", "19-4":"獣道の岩場", "19-5":"遠吠えの谷", "19-6":"牙の立つ大地", "19-7":"正体のない声の森",
+    "20-1":"湯気の残る蒸籠横丁", "20-2":"糸車の長屋", "20-3":"染め布の谷", "20-4":"衣桁のある広間", "20-5":"青銅の祭場", "20-6":"大厨の竈の跡", "20-7":"錦の織られる宮",
+    "21-1":"鈴の割れた参道", "21-2":"竹簡の流れる河", "21-3":"鎧の残る回廊", "21-4":"法螺の響く岬", "21-5":"砂の残る土俵の跡", "21-6":"こだまの渓", "21-7":"声の眠る墓所",
+    "22-1":"埴輪の並ぶ丘", "22-2":"縄の結ばれた谷", "22-3":"占いの火床", "22-4":"岩絵の洞", "22-5":"雷の落ちる沢", "22-6":"何も刻まれない碑", "22-7":"はじめの一画"
+  };
   var STAGES = [];
   CHAPTERS.forEach(function(ch, ci){
     CH_ORDERS[ci].forEach(function(roles, si){
       var floors = roles.map(function(r){ return ch.no + r; });
       STAGES.push({
         id:ch.no + "-" + (si + 1), chapter:ch.no, chapterName:ch.name,
+        name:STAGE_NAMES[ch.no + "-" + (si + 1)],
         boss:floors[floors.length - 1], floors:floors,
         bg:"assets/battle/bg/bg_" + ch.no + "_" + (si + 1) + ".webp",
         /* 消費スタミナ（2026-12-31 第20段・設計書 design-stamina）：
@@ -12786,12 +12932,32 @@ reset();
       ? now : staminaAt + gained * STAMINA_REGEN_MS;
     return true;
   }
+  /* 次の1回復までの残り時間（2027-01-01 第26段・監督指示）。
+     staminaAt（回復の起点）＋3分 が次の回復時刻なので、実際の回復
+     タイミングとずれない。表示はホーム／冒険の両方に出し、1秒ごとの
+     renderRes で更新する。満タンまでの時間は置き場所の制約から
+     可視表示にはせず、両画面の title（ツールチップ）で出す */
   function staminaNextText(){
     if(stamina >= staminaMax) return "満タン";
     var ms = Math.max(0, staminaAt + STAMINA_REGEN_MS - Date.now());
     var sec = Math.ceil(ms / 1000);
-    return "回復まで " + Math.floor(sec / 60) + ":" +
+    return "あと " + Math.floor(sec / 60) + ":" +
       ("0" + (sec % 60)).slice(-2);
+  }
+  function staminaFullText(){
+    if(stamina >= staminaMax) return "";
+    var ms = Math.max(0, staminaAt +
+      (staminaMax - stamina) * STAMINA_REGEN_MS - Date.now());
+    var min = Math.ceil(ms / 60000);
+    if(min >= 60)
+      return "全回復まで約" + Math.floor(min / 60) + "時間" +
+        (min % 60 ? (min % 60) + "分" : "");
+    return "全回復まで約" + min + "分";
+  }
+  function staminaTitle(){
+    if(stamina >= staminaMax) return "スタミナは3分で1回復（満タン）";
+    return "スタミナは3分で1回復（" + staminaNextText() + "／" +
+      staminaFullText() + "）";
   }
 
   /* ホームの「つぎの目標」：次にクリアすべきステージを1行で示す。
@@ -12865,9 +13031,16 @@ reset();
     $("advShardNum").textContent = $("materialVal").textContent;
     var nextEl = $("homeStaminaNext");
     if(nextEl) nextEl.textContent = staminaNextText();
+    var homeStat = document.querySelector("#scr-home .stat-stamina");
+    if(homeStat) homeStat.title = staminaTitle();
+    var advNext = $("advStaminaNext");
+    if(advNext){
+      advNext.hidden = stamina >= staminaMax;
+      advNext.textContent = stamina >= staminaMax
+        ? "" : staminaNextText();
+    }
     var advRes = document.querySelector("#scr-adventure .adv-res");
-    if(advRes) advRes.title = "スタミナは3分で1回復（" +
-      staminaNextText() + "）";
+    if(advRes) advRes.title = staminaTitle();
   }
   /* 起動中も回復とカウントダウンを進める。回復した時だけ保存し、
      ステージ選択の可否（スタミナ不足表示）も描き直す */
@@ -12926,6 +13099,8 @@ reset();
     return Math.max(0, EXP_DAILY_LIMIT - expEventUsed.count);
   }
   function stageLabel(st){ return st.event ? st.name : "ステージ " + st.id; }
+  /* 確認カード見出し用：通常ステージは番号にステージ名を併記する（第26段） */
+  function stageTitle(st){ return st.event ? st.name : "ステージ " + st.id + "　" + st.name; }
 
   /* 試練の間のカード：常設・回数制限なし。解放前は解放条件だけ出す */
   function trialCard(st){
@@ -13304,7 +13479,7 @@ reset();
           (stamina < st.stamina ? " is-short" : "") +
           '" data-stage="' + i + '"' +
           ' aria-label="ステージ' + st.id +
-          " " + boss.name +
+          " " + st.name +
               (loopLevel(st) ? " 周回" + loopLevel(st) + " 敵と報酬が強化" : "") +
               " 出やすい漢字 " + dropKanjiText(st) +
           " 全" + st.floors.length + "フロア スタミナ" + st.stamina + '">' +
@@ -13313,7 +13488,7 @@ reset();
           boss.img + '" alt=""></span>' +
         '<span class="adv-stage-main">' +
           '<span class="adv-stage-name"><span class="nm">' +
-            esc(boss.name) + "</span>" +
+            esc(st.name) + "</span>" +
             (cleared[st.id] ? '<span class="adv-cleared" aria-label="クリア済み">済</span>' : "") +
             (loopLevel(st) ? '<span class="adv-loop">周回' + loopLevel(st) + '</span>' : "") +
           "</span>" +
@@ -13438,7 +13613,7 @@ reset();
         "</span>";
     }).join("");
     showOverlay(
-      '<div class="adv-card" role="dialog" aria-modal="true" aria-label="' + stageLabel(st) + ' 突入確認">' +
+      '<div class="adv-card" role="dialog" aria-modal="true" aria-label="' + stageTitle(st) + ' 突入確認">' +
         '<div class="adv-card-kicker">' +
           (st.eventKind === "trial" ? "高難度・試練の間"
             : st.eventKind === "weekday"
@@ -13446,7 +13621,7 @@ reset();
             : st.eventKind === "exp" ? "イベント・1日1回"
             : st.event ? "期間限定イベント・隔日開催"
             : "第" + st.chapter + "章 " + esc(st.chapterName)) + '</div>' +
-        '<h2 class="adv-card-title">' + stageLabel(st) + "</h2>" +
+        '<h2 class="adv-card-title">' + stageTitle(st) + "</h2>" +
         '<p class="adv-card-sub">最終フロア「' + esc(boss.name) +
           "」・全" + st.floors.length + "フロア制覇でクリア</p>" +
         (window.Story && window.Story.foeDesc(boss.name)
@@ -15026,6 +15201,132 @@ reset();
         '<div class="sp-grid">' + inStage.map(cellHtml).join("") + '</div></section>';
     }).join("");
     wireCells($("spList"));
+    renderCodexProgress();
+  }
+
+  /* ===== 系統の図鑑：進捗表示と完成報酬（2027-01-01 第27段・
+     設計書 design-devolution-mission-event 第3部）=====
+     完成の判定は図鑑登録そのものである owned の集合と一致させる
+     （進化しても登録は消えず、退化・再進化でも同じ）。
+     進捗表示は登録済みの姿の並びと完成の表示だけにし、未発見の
+     全体総数を分母にした到達度は出さない（先を見せない方針） */
+  function lineageForms(lineage){
+    return list.filter(function(sp){ return sp.lineage === lineage; });
+  }
+  function lineageComplete(lineage){
+    var forms = lineageForms(lineage);
+    return forms.length > 0 &&
+      forms.every(function(sp){ return sp.owned; });
+  }
+  function allFormsComplete(){
+    return list.length > 0 && list.every(function(sp){ return sp.owned; });
+  }
+  /* 系統ゆかりの漢字：その系統の全形態の「由来の字」に現れる漢字。
+     完成報酬の漢字はこのプールから未所持優先で渡す */
+  function lineageKanjiPool(lineage){
+    var seen = {}, out = [];
+    lineageForms(lineage).forEach(function(sp){
+      String(sp.origin || "").split("").forEach(function(c){
+        if (c >= "一" && c <= "鿿" && !seen[c]){
+          seen[c] = true; out.push(c);
+        }
+      });
+    });
+    return out;
+  }
+  var spToastTimer = null;
+  function spToast(msg){
+    var t = $("spToast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    if (spToastTimer) clearTimeout(spToastTimer);
+    spToastTimer = setTimeout(function(){ t.classList.remove("show"); }, 3600);
+  }
+  function renderCodexProgress(){
+    var box = $("spCodex");
+    if (!box) return;
+    var html = '<div class="sp-sec-head"><h2>系統の図鑑</h2>' +
+      '<span class="rule" aria-hidden="true"></span></div>';
+    if (allFormsComplete()){
+      var allClaimed = window.CodexRewards && window.CodexRewards.allClaimed();
+      html += '<div class="sp-codex-all"><span>全ての姿を集めきった！</span>' +
+        (allClaimed
+          ? '<span class="sp-codex-done">完成報酬 受け取り済み</span>'
+          : '<button type="button" class="sp-codex-claim" data-claim-all="1">完成報酬を受け取る</button>') +
+        '</div>';
+    }
+    html += LINEAGES.map(function(lin){
+      var ownedForms = lineageForms(lin).filter(function(sp){ return sp.owned; });
+      var complete = lineageComplete(lin);
+      var claimed = window.CodexRewards && window.CodexRewards.lineageClaimed(lin);
+      var status = !complete ? ""
+        : claimed ? '<span class="sp-codex-done">完成・受け取り済み</span>'
+        : '<button type="button" class="sp-codex-claim" data-claim-lineage="' +
+          lin + '">完成報酬を受け取る</button>';
+      var faces = ownedForms.length
+        ? ownedForms.map(function(sp){
+            return '<img src="assets/spirits/face/' + sp.key + '.webp" alt="' +
+              esc(sp.name) + '" loading="lazy" decoding="async">';
+          }).join("")
+        : '<span class="sp-codex-none">まだ記録がない</span>';
+      return '<div class="sp-codex-row' + (complete ? " is-complete" : "") +
+        '"><div class="sp-codex-head">' +
+        '<span class="dot" style="--c:' + COLORS[lin] + '" aria-hidden="true"></span>' +
+        '<b>' + lin + '系</b>' + status + '</div>' +
+        '<div class="sp-codex-faces">' + faces + '</div></div>';
+    }).join("");
+    box.innerHTML = html;
+    Array.prototype.forEach.call(
+      box.querySelectorAll("[data-claim-lineage]"), function(btn){
+        btn.addEventListener("click", function(){
+          claimLineageReward(btn.getAttribute("data-claim-lineage"));
+        });
+      });
+    var allBtn = box.querySelector("[data-claim-all]");
+    if (allBtn) allBtn.addEventListener("click", claimAllReward);
+  }
+  function rewardReady(){
+    if (window.ResearchBridge && window.ResearchBridge.ready &&
+        window.ResearchBridge.ready()) return true;
+    spToast("読み込み中です。少し待ってからもう一度押してください");
+    return false;
+  }
+  function kanjiNames(got){
+    return got.map(function(k){ return "「" + k.ch + "」"; }).join("");
+  }
+  /* 系統完成報酬（設計書 第3部）：字片300＋その系統ゆかりの漢字2字
+     （未所持優先）＋薄墨2個。受け取りは1系統につき1回だけ */
+  function claimLineageReward(lin){
+    if (!window.CodexRewards || window.CodexRewards.lineageClaimed(lin)) return;
+    if (!lineageComplete(lin)) return;
+    if (!rewardReady()) return;
+    var got = window.ResearchBridge.pickRewardKanji(lineageKanjiPool(lin), 2);
+    if (window.ResearchRewards) window.ResearchRewards.add({shards: 300});
+    if (window.Materials) window.Materials.add("usuzumi", 2);
+    window.CodexRewards.claimLineage(lin);
+    spToast(lin + "系の図鑑完成報酬を受け取った（字片300" +
+      (got.length ? "・漢字" + kanjiNames(got) : "") + "・薄墨2個）");
+    renderCodexProgress();
+  }
+  /* 全姿完成報酬（設計書 第3部）：字片1,000＋漢字5字（未所持優先）。
+     漢字のプールは全系統のゆかりの字を合わせたもの */
+  function claimAllReward(){
+    if (!window.CodexRewards || window.CodexRewards.allClaimed()) return;
+    if (!allFormsComplete()) return;
+    if (!rewardReady()) return;
+    var pool = [], seen = {};
+    LINEAGES.forEach(function(lin){
+      lineageKanjiPool(lin).forEach(function(c){
+        if (!seen[c]){ seen[c] = true; pool.push(c); }
+      });
+    });
+    var got = window.ResearchBridge.pickRewardKanji(pool, 5);
+    if (window.ResearchRewards) window.ResearchRewards.add({shards: 1000});
+    window.CodexRewards.claimAll();
+    spToast("全ての姿の図鑑完成報酬を受け取った（字片1,000" +
+      (got.length ? "・漢字" + kanjiNames(got) : "") + "）");
+    renderCodexProgress();
   }
 
   /* 解放状態を一覧・編成・所持数へ反映する（加入時・画面を開く時）。
