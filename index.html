@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-35">
+<meta name="app-version" content="2026.12.31-36">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -193,24 +193,32 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-title .ti-install-steps b{font-weight:900;color:var(--ink)}
 #scr-title .ti-install-note{margin:14px 0 0;font-size:12.5px;font-weight:700;
   line-height:1.7;color:var(--ink-soft)}
-/* STUDIO HANIWO ロゴ（2027-01-01 第36段）: 起動直後のスプラッシュと
-   タイトル下部のクレジット。素材は透過PNG（assets/studio-haniwo-logo.png）。
-   スプラッシュの地は生成り: 紺のロゴが最も読みやすく、元のロゴの
-   世界観（生成り背景）とも揃う。タイトル側は写真背景の上になるため、
-   生成りの小プレートに載せて四角く浮かせず読みやすさを保つ */
+/* STUDIO HANIWO ロゴ（2027-01-01 第36段／第37段で表示を調整）:
+   起動直後のスプラッシュとタイトル下部のクレジット。素材は透過PNG
+   （assets/studio-haniwo-logo.png）。スプラッシュの地は生成り: 紺の
+   ロゴが最も読みやすく、元のロゴの世界観（生成り背景）とも揃う。
+   スプラッシュ→タイトルはクロスフェード（第37段・監督指示）:
+   スプラッシュが .8s で消えるのと同時に、タイトル側も JS から
+   フェードインさせて繋ぐ。タップスキップ時も少し短い .5s の
+   フェードで繋ぎ、唐突に切れないようにする。
+   タイトル側のクレジットはプレート無し（第37段・監督指示）:
+   透過ロゴそのままを置き、読みやすさは生成り色の淡いハロー
+   （drop-shadow、輪郭に沿う影のみ）で確保する */
 #splash{position:fixed;inset:0;z-index:400;display:flex;align-items:center;
   justify-content:center;background:linear-gradient(180deg,#faf6ea,#f0e7cf);
-  transition:opacity .35s ease}
+  transition:opacity .8s ease}
 #splash.hide{opacity:0;pointer-events:none}
+#splash.hide.fast{transition-duration:.5s}
 #splash img{width:min(74vw,360px);height:auto;animation:splashIn .45s ease both}
 @keyframes splashIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#splash{display:none}
   #splash img{animation:none}}
 #scr-title .ti-credit{position:relative;z-index:2;margin-top:12px;flex:none;
-  display:inline-flex;padding:5px 12px;border-radius:999px;
-  background:rgba(250,246,234,.88);box-shadow:0 2px 8px rgba(43,58,38,.25)}
-#scr-title .ti-credit img{height:24px;width:auto;display:block}
-@media (max-height:660px){#scr-title .ti-credit{margin-top:8px;padding:4px 10px}
+  display:inline-flex}
+#scr-title .ti-credit img{height:24px;width:auto;display:block;
+  filter:drop-shadow(0 0 3px rgba(250,246,234,.9))
+         drop-shadow(0 1px 5px rgba(250,246,234,.75))}
+@media (max-height:660px){#scr-title .ti-credit{margin-top:8px}
   #scr-title .ti-credit img{height:20px}}
 /* 更新バナー（新しい版を検知したときだけ出る） */
 #pwaUpdate{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:300;
@@ -19765,21 +19773,40 @@ reset();
     else go();
   }
 
-  /* STUDIO HANIWO スプラッシュ（2027-01-01 第36段）: 起動直後に
-     約1.25秒だけ出し、フェードでタイトルへ。タップで即スキップでき、
-     起動のテンポは損なわない。reduced-motion では CSS で出さない */
+  /* STUDIO HANIWO スプラッシュ（2027-01-01 第36段／第37段で遷移を調整）:
+     起動直後に約1.25秒だけ出し、タイトルへクロスフェードで繋ぐ
+     （監督指示）。スプラッシュが消えるのと同時にタイトル画面を
+     フェードインさせ、唐突な切り替わりを無くす。タップでスキップ
+     でき、その場合も少し短いフェードで繋ぐ。表示時間の起点は
+     従来どおり（このスクリプトの実行時）で、起動のテンポは
+     損なわない。reduced-motion では CSS で出さず、タイトル側の
+     アニメーションもしない */
   (function(){
     var sp = document.getElementById("splash");
     if (!sp) return;
     var done = false;
-    function dismiss(){
+    var reduceMotion = false;
+    try { reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    function dismiss(fast){
       if (done) return;
       done = true;
+      if (fast) sp.classList.add("fast");
       sp.classList.add("hide");
-      setTimeout(function(){ if (sp.parentNode) sp.parentNode.removeChild(sp); }, 420);
+      if (!reduceMotion) {
+        try {
+          var scr = document.querySelector("#scr-title .ti-screen");
+          if (scr && scr.animate) {
+            scr.animate(
+              [{ opacity: .15, transform: "scale(1.015)" },
+               { opacity: 1, transform: "scale(1)" }],
+              { duration: fast ? 500 : 800, easing: "ease-out" });
+          }
+        } catch (e) {}
+      }
+      setTimeout(function(){ if (sp.parentNode) sp.parentNode.removeChild(sp); }, 900);
     }
-    sp.addEventListener("pointerdown", dismiss);
-    setTimeout(dismiss, 1250);
+    sp.addEventListener("pointerdown", function(){ dismiss(true); });
+    setTimeout(function(){ dismiss(false); }, 1250);
   })();
 
   var has = hasProgress();
