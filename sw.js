@@ -11,7 +11,7 @@
    階層（ルート）に置き、登録パスを "sw.js" に変えるだけでよい。 */
 "use strict";
 
-var VERSION = "2026.12.31-34";
+var VERSION = "2026.12.31-35";
 var CACHE = "mojidama-" + VERSION;
 /* 素材キャッシュは版数をまたいで残す（2026-12-29）。
    版数更新のたびに全消しすると、初見の章の敵画像などが再取得待ちで
@@ -53,7 +53,9 @@ var CORE = [
   "assets/inline/25bbeac07f.webp",
   "assets/inline/4c72b9ab2c.webp",
   "assets/inline/b224e5b3db.webp",
-  "assets/inline/51be2aefab.webp"
+  "assets/inline/51be2aefab.webp",
+  "assets/studio-haniwo-logo.png",
+  "assets/audio/killconfirm.mp3"
 ];
 
 function scopeUrl(path) {

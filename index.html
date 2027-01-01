@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-34">
+<meta name="app-version" content="2026.12.31-35">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -193,6 +193,25 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-title .ti-install-steps b{font-weight:900;color:var(--ink)}
 #scr-title .ti-install-note{margin:14px 0 0;font-size:12.5px;font-weight:700;
   line-height:1.7;color:var(--ink-soft)}
+/* STUDIO HANIWO ロゴ（2027-01-01 第36段）: 起動直後のスプラッシュと
+   タイトル下部のクレジット。素材は透過PNG（assets/studio-haniwo-logo.png）。
+   スプラッシュの地は生成り: 紺のロゴが最も読みやすく、元のロゴの
+   世界観（生成り背景）とも揃う。タイトル側は写真背景の上になるため、
+   生成りの小プレートに載せて四角く浮かせず読みやすさを保つ */
+#splash{position:fixed;inset:0;z-index:400;display:flex;align-items:center;
+  justify-content:center;background:linear-gradient(180deg,#faf6ea,#f0e7cf);
+  transition:opacity .35s ease}
+#splash.hide{opacity:0;pointer-events:none}
+#splash img{width:min(74vw,360px);height:auto;animation:splashIn .45s ease both}
+@keyframes splashIn{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}
+  #splash img{animation:none}}
+#scr-title .ti-credit{position:relative;z-index:2;margin-top:12px;flex:none;
+  display:inline-flex;padding:5px 12px;border-radius:999px;
+  background:rgba(250,246,234,.88);box-shadow:0 2px 8px rgba(43,58,38,.25)}
+#scr-title .ti-credit img{height:24px;width:auto;display:block}
+@media (max-height:660px){#scr-title .ti-credit{margin-top:8px;padding:4px 10px}
+  #scr-title .ti-credit img{height:20px}}
 /* 更新バナー（新しい版を検知したときだけ出る） */
 #pwaUpdate{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:300;
   display:none;align-items:center;gap:12px;max-width:calc(100vw - 32px);
@@ -1026,18 +1045,18 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     text-shadow:2px 0 0 rgba(60,18,8,.85),-2px 0 0 rgba(60,18,8,.85),
       0 2px 0 rgba(60,18,8,.85),0 -2px 0 rgba(60,18,8,.85),0 6px 18px rgba(0,0,0,.55);
     pointer-events:none;white-space:nowrap;
-    animation:battle-floatup .85s ease-out forwards}
+    animation:battle-floatup .65s ease-out forwards}
 #scr-battle .dmgfloat.big{font-size:68px;color:#ffc46b}
 #scr-battle .dmgfloat.react{top:calc(13% + 52px);font-size:34px;color:#ffb35c}
 #scr-battle .dmgfloat.burntick{font-size:36px;color:#ff9a5c}
-#scr-battle .dmgfloat.weakhit{color:#ffd23e}
+#scr-battle .dmgfloat.weakhit{color:#ffd23e;font-size:64px}
 #scr-battle .dmgfloat.resisthit{font-size:40px;color:#b9c2cc}
 #scr-battle .dmgfloat.burntick img{width:26px;height:26px;vertical-align:-3px;margin-right:2px}
-@keyframes battle-floatup{0%{opacity:0;transform:translate(-50%,16px) scale(.55)}
-    16%{opacity:1;transform:translate(-50%,0) scale(1.16)}
-    32%{transform:translate(-50%,-5px) scale(1)}
-    72%{opacity:1}
-    100%{opacity:0;transform:translate(-50%,-44px) scale(1)}}
+@keyframes battle-floatup{0%{opacity:0;transform:translate(-50%,14px) scale(.5)}
+    15%{opacity:1;transform:translate(-50%,0) scale(1.25)}
+    30%{transform:translate(-50%,-4px) scale(1)}
+    55%{opacity:1}
+    100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
 #scr-battle .statusfloat{position:absolute;z-index:6;left:50%;top:calc(13% + 62px);
     transform:translateX(-50%);display:flex;align-items:center;gap:5px;
     padding:4px 13px 4px 9px;border-radius:999px;white-space:nowrap;pointer-events:none;
@@ -1056,7 +1075,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     pointer-events:none;color:#8ef0a0;
     text-shadow:2px 0 0 rgba(10,45,20,.9),-2px 0 0 rgba(10,45,20,.9),
       0 2px 0 rgba(10,45,20,.9),0 -2px 0 rgba(10,45,20,.9),0 5px 14px rgba(0,0,0,.55);
-    animation:battle-allyfloat 1.1s ease-out both}
+    animation:battle-allyfloat .9s ease-out both}
 #scr-battle .battle-allyfloat.hurt{color:#ff9a7a;
     text-shadow:2px 0 0 rgba(60,18,8,.9),-2px 0 0 rgba(60,18,8,.9),
       0 2px 0 rgba(60,18,8,.9),0 -2px 0 rgba(60,18,8,.9),0 5px 14px rgba(0,0,0,.55)}
@@ -1069,6 +1088,10 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     34%{transform:translate(-50%,-4px) scale(1)}
     74%{opacity:1}
     100%{opacity:0;transform:translate(-50%,-34px) scale(1)}}
+/* 手触り第1弾（2027-01-01 第36段）: 味方被弾の赤フラッシュ。
+   顔絵の色を壊さないよう filter ではなく肖像の上の薄い赤の幕で見せる */
+#scr-battle .uportrait .hitveil{position:absolute;inset:0;z-index:2;
+    background:rgba(216,60,40,.5);opacity:0;pointer-events:none}
 #scr-battle .banner{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:2px;pointer-events:none;
     background:rgba(24,27,26,.45);animation:battle-bannerin .25s ease-out}
@@ -4443,6 +4466,9 @@ body{position:fixed;inset:0;width:100%}
 </style>
 </head>
 <body>
+<div id="splash" role="img" aria-label="STUDIO HANIWO">
+  <img src="assets/studio-haniwo-logo.png" alt="STUDIO HANIWO スタジオ ハニヲ">
+</div>
 <div class="scr on" id="scr-title" data-screen="title">
 <main class="ti-screen" aria-label="字霊（もじだま）開始画面">
   <img class="ti-bg" src="assets/inline/25bbeac07f.webp" alt="">
@@ -4480,6 +4506,8 @@ body{position:fixed;inset:0;width:100%}
   <button type="button" class="ti-install" id="tiInstall" hidden>
     <span class="ti-seal" aria-hidden="true">家</span>ホーム画面に追加
   </button>
+
+  <div class="ti-credit"><img src="assets/studio-haniwo-logo.png" alt="STUDIO HANIWO スタジオ ハニヲ"></div>
 
   <!-- ホーム画面に追加（PWA）の案内 -->
   <div class="ti-scrim" id="tiInstallScrim">
@@ -4719,6 +4747,14 @@ body{position:fixed;inset:0;width:100%}
           <button type="button" class="set-mute" id="setSeMute" aria-pressed="false" data-se="none">ミュート</button>
         </div>
         <input type="range" id="setSeVol" min="0" max="100" step="1" value="80" aria-label="効果音の音量">
+      </div>
+      <div class="set-vol-row" id="setFeelRow">
+        <div class="set-vol-head">
+          <label>戦闘演出</label>
+          <span class="set-vol-val" id="setFeelVal">オン</span>
+          <button type="button" class="set-mute" id="setFeelToggle" aria-pressed="true" data-se="none">オン</button>
+        </div>
+        <p class="set-note"><span class="nb">ヒットストップや撃破の演出など、</span><span class="nb">戦闘の手触りの演出。</span><span class="nb">オフにすると従来の演出に戻る。</span></p>
       </div>
     </section>
     <section class="set-card" aria-label="セーブデータ">
@@ -7328,11 +7364,12 @@ window.GameAudio = (function(){
     levelup:"assets/audio/levelup.mp3",
     evolution:"assets/audio/evolution.mp3",
     clear:"assets/audio/clear.mp3",
-    retire:"assets/audio/retire.mp3"
+    retire:"assets/audio/retire.mp3",
+    killconfirm:"assets/audio/killconfirm.mp3"
   };
   var SE_GAIN = {button:.65, attack:.9, hit:.9, break:1, chain:.9, ult:1,
                  research_ok:.9, discovery:1, levelup:1, evolution:1,
-                 clear:1, retire:.9};
+                 clear:1, retire:.9, killconfirm:1};
   /* 戦闘画面はダンジョン側が曲を指定する（ステージ／ボス／イベント） */
   var SCREEN_BGM = {title:"home", home:"home", spirits:"home", growth:"home",
                     codex:"home", inventory:"home", settings:"home",
@@ -7353,7 +7390,7 @@ window.GameAudio = (function(){
     catch (e) { /* 保存できなくても音は止めない */ }
   }
 
-  var ctx = null, bgmGain = null, seGain = null, unlocked = false;
+  var ctx = null, bgmGain = null, duckGain = null, seGain = null, unlocked = false;
   var bgmBuffers = {}, bgmLoading = {}, seBuffers = {};
   var currentBgm = null;   /* {key, src, gain} */
   var wantedBgm = "home";  /* 鳴らしたい曲。未解放の間は保留する */
@@ -7368,7 +7405,13 @@ window.GameAudio = (function(){
     ctx = new AC();
     bgmGain = ctx.createGain();
     bgmGain.gain.value = bgmLevel();
-    bgmGain.connect(ctx.destination);
+    /* ダック専用ノード（第36段）: bgmGain（音量設定）と出力の間に挟み、
+       Kill Confirm の瞬間だけ BGM を下げる。音量設定・クロスフェード
+       には触らない */
+    duckGain = ctx.createGain();
+    duckGain.gain.value = 1;
+    bgmGain.connect(duckGain);
+    duckGain.connect(ctx.destination);
     seGain = ctx.createGain();
     seGain.gain.value = seLevel();
     seGain.connect(ctx.destination);
@@ -7452,6 +7495,16 @@ window.GameAudio = (function(){
       }
       currentBgm = {key:key, src:src, gain:g};
     });
+  }
+  /* BGMダック: 約35%まで素早く下げ、約150ms保って約250msで戻す */
+  function duckBgm(){
+    if (!ctx || !duckGain) return;
+    var t = ctx.currentTime, g = duckGain.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0.35, t + 0.03);
+    g.setValueAtTime(0.35, t + 0.18);
+    g.linearRampToValueAtTime(1, t + 0.43);
   }
   function se(name, opt){
     if (!unlocked || !SE_FILES[name] || !ensureCtx()) return;
@@ -7547,6 +7600,9 @@ window.GameAudio = (function(){
   return {
     bgm: playBgm,
     se: se,
+    duck: duckBgm,
+    /* 検証用（BattleDebug と同じ扱い）: 現在のダック量 */
+    duckLevel: function(){ return duckGain ? duckGain.gain.value : null; },
     onScreen: function(name){
       var key = SCREEN_BGM[name];
       if (key) playBgm(key);
@@ -11632,9 +11688,10 @@ function nextRound(){
     .sort(function(a,b){return b.spd-a.spd;});
   log("― ラウンド" + round + " ―");
   advance();
+  feelFireKillConfirm();
 }
 function checkEnemy(e){
-  if (e.hp <= 0 && e.alive){ e.alive=false; e.hp=0; log("<b>" + e.name + "を倒した！</b>"); }
+  if (e.hp <= 0 && e.alive){ e.alive=false; e.hp=0; log("<b>" + e.name + "を倒した！</b>"); feelNoteKill(e); }
 }
 function checkEnd(){
   if (enemies.every(function(e){return !e.alive;})){
@@ -12088,11 +12145,211 @@ function ultHeal(amount, all){
   });
   return targets;
 }
+/* ===== 戦闘の手触り第1弾（2027-01-01 第36段） =====
+   設計書 design-battle-feel-1-2027-01-01。演出層のみで、ダメージ計算・
+   確率・数値・バランスには一切触らない。監督決定: Kill Confirm は
+   中ボス（main）撃破も対象／味方被弾にもヒットストップ／専用SE
+   killconfirm を使用／オフ設定は「戦闘演出」一括オン・オフ。
+   設定の保存先は音設定と同じローカル保存に寄せ、本体セーブには混ぜない */
+var BattleFeel = (function(){
+  var KEY = "zi-ling-battle-feel-v1";
+  var enabled = true;
+  try {
+    if (window.localStorage.getItem(KEY) === "off") enabled = false;
+  } catch (e) { /* 読めなければ既定オン */ }
+  var reduced = !!(window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function save(){
+    try { window.localStorage.setItem(KEY, enabled ? "on" : "off"); }
+    catch (e) { /* 保存できなくても演出は続行 */ }
+  }
+  /* ヒットストップ段階表（設計書第1部・暫定値）: 実ダメージで可変 */
+  function stageFor(d){
+    d = Math.max(0, Math.round(d || 0));
+    return d >= 300 ? 90 : d >= 150 ? 70 : d >= 50 ? 50 : 30;
+  }
+  function flashFor(d, cls){
+    return (cls === "weakhit" || cls === "big" || d >= 150) ? 50 : 30;
+  }
+  /* 設定画面の「戦闘演出」トグル（GameAudio の音量行と同じ流儀） */
+  (function wireToggle(){
+    var btn = document.getElementById("setFeelToggle");
+    if (!btn) return;
+    var val = document.getElementById("setFeelVal");
+    function render(){
+      btn.textContent = enabled ? "オン" : "オフ";
+      btn.classList.toggle("on", enabled);
+      btn.setAttribute("aria-pressed", enabled ? "true" : "false");
+      if (val) val.textContent = enabled ? "オン" : "オフ";
+    }
+    btn.addEventListener("click", function(){
+      enabled = !enabled; save(); render();
+    });
+    render();
+  })();
+  return {
+    enabled: function(){ return enabled; },
+    reduced: function(){ return reduced; },
+    /* reduced-motion では止め・スローを無効化し、フラッシュは最短に落とす */
+    stopMs: function(d){ return (enabled && !reduced) ? stageFor(d) : 0; },
+    flashMs: function(d, cls){
+      if (!enabled) return 0;
+      return reduced ? 30 : flashFor(d, cls);
+    },
+    allyFlashMs: function(big){
+      if (!enabled) return 0;
+      return reduced ? 30 : (big ? 50 : 30);
+    }
+  };
+})();
+window.BattleFeel = BattleFeel;
+var feelTimers = [];
+function feelCapDmgs(){
+  /* ダメージ数字の同時表示上限（設計書第3部）: 1体3個まで／全体8個まで。
+     超過時は継続ダメージ（burntick）→遅延表示の追加分の順に捨て、
+     本命のヒットを最後まで守る */
+  if (!fx || !fx.dmgs) return;
+  var prio = function(d){ return d.cls === "burntick" ? 2 : (d.delay ? 1 : 0); };
+  var byIdx = {};
+  fx.dmgs.forEach(function(d){
+    (byIdx[d.idx] = byIdx[d.idx] || []).push(d);
+  });
+  Object.keys(byIdx).forEach(function(k){
+    var list = byIdx[k];
+    if (list.length <= 3) return;
+    var drop = list.slice()
+      .sort(function(a, b){ return prio(b) - prio(a); })
+      .slice(0, list.length - 3);
+    fx.dmgs = fx.dmgs.filter(function(d){ return drop.indexOf(d) < 0; });
+  });
+  if (fx.dmgs.length > 8){
+    var drop2 = fx.dmgs.slice()
+      .sort(function(a, b){ return prio(b) - prio(a); })
+      .slice(0, fx.dmgs.length - 8);
+    fx.dmgs = fx.dmgs.filter(function(d){ return drop2.indexOf(d) < 0; });
+  }
+}
+/* Kill Confirm の発動記録（checkEnemy から呼ぶ。発火は描画が揃った
+   act末尾／nextRound末尾の feelFireKillConfirm で1回だけ行う） */
+function feelNoteKill(e){
+  if (!BattleFeel.enabled()) return;
+  var bossTier = !!(e.boss || e.main); /* ボス格＋中ボス（監督決定） */
+  var last = enemies.every(function(x){ return !x.alive; });
+  if (!bossTier && !last) return;
+  fx = fx || {};
+  if (!fx.killConfirm) fx.killConfirm = {boss: bossTier, last: last};
+}
+function feelFireKillConfirm(){
+  if (!fx || !fx.killConfirm || fx.killConfirm.fired) return;
+  if (!BattleFeel.enabled()) return;
+  fx.killConfirm.fired = true;
+  if (window.GameAudio){
+    if (window.GameAudio.duck) window.GameAudio.duck();
+    window.GameAudio.se("killconfirm");
+  }
+  /* スロー: 約200msだけ戦闘ステージ全体のアニメーションを1/4速にする。
+     追加の待ち時間はこの分（約+0.25秒／フロア）だけが第1弾の唯一の加算 */
+  if (BattleFeel.reduced()) return;
+  var scope = document.getElementById("scr-battle");
+  if (!scope || !scope.getAnimations) return;
+  var anims = scope.getAnimations({subtree: true});
+  anims.forEach(function(a){ try { a.playbackRate = 0.25; } catch (e) {} });
+  feelTimers.push(setTimeout(function(){
+    anims.forEach(function(a){ try { a.playbackRate = 1; } catch (e) {} });
+  }, 200));
+}
+/* ヒットストップ＋フラッシュの適用（act の演出ロック描画の直後に呼ぶ）。
+   止めるのは当たったアクターのアニメーションだけで、ロック時間
+   （550/950ms）は延長しない＝止めは窓の内側で消費する（設計書第1部） */
+function applyHitFeel(){
+  if (!fx || !BattleFeel.enabled()) return;
+  var scope = document.getElementById("scr-battle");
+  if (!scope) return;
+  /* 敵側: 全体攻撃でも最大ダメージの1体だけを止める */
+  if (fx.dmgs && fx.dmgs.length){
+    var main = null;
+    fx.dmgs.forEach(function(d){
+      if (d.cls === "burntick") return;
+      var v = parseFloat(d.text);
+      if (!isFinite(v)) v = 0;
+      if (!main || v > main.v) main = {idx: d.idx, v: v, cls: d.cls || ""};
+    });
+    if (main){
+      var foeEl = scope.querySelectorAll(".foe")[main.idx];
+      if (foeEl){
+        var img = foeEl.querySelector("img.chara");
+        var fl = BattleFeel.flashMs(main.v, main.cls);
+        if (img && fl){
+          var prevFilter = img.style.filter;
+          img.style.filter =
+            "brightness(2.6) saturate(.35) drop-shadow(0 10px 14px rgba(0,0,0,.35))";
+          feelTimers.push(setTimeout(function(){
+            img.style.filter = prevFilter;
+          }, fl));
+        }
+        var stop = BattleFeel.stopMs(main.v);
+        if (stop){
+          var anims = [];
+          var targets = [img].concat(
+            Array.prototype.slice.call(
+              foeEl.querySelectorAll(".dmgfloat,.statusfloat")));
+          targets.forEach(function(el){
+            if (el && el.getAnimations)
+              el.getAnimations().forEach(function(a){
+                a.pause(); anims.push(a);
+              });
+          });
+          if (anims.length) feelTimers.push(setTimeout(function(){
+            anims.forEach(function(a){ try { a.play(); } catch (e) {} });
+          }, stop));
+        }
+      }
+    }
+  }
+  /* 味方側: 被弾した味方に赤フラッシュ（肖像の幕）＋ヒットストップ。
+     フロートは .5s 遅延表示のため、止めの主対象は肖像側の幕と
+     パネルに出ているアニメーションに置く */
+  if (fx.allyFloats && fx.allyFloats.length){
+    fx.allyFloats.filter(function(f){ return f.cls === "hurt"; })
+      .forEach(function(f){
+        var unitEl = null;
+        Array.prototype.forEach.call(scope.querySelectorAll(".unit"),
+          function(el){
+            if (el.getAttribute("data-name") === f.name) unitEl = el;
+          });
+        if (!unitEl) return;
+        var v2 = parseFloat(f.text);
+        var veil = unitEl.querySelector(".hitveil");
+        /* 大技級の被弾は幕を長く出す（設計書第2部: 通常30ms／大技50ms） */
+        var fl2 = BattleFeel.allyFlashMs(isFinite(v2) && v2 >= 150);
+        if (veil && fl2){
+          veil.style.opacity = "1";
+          feelTimers.push(setTimeout(function(){
+            veil.style.opacity = "0";
+          }, fl2));
+        }
+        var stop2 = BattleFeel.stopMs(isFinite(v2) ? v2 : 0);
+        if (stop2){
+          var anims2 = [];
+          unitEl.querySelectorAll(".battle-allyfloat").forEach(function(el){
+            if (el.getAnimations)
+              el.getAnimations().forEach(function(a){
+                a.pause(); anims2.push(a);
+              });
+          });
+          if (anims2.length) feelTimers.push(setTimeout(function(){
+            anims2.forEach(function(a){ try { a.play(); } catch (e) {} });
+          }, stop2));
+        }
+      });
+  }
+}
 /* 演出用フロート（表示のみ。戦闘計算には触れない）。
    ダメージは敵の上、回復・被ダメージは味方パネルの上、状態異常付与は対象の上に出す */
 function setFxDmg(e, text, cls, delay){
   fx = fx || {}; fx.dmgs = fx.dmgs || [];
   fx.dmgs.push({idx:enemies.indexOf(e), text:text, cls:cls||"", delay:delay||0});
+  feelCapDmgs();
 }
 function setFxStatus(e, name, icon){
   fx = fx || {}; fx.statuses = fx.statuses || [];
@@ -12359,10 +12616,14 @@ function act(unit, cmd, skillName, combo, allyTarget){
   if (fx && !over){
     /* 演出ロックは短く。バナー（連鎖・ブレイク・奥義）の時だけ少し長く見せる */
     busy = true; render();
+    applyHitFeel();
+    feelFireKillConfirm();
     clearTimeout(fxTimer);
     fxTimer = setTimeout(function(){ fx = null; busy = false; render(); },
       fx.banner ? 950 : 550);
   }
+  /* 勝利で終わった場合も Kill Confirm だけは打つ（句読点は勝ちの側だけ） */
+  feelFireKillConfirm();
 }
 
 /* ---------- 描画（新素材レイヤー） ---------- */
@@ -12807,7 +13068,11 @@ function render(){
       ufloat +
       '<div class="upanel">' +
       (ustatus ? '<span class="ustatus">' + ustatus + "</span>" : "") +
-      '<div class="uportrait"><img src="' + (u.face || FACES[u.name]) + '" alt="' + esc(u.name) + 'の字霊"></div>' +
+      '<div class="uportrait"><img src="' + (u.face || FACES[u.name]) + '" alt="' + esc(u.name) + 'の字霊">' +
+      ((fx && fx.allyFloats && BattleFeel.enabled() &&
+        fx.allyFloats.some(function(f){
+          return f.name === u.name && f.cls === "hurt"; }))
+        ? '<span class="hitveil"></span>' : "") + "</div>" +
       '<span class="ucircle' + (full ? " full" : "") + '" aria-hidden="true">' +
       ultRing(u.gauge) +
       '<span class="gn">' + (full ? "奥" : u.gauge) + "</span></span>" +
@@ -19499,6 +19764,23 @@ reset();
     if (withTutorial && window.Story) window.Story.playIntro(go);
     else go();
   }
+
+  /* STUDIO HANIWO スプラッシュ（2027-01-01 第36段）: 起動直後に
+     約1.25秒だけ出し、フェードでタイトルへ。タップで即スキップでき、
+     起動のテンポは損なわない。reduced-motion では CSS で出さない */
+  (function(){
+    var sp = document.getElementById("splash");
+    if (!sp) return;
+    var done = false;
+    function dismiss(){
+      if (done) return;
+      done = true;
+      sp.classList.add("hide");
+      setTimeout(function(){ if (sp.parentNode) sp.parentNode.removeChild(sp); }, 420);
+    }
+    sp.addEventListener("pointerdown", dismiss);
+    setTimeout(dismiss, 1250);
+  })();
 
   var has = hasProgress();
   var continueBtn = $("tiContinue"), newBtn = $("tiNew");
