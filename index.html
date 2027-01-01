@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-33">
+<meta name="app-version" content="2026.12.31-34">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1243,7 +1243,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     0%,100%{filter:drop-shadow(0 0 3px rgba(242,201,76,.75)) brightness(1)}
     50%{filter:drop-shadow(0 0 9px rgba(242,201,76,1)) brightness(1.14)}}
 #scr-battle .unit.dead .ucircle{filter:grayscale(.95);opacity:.6;animation:none}
-#scr-battle .udiamond{position:absolute;left:6px;bottom:44px;z-index:4;width:22px;height:22px;
+#scr-battle .udiamond{position:absolute;left:6px;bottom:55px;z-index:4;width:22px;height:22px;
     transform:rotate(45deg);border-radius:4px;border:1.5px solid var(--e-gold);
     display:flex;align-items:center;justify-content:center;
     box-shadow:0 1px 4px rgba(0,0,0,.5)}
@@ -1255,7 +1255,11 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-battle .udiamond.el-地{background:linear-gradient(135deg,#b08d3e,#7a5c1e)}
 #scr-battle .udiamond.el-闇{background:linear-gradient(135deg,#5b4a7a,#372a4e)}
 #scr-battle .udiamond.el-無{background:linear-gradient(135deg,#8a8272,#5d574b)}
-#scr-battle .ugauges{padding:2px 4px 4px;border-radius:0 0 14px 14px}
+/* 第35段：HP数字の下半分が下端の帯（.ustate、カード下端にまたがる
+   ピル）に隠れていた（監督実機スクショ：303/303 の下側が切れる）。
+   帯のまたがり自体は残し、数字側の余白を確保して数字と帯が
+   重ならないようにする。あわせて属性菱形の位置も同じ分だけ上げる */
+#scr-battle .ugauges{padding:2px 4px 15px;border-radius:0 0 14px 14px}
 #scr-battle .uname{font-family:var(--serif);font-weight:900;font-size:12.5px;letter-spacing:.05em;line-height:1.3;text-align:center;color:var(--ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #scr-battle .unit.dead .uname{color:#9a958a}
 #scr-battle .urow2{display:flex;align-items:baseline;justify-content:center}
@@ -1334,6 +1338,15 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
     background:#b5432e;color:var(--e-ivory);font-size:10px;font-weight:700;
     border-radius:999px;padding:2px 8px;letter-spacing:.08em;white-space:nowrap;
     box-shadow:0 2px 6px rgba(0,0,0,.35)}
+/* 第35段：単体支援の対象カード（allybtn）はアイコンが無く、キャラ名が
+   左端の墨の渦装飾（筆枠画像の左端）に半分被って読めなかった
+   （監督実機スクショ：「タケビ」の「タ」）。装飾は消さず、背景を
+   左へ逃がして渦の届く範囲を狭め、名前の開始位置をその分右へ寄せ、
+   名前が右のHPピルにも届かない大きさに収める */
+#scr-battle .rootbtn.allybtn{background-size:calc(100% + 18px) 100%;
+    background-position:-18px 50%;padding-left:30px}
+#scr-battle .rootbtn.allybtn .rtitle{font-size:17.5px;letter-spacing:.03em}
+#scr-battle .rootbtn.allybtn .chainbadge{right:8px}
 #scr-battle .skillcard{position:relative;min-width:0;color:var(--ink);
     background:url(assets/inline/efd4faeb52-noline.png) center/100% 100% no-repeat;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -3591,6 +3604,38 @@ body{position:fixed;inset:0;width:100%}
 #scr-adventure .adv-event-card.is-locked .adv-event-sub{color:#d99a7a;font-weight:900}
 #scr-adventure .adv-event-card .adv-lock{position:relative;z-index:1}
 
+/* ===== 章の記録：章別漢字コンプリート報酬（2027-01-01 第35段・
+   設計書 design-mission-total-kinds-and-kanji-complete 第3部）=====
+   図鑑の「章の記録」タブ。進捗は取り戻した字の並びだけを見せ、
+   分母（あと何字か）は出さない（先を見せない方針）。完成した単位に
+   金の枠＋受け取りボタン、全制覇には専用の帯を出す。作法は系統の
+   図鑑完成報酬（第27段）にそろえる */
+#scr-codex .kc-row{margin:0 0 10px;padding:10px 12px;border-radius:14px;
+  background:linear-gradient(180deg,#f8f1de,#efe3c8);
+  box-shadow:inset 0 0 0 1.5px rgba(120,110,88,.4),0 2px 8px rgba(0,0,0,.25);
+  color:var(--ink)}
+#scr-codex .kc-row.is-complete{box-shadow:inset 0 0 0 2px var(--gold-bright),
+  0 2px 8px rgba(0,0,0,.25)}
+#scr-codex .kc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#scr-codex .kc-head b{font-family:var(--serif);font-size:15px;font-weight:900;
+  letter-spacing:.06em}
+#scr-codex .kc-reward{font-size:11px;font-weight:700;color:#8a5f14}
+#scr-codex .kc-done{font-size:11px;font-weight:700;color:#7a7263}
+#scr-codex .kc-claim{margin-left:auto;min-height:38px;padding:6px 14px;
+  border-radius:999px;background:linear-gradient(180deg,#b8432f,#9c3222);
+  color:#f7efe0;font-size:12px;font-weight:900;letter-spacing:.04em;
+  box-shadow:inset 0 0 0 1.5px rgba(209,168,74,.8),0 2px 5px rgba(60,40,20,.25)}
+#scr-codex .kc-claim:active{transform:translateY(1px)}
+#scr-codex .kc-chars{margin-top:7px;font-family:var(--serif);font-size:13px;
+  line-height:1.7;letter-spacing:.08em;color:#4a4234;overflow-wrap:anywhere}
+#scr-codex .kc-none{font-size:12px;font-weight:700;color:#857a63}
+#scr-codex .kc-all{margin:0 0 12px;padding:12px 14px;border-radius:14px;
+  background:linear-gradient(180deg,#f8f1de,#efe3c8);color:var(--ink);
+  box-shadow:inset 0 0 0 2px var(--gold-bright),0 2px 8px rgba(0,0,0,.25);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#scr-codex .kc-all b{font-family:var(--serif);font-size:15px;font-weight:900;
+  letter-spacing:.06em}
+
 /* ===== 章ごとの新要素（2026-12-29 ユーザー承認）=====
    2章で三字研究、3章で四字研究＋合体奥義の目標語、4章から複数敵、
    5章で特殊形態の手がかり、6章クリアで中学生編（第7章）が開く。
@@ -4772,6 +4817,7 @@ body{position:fixed;inset:0;width:100%}
       <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="dict" aria-label="逆引き事典（四字熟語を意味から探す）"><b>逆引き</b><small>事典・四字</small></button>
       <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="guide" aria-label="種別の道しるべ（決め手の字から種別を狙う）"><b>種別</b><small>道しるべ</small></button>
       <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="story" aria-label="物語ログ（冒険の記録を読み返す）"><b>物語</b><small>冒険の記録</small></button>
+      <button type="button" class="lb-tab" role="tab" aria-selected="false" data-len="kanji" aria-label="章の記録（章ごとの漢字コンプリート）"><b>章の記録</b><small>漢字コンプ</small></button>
     </div>
     <div class="lb-search" id="cxSearchWrap">
       <input type="search" id="cxSearch" placeholder="熟語・読み・意味で検索" aria-label="発見した熟語を検索" autocomplete="off" enterkeyhint="search">
@@ -5346,6 +5392,153 @@ window.CodexRewards = (function(){
   };
 })();
 
+/* ===== 章別漢字コンプリート報酬（2027-01-01 第35段・設計書
+   design-mission-total-kinds-and-kanji-complete-2027-01-01 第3部。
+   監督は設計書の推奨をすべて採用）=====
+   その章（編）の漢字を全部「取り戻した」ことへの報酬。図鑑完成
+   報酬（姿のコンプリート）とは別系統で、受け取り場所は図鑑の
+   「章の記録」タブ（案A）。判定は StoryKana の ever-obtained
+   （一度取り戻した字は消費しても戻らない）で行い、既存セーブでも
+   そのまま判定できる。対象セットは入手可能な字だけ（熟語ゼロ字
+   1,343字は分母に入れると永遠に完成しないため除外）。単位は
+   18単位（第1〜6章／中学編／高校編／第13〜22章）＋全制覇。
+   報酬の数値は設計書の提案＝試遊未確認の暫定値。受け取り記録は
+   GameSave の "kanjiComplete" セクションに持つ */
+window.KanjiComplete = (function(){
+  var UNITS = [
+    {id:"ch1", label:"第1章", grade:1, shards:150},
+    {id:"ch2", label:"第2章", grade:2, shards:300},
+    {id:"ch3", label:"第3章", grade:3, shards:400},
+    {id:"ch4", label:"第4章", grade:4, shards:400},
+    {id:"ch5", label:"第5章", grade:5, shards:400},
+    {id:"ch6", label:"第6章", grade:6, shards:400},
+    {id:"jr", label:"中学編（第7〜9章）", grade:7, shards:1200},
+    {id:"hs", label:"高校編（第10〜12章）", grade:8, shards:1000},
+    {id:"ch13", label:"第13章", chapter:13, shards:500, usuzumi:1},
+    {id:"ch14", label:"第14章", chapter:14, shards:550, usuzumi:1},
+    {id:"ch15", label:"第15章", chapter:15, shards:450, usuzumi:1},
+    {id:"ch16", label:"第16章", chapter:16, shards:650, usuzumi:1},
+    {id:"ch17", label:"第17章", chapter:17, shards:300, usuzumi:1},
+    {id:"ch18", label:"第18章", chapter:18, shards:350, usuzumi:1},
+    {id:"ch19", label:"第19章", chapter:19, shards:400, usuzumi:1},
+    {id:"ch20", label:"第20章", chapter:20, shards:650, usuzumi:1},
+    {id:"ch21", label:"第21章", chapter:21, shards:700, usuzumi:1},
+    {id:"ch22", label:"第22章", chapter:22, shards:1200, usuzumi:2}
+  ];
+  var ALL_REWARD = {shards:5000, usuzumi:3, nouboku:3};
+  var data = null;
+  function load(){
+    if (data) return data;
+    var saved = window.GameSave ? window.GameSave.section("kanjiComplete") : null;
+    data = {claimed:{}, all:false};
+    if (saved){
+      if (saved.claimed && typeof saved.claimed === "object")
+        Object.keys(saved.claimed).forEach(function(k){
+          if (saved.claimed[k]) data.claimed[k] = true;
+        });
+      data.all = !!saved.all;
+    }
+    return data;
+  }
+  function save(){
+    if (window.GameSave)
+      window.GameSave.update("kanjiComplete",
+        {claimed: load().claimed, all: load().all});
+  }
+  function ready(){
+    return !!(window.ResearchBridge && window.ResearchBridge.ready &&
+              window.ResearchBridge.ready() && window.StoryKana);
+  }
+  /* 単位の対象セット（入手可能な字だけ。codexOnly＝熟語ゼロ字は除外） */
+  function unitChars(u){
+    if (!window.ResearchBridge || !window.ResearchBridge.inventory) return [];
+    return window.ResearchBridge.inventory().filter(function(k){
+      if (k.codexOnly) return false;
+      if (u.chapter) return k.grade === 9 && k.chapter === u.chapter;
+      return k.grade === u.grade;
+    }).map(function(k){ return k.ch; });
+  }
+  function unitReached(u){
+    if (!window.ChapterFeatures || !window.ChapterFeatures.chapterUnlocked)
+      return false;
+    if (u.id === "jr") return window.ChapterFeatures.chapterUnlocked(7);
+    if (u.id === "hs") return window.ChapterFeatures.chapterUnlocked(10);
+    if (u.chapter) return window.ChapterFeatures.chapterUnlocked(u.chapter);
+    return window.ChapterFeatures.chapterUnlocked(u.grade);
+  }
+  function unitState(u){
+    var chars = unitChars(u);
+    var restored = chars.filter(function(c){
+      return window.StoryKana.restored(c);
+    });
+    return {chars: chars, restored: restored,
+            complete: chars.length > 0 && restored.length === chars.length};
+  }
+  function rewardLabel(r){
+    var parts = [];
+    if (r.shards) parts.push("字片" + r.shards);
+    if (r.usuzumi) parts.push("薄墨" + r.usuzumi + "個");
+    if (r.nouboku) parts.push("濃墨" + r.nouboku + "個");
+    return parts.join("・");
+  }
+  function grant(r){
+    if (r.shards && window.ResearchRewards)
+      window.ResearchRewards.add({shards: r.shards});
+    if (window.Materials){
+      if (r.usuzumi) window.Materials.add("usuzumi", r.usuzumi);
+      if (r.nouboku) window.Materials.add("nouboku", r.nouboku);
+    }
+  }
+  /* 到達済み単位だけを返す（未到達は行ごと出さない） */
+  function units(){
+    if (!ready()) return [];
+    return UNITS.filter(unitReached).map(function(u){
+      var st = unitState(u);
+      return {id: u.id, label: u.label, reward: u,
+              rewardText: rewardLabel(u),
+              restored: st.restored, complete: st.complete,
+              claimed: !!load().claimed[u.id]};
+    });
+  }
+  function allComplete(){
+    if (!ready()) return false;
+    return UNITS.every(function(u){ return unitState(u).complete; });
+  }
+  function claim(id){
+    if (!ready()) return false;
+    var u = null;
+    UNITS.forEach(function(x){ if (x.id === id) u = x; });
+    if (!u || load().claimed[id] || !unitReached(u)) return false;
+    if (!unitState(u).complete) return false;
+    grant(u);
+    load().claimed[id] = true; save();
+    return rewardLabel(u);
+  }
+  function claimAllGrand(){
+    if (!ready() || load().all || !allComplete()) return false;
+    grant(ALL_REWARD);
+    load().all = true; save();
+    return rewardLabel(ALL_REWARD);
+  }
+  function claimableCount(){
+    if (!ready()) return 0;
+    var n = units().filter(function(u){
+      return u.complete && !u.claimed;
+    }).length;
+    if (allComplete() && !load().all) n++;
+    return n;
+  }
+  return {
+    units: units, claim: claim, claimAllGrand: claimAllGrand,
+    allComplete: allComplete,
+    allClaimed: function(){ return !!load().all; },
+    allRewardText: rewardLabel(ALL_REWARD),
+    claimableCount: claimableCount, ready: ready,
+    _units: UNITS, _unitChars: unitChars, _unitState: unitState,
+    _load: load
+  };
+})();
+
 /* ===== ミッション（2027-01-01 第28段・設計書
    design-devolution-mission-event-2026-12-31.md 第2部）=====
    デイリー（毎日0時リセット・4件）／ウィークリー（月曜0時
@@ -5409,7 +5602,32 @@ window.Missions = (function(){
        rewards:[{shards:100}, {shards:250}, {shards:500}]},
       {id:"c_evo", label:"進化させた回数", unit:"回", kind:"evolveTotal",
        tiers:[3, 10, 20],
-       rewards:[{kanji:1}, {kanji:2}, {kanji:3}]}
+       rewards:[{kanji:1}, {kanji:2}, {kanji:3}]},
+      /* 第35段：累計の種類追加（設計書 design-mission-total-kinds-and-
+         kanji-complete-2027-01-01 第2部・監督が推奨をすべて採用）。
+         合体／制覇／登録は既存データから遡って数え、試練／深追い／
+         退化は新規カウンタ（stats）で実装日から数える。試練だけは
+         初回クリア済みフラグぶん（最大3）を初期値として保証する。
+         報酬は字片のみ（薄墨はミッションに入れない監督決定を維持）。
+         数値はすべて設計書の提案＝試遊未確認の暫定値 */
+      {id:"c_gattai", label:"合体研究の発見", unit:"語", kind:"gattaiTotal",
+       tiers:[5, 25, 100, 300],
+       rewards:[{shards:150}, {shards:300}, {shards:500}, {shards:1000}]},
+      {id:"c_stage", label:"ステージ制覇", unit:"ステージ", kind:"stageTotal",
+       tiers:[15, 40, 80, 129],
+       rewards:[{shards:100}, {shards:200}, {shards:400}, {shards:800}]},
+      {id:"c_spirit", label:"字霊の登録", unit:"体", kind:"spiritTotal",
+       tiers:[10, 30, 60, 90],
+       rewards:[{shards:100}, {shards:250}, {shards:500}, {shards:1000}]},
+      {id:"c_trial", label:"試練の間クリア", unit:"回", kind:"trialTotal",
+       tiers:[3, 10, 25, 50],
+       rewards:[{shards:150}, {shards:300}, {shards:500}, {shards:800}]},
+      {id:"c_fukaoi", label:"深追いクリア", unit:"回", kind:"fukaoiTotal",
+       tiers:[5, 20, 50, 100],
+       rewards:[{shards:200}, {shards:400}, {shards:700}, {shards:1200}]},
+      {id:"c_devolve", label:"退化させた回数", unit:"回", kind:"devolveTotal",
+       tiers:[3, 10, 25, 50],
+       rewards:[{shards:100}, {shards:250}, {shards:500}, {shards:900}]}
     ]
   };
   var NOTES = {
@@ -5433,7 +5651,8 @@ window.Missions = (function(){
   function load(){
     if (data) return data;
     data = {daily: blankPeriod(dayKey()), weekly: blankPeriod(weekKey()),
-            totalClaimed:{}, stats:{wins:0, evolves:0}};
+            totalClaimed:{}, stats:{wins:0, evolves:0, trial:0, fukaoi:0,
+            devolve:0, sawUsuzumi:false}};
     var saved = window.GameSave ? window.GameSave.section("missions") : null;
     if (saved){
       ["daily", "weekly"].forEach(function(p){
@@ -5459,8 +5678,31 @@ window.Missions = (function(){
           data.stats.wins = Math.max(0, Math.floor(saved.stats.wins));
         if (isFinite(saved.stats.evolves))
           data.stats.evolves = Math.max(0, Math.floor(saved.stats.evolves));
+        /* 第35段の新規カウンタ（試練／深追い／退化）。旧セーブには
+           無いので、その場合は下の初期化に回す */
+        ["trial", "fukaoi", "devolve"].forEach(function(k){
+          if (isFinite(saved.stats[k]))
+            data.stats[k] = Math.max(0, Math.floor(saved.stats[k]));
+        });
+        data.stats.sawUsuzumi = !!saved.stats.sawUsuzumi;
+      }
+      /* 試練カウンタの最低保証（第35段・設計書の提案を監督が採用）：
+         カウンタがまだ無い旧セーブでは、試練の間の初回クリア済み
+         フラグ（trialCleared）ぶん（最大3）は事実として最低その
+         回数クリアしているため、初期値として加算する。一度保存
+         されれば stats.trial が残るので、この加算は1回だけ起きる */
+      if (!(saved.stats && isFinite(saved.stats.trial))){
+        var adv = window.GameSave ? window.GameSave.section("adventure") : null;
+        var tc = (adv && adv.trialCleared) || {};
+        var guaranteed = Object.keys(tc).filter(function(k){ return tc[k]; }).length;
+        data.stats.trial = Math.min(3, guaranteed);
       }
     }
+    /* 退化ミッションの表示条件（薄墨を初めて入手するまで出さない）の
+       判定用に、薄墨を見たことがあるかを覚える（使い切って0に
+       戻っても行が消えないように） */
+    if (window.Materials && window.Materials.count("usuzumi") > 0)
+      data.stats.sawUsuzumi = true;
     rollover(false);
     return data;
   }
@@ -5483,6 +5725,11 @@ window.Missions = (function(){
     n = Math.max(1, Math.floor(n) || 1);
     rollover();
     if (kind === "evolve"){ d.stats.evolves += n; }
+    /* 第35段の新規カウンタ（累計専用。期間枠には数えない） */
+    else if (kind === "trial" || kind === "fukaoi" || kind === "devolve"){
+      d.stats[kind] += n;
+      if (kind === "devolve") d.stats.sawUsuzumi = true;
+    }
     else {
       if (kind === "win") d.stats.wins += n;
       if (d.daily.counts[kind] !== undefined) d.daily.counts[kind] += n;
@@ -5498,7 +5745,57 @@ window.Missions = (function(){
         ? window.ResearchBridge.discoveredCount() : 0;
     if (kind === "winTotal") return d.stats.wins;
     if (kind === "evolveTotal") return d.stats.evolves;
+    /* 第35段の新規6種。合体／制覇／登録は既存データから遡って数え、
+       試練／深追い／退化は stats カウンタ（実装日から） */
+    if (kind === "gattaiTotal")
+      return (window.GattaiBridge && window.GattaiBridge.list)
+        ? window.GattaiBridge.list().length : 0;
+    if (kind === "stageTotal"){
+      var adv = window.GameSave ? window.GameSave.section("adventure") : null;
+      var cleared = (adv && adv.cleared) || {};
+      if (window.AdventureDebug && window.AdventureDebug.stages){
+        return window.AdventureDebug.stages().filter(function(st){
+          return !st.event && cleared[st.id];
+        }).length;
+      }
+      return Object.keys(cleared).filter(function(id){
+        return /^\d+-\d+$/.test(id) && cleared[id];
+      }).length;
+    }
+    if (kind === "spiritTotal"){
+      var sp = window.GameSave ? window.GameSave.section("spirits") : null;
+      return (sp && Array.isArray(sp.owned)) ? sp.owned.length : 0;
+    }
+    if (kind === "trialTotal") return d.stats.trial;
+    if (kind === "fukaoiTotal") return d.stats.fukaoi;
+    if (kind === "devolveTotal") return d.stats.devolve;
     return 0;
+  }
+  /* 累計の表示解放条件（第35段・設計書第2部「先を見せない」）：
+     条件を満たすまで、その種別の行は出さない。受け取り可能件数の
+     数え方もこれに合わせる（見えないものは受け取れない） */
+  function totalVisible(m){
+    var d = load();
+    if (m.kind === "gattaiTotal")
+      return !!(window.GattaiBridge && window.GattaiBridge.unlocked &&
+                window.GattaiBridge.unlocked());
+    if (m.kind === "trialTotal")
+      return !!(window.ChapterFeatures && window.ChapterFeatures.cleared &&
+                window.ChapterFeatures.cleared("6-5"));
+    if (m.kind === "fukaoiTotal"){
+      if (d.stats.fukaoi > 0) return true;
+      var adv = window.GameSave ? window.GameSave.section("adventure") : null;
+      var cleared = (adv && adv.cleared) || {};
+      if (!(window.AdventureDebug && window.AdventureDebug.stages &&
+            window.AdventureDebug.fukaoiEligible)) return false;
+      return window.AdventureDebug.stages().some(function(st){
+        return cleared[st.id] && window.AdventureDebug.fukaoiEligible(st);
+      });
+    }
+    if (m.kind === "devolveTotal")
+      return !!(d.stats.sawUsuzumi || d.stats.devolve > 0 ||
+        (window.Materials && window.Materials.count("usuzumi") > 0));
+    return true;
   }
   function claimableCount(){
     var d = load(); rollover(false);
@@ -5509,6 +5806,7 @@ window.Missions = (function(){
       });
     });
     DEFS.total.forEach(function(m){
+      if (!totalVisible(m)) return;
       var v = totalValue(m.kind);
       m.tiers.forEach(function(t){
         if (!d.totalClaimed[m.id + "_" + t] && v >= t) n++;
@@ -5523,6 +5821,7 @@ window.Missions = (function(){
     var n = 0;
     if (p === "total"){
       DEFS.total.forEach(function(m){
+        if (!totalVisible(m)) return;
         var v = totalValue(m.kind);
         m.tiers.forEach(function(t){
           if (!d.totalClaimed[m.id + "_" + t] && v >= t) n++;
@@ -5566,6 +5865,7 @@ window.Missions = (function(){
     }
     if (tab === "total"){
       DEFS.total.forEach(function(m){
+        if (!totalVisible(m)) return;
         var v = totalValue(m.kind);
         m.tiers.forEach(function(t, i){
           if (d.totalClaimed[m.id + "_" + t] || v < t) return;
@@ -5676,7 +5976,7 @@ window.Missions = (function(){
     var d = load();
     var m = null;
     DEFS.total.forEach(function(x){ if (x.id === id) m = x; });
-    if (!m) return;
+    if (!m || !totalVisible(m)) return;
     var idx = m.tiers.indexOf(tier);
     if (idx < 0 || d.totalClaimed[id + "_" + tier]) return;
     if (totalValue(m.kind) < tier) return;
@@ -5694,7 +5994,9 @@ window.Missions = (function(){
   }
   /* 種別は1字チップで示す（監督決定D）。台座の下地の字と兼ねる */
   var CAT = {clear:"戦", research:"研", discover:"発", event:"事",
-             discoverTotal:"発", winTotal:"戦", evolveTotal:"進"};
+             discoverTotal:"発", winTotal:"戦", evolveTotal:"進",
+             gattaiTotal:"合", stageTotal:"覇", spiritTotal:"録",
+             trialTotal:"試", fukaoiTotal:"深", devolveTotal:"退"};
   function rowHtml(label, prog, target, unit, reward, state, attrs, cat){
     /* 報酬アイコン：字片＝墨の結晶、漢字＝絵馬の木札。達成した行
        （ready／done）には落款の「達成」印を台座の左上に重ねる */
@@ -5746,6 +6048,7 @@ window.Missions = (function(){
     var html = "";
     if (tab === "total"){
       DEFS.total.forEach(function(m){
+        if (!totalVisible(m)) return;
         var v = totalValue(m.kind);
         m.tiers.forEach(function(t, i){
           var claimed = !!d.totalClaimed[m.id + "_" + t];
@@ -5867,6 +6170,7 @@ window.Missions = (function(){
           reachedKanjiPool: kanjiPool,
           /* 検証用フック */
           _defs: DEFS, _load: load, _totalValue: totalValue,
+          _totalVisible: totalVisible,
           _tabClaimable: tabClaimable,
           _reachedChapter: reachedChapter, _eventsUnlocked: eventsUnlocked};
 })();
@@ -12792,7 +13096,7 @@ function render(){
     party.filter(function(a){ return a.alive; }).forEach(function(a){
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "rootbtn";
+      b.className = "rootbtn allybtn";
       b.dataset.renderKey = "ally:" + a.name;
       b.innerHTML = '<span class="rtitle">' + esc(a.name) + "</span>" +
         '<span class="chainbadge">' + Math.max(0, a.hp) + "/" + a.maxhp + "</span>";
@@ -15140,6 +15444,12 @@ reset();
        監督決定。フロア勝利は累計専用として handleBattleEnd 側に残す） */
     if(window.Missions) window.Missions.record("clear", 1);
     if(st.event && window.Missions) window.Missions.record("event", 1);
+    /* 累計の新規カウンタ（第35段）：試練の間と深追いのクリア回数は
+       ここ（クリア確定点）でだけ数える。敗北・リタイアは通らない */
+    if(st.eventKind === "trial" && window.Missions)
+      window.Missions.record("trial", 1);
+    if(dungeon && dungeon.fukaoi && window.Missions)
+      window.Missions.record("fukaoi", 1);
     var next = st.event ? null : STAGES[STAGES.indexOf(st) + 1];
     var firstClear = !st.event && !cleared[st.id];
     var prevUnlockCount = window.SpiritUnlock
@@ -17667,6 +17977,8 @@ reset();
     renderPartyStrip();
     renderList();
     renderGrowth({devolved: true, evolvedFrom: s.key});
+    /* 累計ミッションの退化カウンタ（第35段。実行確定点でだけ数える） */
+    if (window.Missions) window.Missions.record("devolve", 1);
     grToast(s.name + "が「" + target.name + "」に退化した");
     if (devOffs.length)
       showEquipNotice("「" + devOffs.join("」「") + "」は" + target.name +
@@ -18695,10 +19007,66 @@ reset();
       var on = tab.dataset.len === "dict" ? cxLen === "dict"
         : tab.dataset.len === "guide" ? cxLen === "guide"
         : tab.dataset.len === "story" ? cxLen === "story"
+        : tab.dataset.len === "kanji" ? cxLen === "kanji"
         : Number(tab.dataset.len) === cxLen;
       tab.classList.toggle("on", on);
       tab.setAttribute("aria-selected", on ? "true" : "false");
     });
+    if (cxLen === "kanji"){
+      /* 章の記録（第35段）：章ごとの漢字コンプリート。到達済みの
+         単位だけ、取り戻した字の並びだけを見せる（分母は出さない） */
+      $("cxSearchWrap").style.display = "none";
+      var goalsK = $("cxGoals");
+      goalsK.hidden = true; goalsK.innerHTML = "";
+      if (!window.KanjiComplete || !window.KanjiComplete.ready()){
+        meta.textContent = "章の記録：漢字データを読み込んでいます…";
+        list.innerHTML = '<div class="lb-empty">漢字データを読み込んでいます…</div>';
+        whenReady("scr-codex", renderCodex);
+        return;
+      }
+      meta.textContent = "章の記録：取り戻した漢字が、章ごとに実っていく";
+      var kcUnits = window.KanjiComplete.units();
+      var kcHtml = "";
+      if (window.KanjiComplete.allComplete()){
+        kcHtml += '<div class="kc-all"><b>全ての漢字を取り戻した！</b>' +
+          (window.KanjiComplete.allClaimed()
+            ? '<span class="kc-done">全制覇報酬 受け取り済み</span>'
+            : '<button type="button" class="kc-claim" data-kc-claim-all="1">' +
+              '全制覇報酬を受け取る（' + window.KanjiComplete.allRewardText +
+              '）</button>') + '</div>';
+      }
+      kcHtml += kcUnits.map(function(u){
+        var status = !u.complete ? ""
+          : u.claimed ? '<span class="kc-done">完成・受け取り済み</span>'
+          : '<button type="button" class="kc-claim" data-kc-claim="' +
+            u.id + '">完成報酬を受け取る</button>';
+        var chars = u.restored.length
+          ? '<div class="kc-chars">' + esc(u.restored.join("")) + '</div>'
+          : '<div class="kc-chars"><span class="kc-none">まだ取り戻した字がない</span></div>';
+        return '<div class="kc-row' + (u.complete ? " is-complete" : "") +
+          '"><div class="kc-head"><b>' + esc(u.label) + '</b>' +
+          '<span class="kc-reward">' + esc(u.rewardText) + '</span>' +
+          status + '</div>' + chars + '</div>';
+      }).join("");
+      list.innerHTML = kcHtml ||
+        '<div class="lb-empty">まだ記録できる章がない。</div>';
+      list.querySelectorAll("[data-kc-claim]").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var got = window.KanjiComplete.claim(btn.getAttribute("data-kc-claim"));
+          renderCodex();
+          if (got) $("cxMeta").textContent =
+            "完成報酬を受け取った（" + got + "）";
+        });
+      });
+      var kcAllBtn = list.querySelector("[data-kc-claim-all]");
+      if (kcAllBtn) kcAllBtn.addEventListener("click", function(){
+        var got = window.KanjiComplete.claimAllGrand();
+        renderCodex();
+        if (got) $("cxMeta").textContent =
+          "全制覇報酬を受け取った（" + got + "）";
+      });
+      return;
+    }
     if (cxLen === "story"){
       /* 物語ログ：既読の物語文を現在の復元状態で再描画する。
          取り戻した漢字が文章に映っていく変化の受け皿 */
@@ -18913,7 +19281,8 @@ reset();
     if (!tab) return;
     cxLen = tab.dataset.len === "dict" ? "dict"
       : tab.dataset.len === "guide" ? "guide"
-      : tab.dataset.len === "story" ? "story" : Number(tab.dataset.len);
+      : tab.dataset.len === "story" ? "story"
+      : tab.dataset.len === "kanji" ? "kanji" : Number(tab.dataset.len);
     cxArm = null;
     $("cxScroll").scrollTop = 0;
     renderCodex();
