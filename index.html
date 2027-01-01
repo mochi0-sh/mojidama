@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-31">
+<meta name="app-version" content="2026.12.31-32">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -5282,26 +5282,37 @@ window.CodexRewards = (function(){
    （既存セーブでも遡って数えられる）をそのまま使う。戦闘勝利と
    進化回数には全体カウンタが無かったため、本モジュールの
    stats で実装日から数える（既存セーブは0から）【暫定】。
-   設計書の条件・報酬の数値はすべて【提案】のまま実装した。 */
+   設計書の条件・報酬の数値はすべて【提案】のまま実装した。
+   【2027-01-01 第33段・監査修正】期間枠（デイリー／ウィークリー）の
+   戦闘系は、フロア単位の勝利数だと3フロアのイベント1回で埋まって
+   しまうため、監督決定により「ステージクリア単位」（kind:"clear"、
+   showClear で数える）に変更した。累計の戦闘勝利はフロア単位の
+   まま変えない。あわせて、イベント未解放時の解放条件表示／進捗の
+   単位（発見系は「語」）／シートを開いたまま日付を跨いだ際の
+   再描画／特殊形態の解放も進化回数に数える、を直した。 */
 window.Missions = (function(){
   var DEFS = {
     daily: [
-      {id:"d_win", label:"戦闘に3回勝つ", kind:"win", target:3,
-       reward:{shards:30}},
+      /* 戦闘系はクリア単位（第33段・監督決定）。id は受け取り記録の
+         継続のため従来の "d_win" のままにする */
+      {id:"d_win", label:"ステージを3回クリアする", kind:"clear", target:3,
+       unit:"回", reward:{shards:30}},
       {id:"d_res", label:"研究を1回行う", kind:"research", target:1,
-       reward:{shards:20}},
+       unit:"回", reward:{shards:20}},
       {id:"d_disc", label:"熟語を1つ発見する", kind:"discover", target:1,
-       reward:{kanji:1}},
+       unit:"語", reward:{kanji:1}},
       {id:"d_event", label:"イベントダンジョンを1回クリアする",
-       kind:"event", target:1, reward:{shards:40}}
+       kind:"event", target:1, unit:"回", reward:{shards:40}}
     ],
     weekly: [
-      {id:"w_win", label:"戦闘に25回勝つ", kind:"win", target:25,
-       reward:{shards:150}},
+      /* クリア単位での週目標：デイリー3回／日のペースに対し、毎日
+         遊ばなくても届く積み上げとして10回に置く（第33段） */
+      {id:"w_win", label:"ステージを10回クリアする", kind:"clear", target:10,
+       unit:"回", reward:{shards:150}},
       {id:"w_disc", label:"熟語を10語発見する", kind:"discover", target:10,
-       reward:{kanji:2}},
+       unit:"語", reward:{kanji:2}},
       {id:"w_event", label:"イベントダンジョンを5回クリアする",
-       kind:"event", target:5, reward:{shards:200}}
+       kind:"event", target:5, unit:"回", reward:{shards:200}}
     ],
     total: [
       {id:"c_disc", label:"発見した熟語", unit:"語", kind:"discoverTotal",
@@ -5320,7 +5331,9 @@ window.Missions = (function(){
     weekly:"月曜0時にリセットされます",
     total:"これまでの積み上げで受け取れます"
   };
-  var data = null, tab = "daily";
+  var data = null, tab = "daily", sheetTimer = null;
+  var periodGen = 0;  /* 期間リセットが起きるたびに増える世代番号 */
+  var sheetGen = -1;  /* シートが最後に描画した時点の世代番号 */
   function dayKey(){ return new Date().toDateString(); }
   function weekKey(){
     var d = new Date();
@@ -5328,7 +5341,7 @@ window.Missions = (function(){
     return d.toDateString();
   }
   function blankPeriod(key){
-    return {key:key, counts:{win:0, research:0, discover:0, event:0},
+    return {key:key, counts:{win:0, clear:0, research:0, discover:0, event:0},
             claimed:{}};
   }
   function load(){
@@ -5341,7 +5354,7 @@ window.Missions = (function(){
         var s = saved[p];
         if (s && typeof s.key === "string" && s.counts){
           data[p].key = s.key;
-          ["win", "research", "discover", "event"].forEach(function(k){
+          ["win", "clear", "research", "discover", "event"].forEach(function(k){
             if (isFinite(s.counts[k]))
               data[p].counts[k] = Math.max(0, Math.floor(s.counts[k]));
           });
@@ -5370,13 +5383,15 @@ window.Missions = (function(){
     var d = data, changed = false;
     if (d.daily.key !== dayKey()){ d.daily = blankPeriod(dayKey()); changed = true; }
     if (d.weekly.key !== weekKey()){ d.weekly = blankPeriod(weekKey()); changed = true; }
-    if (changed && saveIt !== false) save();
+    if (changed){ periodGen++; if (saveIt !== false) save(); }
     return changed;
   }
   function save(){
     if (window.GameSave) window.GameSave.update("missions", data);
   }
-  /* プレイ行動の記録。kind: win / research / discover / event / evolve */
+  /* プレイ行動の記録。kind: win（フロア勝利。累計専用）/ clear
+     （ステージクリア。期間枠の戦闘系はこちらで数える）/
+     research / discover / event / evolve */
   function record(kind, n){
     var d = load();
     n = Math.max(1, Math.floor(n) || 1);
@@ -5425,6 +5440,14 @@ window.Missions = (function(){
   /* 漢字報酬のプール：到達済み章（最終ステージをクリアした最大の章。
      未クリアでも第1章は到達済みとして扱う）のドロップ範囲の字。
      熟語ゼロ字（codexOnly）はドロップ対象外なので除く */
+  /* イベントダンジョンの解放判定（冒険側 eventsUnlocked と同じ条件：
+     ステージ1-5クリア）。未解放の間、イベント系ミッションには
+     解放条件を出す（第33段） */
+  function eventsUnlocked(){
+    var adv = window.GameSave ? window.GameSave.section("adventure") : null;
+    var cleared = (adv && adv.cleared) || {};
+    return !!cleared["1-5"];
+  }
   function reachedChapter(){
     var adv = window.GameSave ? window.GameSave.section("adventure") : null;
     var cleared = (adv && adv.cleared) || {};
@@ -5513,7 +5536,9 @@ window.Missions = (function(){
       ? '<span class="ms-done">受け取り済み</span>'
       : state === "ready"
         ? '<button type="button" class="ms-claim" ' + attrs + '>受け取る</button>'
-        : '<span class="ms-prog">' + Math.min(prog, target) + " / " + target + unit + '</span>';
+        : state === "locked"
+          ? '<span class="ms-prog">ステージ1-5クリアで解放</span>'
+          : '<span class="ms-prog">' + Math.min(prog, target) + " / " + target + unit + '</span>';
     /* 報酬アイコン（第32段）：字片＝墨の結晶、漢字＝絵馬の木札。
        達成した行（ready／done）には落款の「達成」印を重ねる */
     var ico = reward.kanji
@@ -5533,6 +5558,7 @@ window.Missions = (function(){
     var box = document.getElementById("missionList");
     if (!box) return;
     var d = load(); rollover(false);
+    sheetGen = periodGen;
     var html = "";
     if (tab === "total"){
       DEFS.total.forEach(function(m){
@@ -5549,8 +5575,10 @@ window.Missions = (function(){
       DEFS[tab].forEach(function(m){
         var claimed = !!d[tab].claimed[m.id];
         var c = d[tab].counts[m.kind];
-        var state = claimed ? "done" : (c >= m.target ? "ready" : "prog");
-        html += rowHtml(m.label, c, m.target, "回", m.reward, state,
+        var locked = m.kind === "event" && !eventsUnlocked();
+        var state = locked ? "locked"
+          : claimed ? "done" : (c >= m.target ? "ready" : "prog");
+        html += rowHtml(m.label, c, m.target, m.unit || "回", m.reward, state,
           'data-ms-period="' + tab + '" data-ms-id="' + m.id + '"');
       });
     }
@@ -5577,10 +5605,23 @@ window.Missions = (function(){
     note(NOTES[tab]);
     renderList(); refreshBadge();
     s.hidden = false;
+    /* シートを開いたまま0時（日・週の切り替わり）を跨いでも一覧が
+       古いままにならないよう、開いている間は1秒ごとにリセットを
+       検知して描き直す（第33段） */
+    if (sheetTimer) clearInterval(sheetTimer);
+    sheetTimer = setInterval(function(){
+      rollover();
+      /* リセット後の期間キーは描画時と同じ「今日」に戻るため、
+         キーの文字列比較では検知できない。世代番号で比べる */
+      if (periodGen !== sheetGen){
+        note(NOTES[tab]); renderList(); refreshBadge();
+      }
+    }, 1000);
   }
   function closeSheet(){
     var s = document.getElementById("missionSheet");
     if (s) s.hidden = true;
+    if (sheetTimer){ clearInterval(sheetTimer); sheetTimer = null; }
   }
   function wire(){
     var btn = document.getElementById("homeMissionBtn");
@@ -5625,9 +5666,12 @@ window.Missions = (function(){
   return {record: record, refreshBadge: refreshBadge,
           claimableCount: claimableCount,
           openSheet: openSheet, closeSheet: closeSheet,
+          /* 図鑑完成報酬の漢字プールを到達済み章に制限するために公開
+             （第33段。ミッションの漢字報酬と同じ kanjiPool を使う） */
+          reachedKanjiPool: kanjiPool,
           /* 検証用フック */
           _defs: DEFS, _load: load, _totalValue: totalValue,
-          _reachedChapter: reachedChapter};
+          _reachedChapter: reachedChapter, _eventsUnlocked: eventsUnlocked};
 })();
 
 
@@ -14895,6 +14939,9 @@ reset();
   }
 
   function showClear(st){
+    /* ミッション期間枠の戦闘系はステージクリア単位で数える（第33段・
+       監督決定。フロア勝利は累計専用として handleBattleEnd 側に残す） */
+    if(window.Missions) window.Missions.record("clear", 1);
     if(st.event && window.Missions) window.Missions.record("event", 1);
     var next = st.event ? null : STAGES[STAGES.indexOf(st) + 1];
     var firstClear = !st.event && !cleared[st.id];
@@ -15804,6 +15851,15 @@ reset();
         }
       });
     });
+    /* 到達済み章のプールに制限する（第33段。ミッションの漢字報酬と
+       同じ線引きで、全開放級の字が序盤に渡らないようにする） */
+    if (window.Missions && window.Missions.reachedKanjiPool){
+      var allowed = {};
+      window.Missions.reachedKanjiPool().forEach(function(c){
+        allowed[c] = true;
+      });
+      out = out.filter(function(c){ return allowed[c]; });
+    }
     return out;
   }
   var spToastTimer = null;
@@ -17226,6 +17282,9 @@ reset();
     grTarget = key;
     grTab = "status";
     saveSpirits();
+    /* 特殊形態の解放もミッション累計「進化回数」に数える（第33段。
+       解放なしでは段階20回が退化→再進化の反復でしか届かなかった） */
+    if (window.Missions) window.Missions.record("evolve", 1);
     if (window.GameAudio) {
       window.GameAudio.se("evolution");
       window.GameAudio.se("chain", {delay:.72, gain:.8});
