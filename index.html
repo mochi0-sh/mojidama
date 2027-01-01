@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-39">
+<meta name="app-version" content="2026.12.31-40">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -227,6 +227,11 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-title .ti-credit img{height:24px;width:auto;display:block;
   filter:drop-shadow(0 0 3px rgba(250,246,234,.9))
          drop-shadow(0 1px 5px rgba(250,246,234,.75))}
+#scr-title .ti-edition{position:relative;z-index:2;margin-top:8px;flex:none;
+  font-family:"Noto Sans JP",sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:.35em;color:#f3ead8;background:rgba(35,33,28,.72);
+  border:1px solid rgba(201,164,78,.65);border-radius:999px;
+  padding:3px 10px 3px 14px}
 @media (max-height:660px){#scr-title .ti-credit{margin-top:8px}
   #scr-title .ti-credit img{height:20px}}
 /* 更新バナー（新しい版を検知したときだけ出る） */
@@ -4525,6 +4530,7 @@ body{position:fixed;inset:0;width:100%}
   </button>
 
   <div class="ti-credit"><img src="assets/studio-haniwo-logo.png" alt="STUDIO HANIWO スタジオ ハニヲ"></div>
+  <div class="ti-edition" id="tiEditionLabel" hidden>体験版</div>
 
   <!-- ホーム画面に追加（PWA）の案内 -->
   <div class="ti-scrim" id="tiInstallScrim">
@@ -5240,6 +5246,33 @@ body{position:fixed;inset:0;width:100%}
   <button type="button" class="tut-skip" id="tutSkip">スキップ</button>
 </div>
 <script>
+/* ===== 配布形態の設定（Edition・2027-01-02 第41段）=====
+   制限はすべてこの1ブロックの値で決まる。実装側は edition の
+   文字列ではなく contentMaxChapter と features.* の値だけを見る
+   （設計書 design-trial-build-2027-01-01 §2）。
+   体験版はビルドスクリプトが BEGIN〜END の間だけを体験版の値に
+   差し替えて生成する。正本のこのブロックは製品版の値が正本。
+   MojidamaEdition が無い文脈では製品版として動くのが既定 */
+/* MOJIDAMA-EDITION-BEGIN */
+window.MojidamaEdition = {
+  edition: "full",
+  contentMaxChapter: 22,
+  features: {
+    eventDungeons: true,
+    missions: true,
+    gattai: true,
+    reviewMode: true,
+    updateBanner: true,
+    serviceWorker: true
+  },
+  saveKeySuffix: "",
+  importEditions: ["full"],
+  trialLabel: "",
+  feedbackUrl: ""
+};
+/* MOJIDAMA-EDITION-END */
+</script>
+<script>
 /* ===== 進行保存 =====
    字片・スタミナ・冒険者レベル、発見熟語・試行記録、所持漢字、
    字霊のレベル・経験値・進化・装備、ステージクリア・解放、
@@ -5265,7 +5298,7 @@ window.fmtShards = function(n){
   return oku.toFixed(2).replace(/\.?0+$/, "") + "億";
 };
 window.GameSave = (function(){
-  var KEY = "zi-ling-save-v1";
+  var KEY = "zi-ling-save" + ((window.MojidamaEdition && window.MojidamaEdition.saveKeySuffix) || "") + "-v1";
   var data = null, loaded = false, timer = null, dirty = false;
   function load(){
     if (loaded) return data;
@@ -6140,6 +6173,8 @@ window.Missions = (function(){
     updateChrome();
   }
   function openSheet(){
+    if (window.MojidamaEdition && window.MojidamaEdition.features &&
+        window.MojidamaEdition.features.missions === false) return;
     var s = document.getElementById("missionSheet");
     if (!s) return;
     load(); rollover();
@@ -6166,6 +6201,9 @@ window.Missions = (function(){
   }
   function wire(){
     var btn = document.getElementById("homeMissionBtn");
+    if (btn && window.MojidamaEdition && window.MojidamaEdition.features &&
+        window.MojidamaEdition.features.missions === false)
+      btn.hidden = true;
     if (btn && !btn.__msWired){
       btn.__msWired = true;
       btn.addEventListener("click", function(){
@@ -6249,10 +6287,15 @@ window.WordWitness = (function(){
 })();
 
 window.ReviewMode = (function(){
-  var ENABLED = true; /* ← 本番リリースでは false にする */
-  var SAVE_KEY = "zi-ling-save-v1";
-  var BACKUP_KEY = "zi-ling-review-backup-v1";
-  var ACTIVE_KEY = "zi-ling-review-active-v1";
+  /* 確認モードの入口は Edition の reviewMode で決める
+     （第41段。体験版では false＝入口なし。本番リリースで
+     製品版ごと止める場合もこの値を false にする） */
+  var ENABLED = !(window.MojidamaEdition && window.MojidamaEdition.features &&
+                window.MojidamaEdition.features.reviewMode === false);
+  var RSUF = ((window.MojidamaEdition && window.MojidamaEdition.saveKeySuffix) || "");
+  var SAVE_KEY = "zi-ling-save" + RSUF + "-v1";
+  var BACKUP_KEY = "zi-ling-review-backup" + RSUF + "-v1";
+  var ACTIVE_KEY = "zi-ling-review-active" + RSUF + "-v1";
   var NONE = "__none__";
   function ls(){ try { return window.localStorage; } catch (e) { return null; } }
   function isActive(){
@@ -7139,6 +7182,11 @@ window.ChapterFeatures = (function(){
   }
   function cleared(id){ return !!clearedMap()[id]; }
   function chapterUnlocked(no){
+    /* 配布形態の到達上限（第41段）。体験版では第7章以降は
+       前章をクリアしても開かない */
+    var maxCh = (window.MojidamaEdition &&
+                 window.MojidamaEdition.contentMaxChapter) || 22;
+    if (no > maxCh) return false;
     /* 前の章の最終ステージ（章ごとに違う：1〜8章は5、9〜12章は6） */
     var LAST_STAGE = {1:5, 2:5, 3:5, 4:5, 5:5, 6:5,
                         7:5, 8:5, 9:6, 10:6, 11:6, 12:6,
@@ -7391,7 +7439,7 @@ window.GameAudio = (function(){
   var SCREEN_BGM = {title:"home", home:"home", spirits:"home", growth:"home",
                     codex:"home", inventory:"home", settings:"home",
                     research:"research", adventure:"chapter"};
-  var KEY = "zi-ling-audio-v1";
+  var KEY = "zi-ling-audio" + ((window.MojidamaEdition && window.MojidamaEdition.saveKeySuffix) || "") + "-v1";
   var prefs = {bgm:60, se:80, bgmMute:false, seMute:false};
   try {
     var saved = JSON.parse(window.localStorage.getItem(KEY) || "null");
@@ -9247,6 +9295,8 @@ function gattaiCost(word, nParts){
 }
 window.GattaiBridge = {
   unlocked: function(){
+    if (window.MojidamaEdition && window.MojidamaEdition.features &&
+        window.MojidamaEdition.features.gattai === false) return false;
     return !!(window.ChapterFeatures && window.ChapterFeatures.gattaiUnlocked());
   },
   ready: function(){ return state.ready; },
@@ -12169,7 +12219,7 @@ function ultHeal(amount, all){
    killconfirm を使用／オフ設定は「戦闘演出」一括オン・オフ。
    設定の保存先は音設定と同じローカル保存に寄せ、本体セーブには混ぜない */
 var BattleFeel = (function(){
-  var KEY = "zi-ling-battle-feel-v1";
+  var KEY = "zi-ling-battle-feel" + ((window.MojidamaEdition && window.MojidamaEdition.saveKeySuffix) || "") + "-v1";
   var enabled = true;
   try {
     if (window.localStorage.getItem(KEY) === "off") enabled = false;
@@ -13490,7 +13540,8 @@ reset();
   }, true);
   window.addEventListener("load", function(){
     var roles = ["a", "b", "c", "mid", "strong", "boss"], queue = [];
-    for(var ch = 1; ch <= 22; ch++)
+    for(var ch = 1; ch <= ((window.MojidamaEdition &&
+      window.MojidamaEdition.contentMaxChapter) || 22); ch++)
       roles.forEach(function(r){ queue.push("assets/battle/chara/enemy_ch" + ch + "_" + r + ".webp"); });
     (function next(){
       var src = queue.shift();
@@ -14383,6 +14434,10 @@ reset();
         return "ステージ" + st.id + "クリアで第" + st.chapter + "章を制覇しよう";
       return "ステージ" + st.id + "をクリアしよう";
     }
+    if (window.MojidamaEdition &&
+        window.MojidamaEdition.contentMaxChapter < 22)
+      return (window.MojidamaEdition.trialLabel || "体験版") +
+        "クリア！　研究や周回で、言葉集めはまだまだ続けられます";
     return "全22章を制覇した。研究で熟語を集め、合体研究で言葉を重ねていこう";
   }
   function renderGoal(){
@@ -14444,6 +14499,10 @@ reset();
   /* 試練の間は解放章のクリアで開く（I＝第6章／II＝第12章／III＝第22章） */
   function trialUnlocked(st){ return !!cleared[st.unlockStage]; }
   function isUnlocked(st){
+    /* 体験版ではイベント系はタブごと無いが、解放判定でも塞ぐ */
+    if(st.event && window.MojidamaEdition && window.MojidamaEdition.features &&
+       window.MojidamaEdition.features.eventDungeons === false)
+      return false;
     if(st.eventKind === "trial")
       return trialUnlocked(st);
     if(st.eventKind === "weekday")
@@ -14645,6 +14704,11 @@ reset();
   }
 
   function renderEvent(){
+    if (window.MojidamaEdition && window.MojidamaEdition.features &&
+        window.MojidamaEdition.features.eventDungeons === false){
+      $("advEvent").innerHTML = "";
+      return;
+    }
     var unlocked = eventsUnlocked();
     var open = eventOpenToday(), remain = eventRemaining();
     var expRemain = expEventRemaining();
@@ -14731,7 +14795,12 @@ reset();
   function chapterStages(no){
     return STAGES.filter(function(st){ return st.chapter === no; });
   }
-  function chapterUnlocked(no){ return isUnlocked(chapterStages(no)[0]); }
+  function chapterUnlocked(no){
+    var maxCh = (window.MojidamaEdition &&
+                 window.MojidamaEdition.contentMaxChapter) || 22;
+    if (no > maxCh) return false;
+    return isUnlocked(chapterStages(no)[0]);
+  }
   var ADV_PARTS = [
     { no:1, name:"第一編", from:1, to:6 },
     { no:2, name:"第二編", from:7, to:12 },
@@ -14745,8 +14814,11 @@ reset();
   /* その編で表示できる章（解放済みの章） */
   function partVisibleChapters(partNo){
     var p = ADV_PARTS[partNo - 1];
+    var maxCh = (window.MojidamaEdition &&
+                 window.MojidamaEdition.contentMaxChapter) || 22;
     return CHAPTERS.filter(function(ch){
-      return ch.no >= p.from && ch.no <= p.to && chapterUnlocked(ch.no);
+      return ch.no >= p.from && ch.no <= p.to && ch.no <= maxCh &&
+        chapterUnlocked(ch.no);
     });
   }
   /* 現在地：解放済みで未クリアのステージが残る最先端の章。
@@ -15722,6 +15794,12 @@ reset();
   }
 
   function showClear(st){
+    var ED = window.MojidamaEdition;
+    /* 体験版の最終到達点（範囲内の最後の章の最終ステージ）の
+       初クリアは、解放文ではなく終了カードに差し替える（第41段） */
+    var trialEnd = !!(ED && ED.contentMaxChapter < 22 && !st.event &&
+      st.chapter === ED.contentMaxChapter &&
+      Number(String(st.id).split("-")[1]) === chapterStages(st.chapter).length);
     /* ミッション期間枠の戦闘系はステージクリア単位で数える（第33段・
        監督決定。フロア勝利は累計専用として handleBattleEnd 側に残す） */
     if(window.Missions) window.Missions.record("clear", 1);
@@ -15815,13 +15893,24 @@ reset();
     if(firstClear && st.id === "4-5")
       featureTexts.push("特殊形態の手がかりが現れた。字霊一覧で、進化とは違う姿の気配を確認しよう");
     if(firstClear && st.id === "5-5")
-      featureTexts.push("次は小学校最後の第6章。その先には、中学・高校への扉が待っている");
+      featureTexts.push(ED && ED.contentMaxChapter <= 6
+        ? "次は小学校最後の第6章。名前のない「空白」に挑む準備をしよう"
+        : "次は小学校最後の第6章。その先には、中学・高校への扉が待っている");
     if(firstClear && st.id === "6-5")
       featureTexts.push("小学校の区切りを越えた。第二編・第7章が解放され、中学生の漢字が落ちるようになった");
     if(firstClear && st.id === "9-6")
       featureTexts.push("中学校の区切りを越えた。第10章が解放され、高校生の漢字が落ちるようになった");
+    if (trialEnd && firstClear){
+      unlockText = "";
+      featureTexts = [
+        "体験版はここまでです。遊んでくれてありがとうございました",
+        "『字霊（もじだま）』は現在開発中です。製品版では、この先の冒険も用意しています",
+        "感想をいただけると、開発のいちばんの励みになります"];
+    }
     var nextStepText =
-      (firstClear && st.id === "1-5")
+      trialEnd && firstClear
+        ? "研究や周回で、言葉集めはまだまだ続けられます"
+        : (firstClear && st.id === "1-5")
         ? "イベントも解放された。経験値ダンジョンと字片の洞窟に挑戦できる"
         : pendingJoin.length
         ? "新しい仲間が待っている。ホームで編成と育成を確認しよう"
@@ -15888,6 +15977,10 @@ reset();
         featureTexts.map(function(t){
           return '<p class="adv-feature">' + esc(t) + "</p>";
         }).join("") +
+        (trialEnd && firstClear && ED.feedbackUrl
+          ? '<p class="adv-feature"><a href="' + ED.feedbackUrl +
+            '" target="_blank" rel="noopener">感想を送る（フォームが開きます）</a></p>'
+          : "") +
         (firstClear && !st.event && window.Story
           ? window.Story.chapterClearHtml(st.chapter,
               Number(String(st.id).split("-")[1]), FOES[st.boss].name)
@@ -15986,7 +16079,14 @@ reset();
   /* ---------- 階層: 章選択 → ステージ選択 ---------- */
   /* 通常／イベントはタブで切り替える。イベントカードを章の上に常時並べない */
   var advTab = "normal";
+  /* 体験版ではイベントタブ自体を出さない（第41段） */
+  if (window.MojidamaEdition && window.MojidamaEdition.features &&
+      window.MojidamaEdition.features.eventDungeons === false)
+    $("advTabEvent").hidden = true;
   function setAdvTab(tab){
+    if (tab === "event" && window.MojidamaEdition && window.MojidamaEdition.features &&
+        window.MojidamaEdition.features.eventDungeons === false)
+      tab = "normal";
     advTab = tab === "event" ? "event" : "normal";
     var isEvent = advTab === "event";
     $("advNormalPanel").hidden = isEvent;
@@ -18953,7 +19053,10 @@ reset();
                     window.ReviewMode.isActive());
   function renderReviewUi(){
     var vm = document.querySelector('meta[name="app-version"]');
-    $("setVersionVal").textContent = vm ? vm.getAttribute("content") : "―";
+    var vtext = vm ? vm.getAttribute("content") : "―";
+    if (window.MojidamaEdition && window.MojidamaEdition.trialLabel)
+      vtext += "（" + window.MojidamaEdition.trialLabel + "）";
+    $("setVersionVal").textContent = vtext;
     reviewOn = !!(window.ReviewMode && window.ReviewMode.enabled &&
                   window.ReviewMode.isActive());
     $("reviewCard").hidden = !reviewOn;
@@ -19031,7 +19134,7 @@ reset();
      チェックサム付きの文字列にする。読み込みは検証してから
      内容の要約を見せて確認を挟み、不正データは弾く。
      音量設定も一緒に運ぶ（無くても読み込める） */
-  var AUDIO_KEY = "zi-ling-audio-v1";
+  var AUDIO_KEY = "zi-ling-audio" + ((window.MojidamaEdition && window.MojidamaEdition.saveKeySuffix) || "") + "-v1";
   var ioArea = $("setIoArea"), ioMsg = $("setIoMsg");
   function ioSay(text, err){
     ioMsg.textContent = text;
@@ -19060,6 +19163,7 @@ reset();
     catch (e) { audio = null; }
     var payload = JSON.stringify({
       app: "mojidama", format: 1, exportedAt: Date.now(),
+      edition: (window.MojidamaEdition && window.MojidamaEdition.edition) || "full",
       data: window.GameSave.exportData(), audio: audio
     });
     var body = b64encode(payload);
@@ -19088,6 +19192,13 @@ reset();
     if (!payload || payload.app !== "mojidama" || payload.format !== 1 ||
         !payload.data || payload.data.version !== 1)
       return {error: "字霊の引き継ぎデータではないようだ。今の進行はそのまま残っている。"};
+    /* 配布形態が違う引き継ぎは混ぜない（第41段）。edition が無い
+       旧形式は製品版のものとして扱う */
+    var payloadEdition = payload.edition || "full";
+    var importOk = (window.MojidamaEdition &&
+                    window.MojidamaEdition.importEditions) || ["full"];
+    if (importOk.indexOf(payloadEdition) < 0)
+      return {error: "この引き継ぎデータは別の版のものだ。今の進行はそのまま残っている。"};
     var sections = ["title","story","adventurer","research",
                     "adventure","spirits","playstats"], has = false;
     for (var i = 0; i < sections.length; i++){
@@ -19286,6 +19397,13 @@ reset();
           return len === 5 ? e.len >= 5 : e.len === len; }).length + "語";
     });
     document.querySelectorAll("#cxTabs .lb-tab").forEach(function(tab){
+      if (tab.dataset.len === "5" && window.MojidamaEdition && window.MojidamaEdition.features &&
+          window.MojidamaEdition.features.gattai === false){
+        /* .lb-tab は CSS で display:flex のため hidden 属性だけでは
+           消えない。display も明示する */
+        tab.hidden = true;
+        tab.style.display = "none";
+      }
       var on = tab.dataset.len === "dict" ? cxLen === "dict"
         : tab.dataset.len === "guide" ? cxLen === "guide"
         : tab.dataset.len === "story" ? cxLen === "story"
@@ -19844,7 +19962,7 @@ reset();
     if (ev.target === newScrim) closeNew();
   });
   $("tiNewOk").addEventListener("click", function(){
-    try { window.sessionStorage.setItem("zi-ling-start-new", "1"); } catch (e) {}
+    try { window.sessionStorage.setItem("zi-ling-start-new" + ((window.MojidamaEdition && window.MojidamaEdition.saveKeySuffix) || ""), "1"); } catch (e) {}
     window.GameSave.reset();
     window.location.reload(); /* 最初の状態で開き直してホームへ */
   });
@@ -19859,8 +19977,8 @@ reset();
   /* 「消して始める」の開き直し直後は開始画面を飛ばす */
   var startNew = false;
   try {
-    startNew = window.sessionStorage.getItem("zi-ling-start-new") === "1";
-    if (startNew) window.sessionStorage.removeItem("zi-ling-start-new");
+    startNew = window.sessionStorage.getItem("zi-ling-start-new" + ((window.MojidamaEdition && window.MojidamaEdition.saveKeySuffix) || "")) === "1";
+    if (startNew) window.sessionStorage.removeItem("zi-ling-start-new" + ((window.MojidamaEdition && window.MojidamaEdition.saveKeySuffix) || ""));
   } catch (e) {}
   if (startNew) enterGame(true);
 })();
@@ -20481,6 +20599,12 @@ window.Tutorial = (function(){
     "assets/inline/5baf1b3054.png"
   ];
 
+  var edLabel = document.getElementById("tiEditionLabel");
+  if (edLabel && window.MojidamaEdition && window.MojidamaEdition.trialLabel){
+    edLabel.textContent = window.MojidamaEdition.trialLabel;
+    edLabel.hidden = false;
+  }
+
   var standalone = (window.matchMedia &&
       window.matchMedia("(display-mode: standalone)").matches) ||
     window.navigator.standalone === true;
@@ -20538,7 +20662,9 @@ window.Tutorial = (function(){
   });
 
   /* --- Service Worker 登録（可能な環境でのみ） --- */
-  if ("serviceWorker" in navigator && window.isSecureContext){
+  if ((!(window.MojidamaEdition && window.MojidamaEdition.features) ||
+       window.MojidamaEdition.features.serviceWorker !== false) &&
+      "serviceWorker" in navigator && window.isSecureContext){
     navigator.serviceWorker.register("sw.js", {scope: "./"})
       .then(function(reg){
         /* SW の更新検知だけではバナーを出さない。本体の版が実際に
@@ -20560,6 +20686,8 @@ window.Tutorial = (function(){
 
   /* --- オフライン用キャッシュ保存（起動に必要な最小限） --- */
   function warmCache(){
+    if (window.MojidamaEdition && window.MojidamaEdition.features &&
+        window.MojidamaEdition.features.serviceWorker === false) return;
     if (!("caches" in window)) return;
     try {
       caches.open(CACHE).then(function(cache){
@@ -20593,6 +20721,8 @@ window.Tutorial = (function(){
   }
   var lastCheck = 0;
   function checkUpdate(force){
+    if (window.MojidamaEdition && window.MojidamaEdition.features &&
+        window.MojidamaEdition.features.updateBanner === false) return;
     var now = Date.now();
     if (bannerShown) return;
     if (!force && now - lastCheck < 60000) return;
