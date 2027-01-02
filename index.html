@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-42">
+<meta name="app-version" content="2026.12.31-43">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3452,6 +3452,9 @@ body{position:fixed;inset:0;width:100%}
   padding:0 5px;border-radius:999px;background:#b03a2a;color:#fff;
   font-size:11px;font-weight:900;line-height:19px;text-align:center}
 @media (max-height:720px){#scr-home .home-mission{top:calc(var(--safe-t) + 130px)}}
+/* .home-mission は display:flex のため、hidden 属性だけでは消えない
+   （第46段：体験版でミッションボタンが実表示された漏れの修正） */
+#scr-home .home-mission[hidden]{display:none!important}
 /* ミッションシートの見た目（2027-01-01 第31段・2度目の作り直し）：
    第30段は色・グラデ・角丸の数値だけを既存シートに寄せたが、監督の
    実機判定は「タブがまだピル型、行カードが白く浮く」のままだった。
@@ -3991,6 +3994,10 @@ body{position:fixed;inset:0;width:100%}
 #scr-adventure .adv-tab.on small{color:#8a6a1e}
 #scr-adventure .adv-tab:active{transform:translateY(1px)}
 #scr-adventure .adv-tab-panel[hidden]{display:none!important}
+/* .adv-tab / .adv-tabs は display:flex のため、hidden 属性だけでは
+   消えない（第46段：体験版でイベントタブが実表示された漏れの修正） */
+#scr-adventure .adv-tab[hidden]{display:none!important}
+#scr-adventure .adv-tabs[hidden]{display:none!important}
 /* 編タブ（第一編／第二編／第三編）: 通常パネルの中で章を編ごとに切り替える。
    到達していない編（解放済みの章が1つもない編）のタブは出さない */
 #scr-adventure .adv-part-tabs{display:flex;gap:4px;margin:0 0 12px;padding:4px;
@@ -11918,7 +11925,11 @@ function advance(){
     }
     q.u.actCount = (q.u.actCount || 0) + 1;
     q.u.defending = false; /* 自分の番が来たら防御は解ける */
-    activeUnit = q.u; selSkill = null; render(); return;
+    /* 新しい番は必ず1段階目から（第46段）。行動者が前と同じ字霊でも
+       （ソロ・次ラウンド）コマンド段階を持ち越さない。以前は render() の
+       「行動者が変わったら戻す」判定が同一字霊で効かず、技発動後の番が
+       熟語技画面のまま始まってチュートリアルの防御案内と食い違った */
+    activeUnit = q.u; selSkill = null; cmdStage = "root"; render(); return;
   }
   activeUnit = null;
   nextRound();
@@ -12801,7 +12812,7 @@ function act(unit, cmd, skillName, combo, allyTarget){
       postureHit(t, post, unit); checkEnemy(t);
     }
   }
-  activeUnit = null; selSkill = null;
+  activeUnit = null; selSkill = null; cmdStage = "root";
   advance();
   if (fx && !over){
     /* 演出ロックは短く。バナー（連鎖・ブレイク・奥義）の時だけ少し長く見せる */
@@ -16209,10 +16220,16 @@ reset();
   /* ---------- 階層: 章選択 → ステージ選択 ---------- */
   /* 通常／イベントはタブで切り替える。イベントカードを章の上に常時並べない */
   var advTab = "normal";
-  /* 体験版ではイベントタブ自体を出さない（第41段） */
+  /* 体験版ではイベントタブ自体を出さない（第41段）。第46段で、タブ
+     バーごと隠す形に改めた：ボタン単体の hidden は display:flex の
+     CSS に負けて実表示されていた。バーが消えた分、章一覧がそのまま
+     上に詰まる（通常ダンジョン側のレイアウトは崩れない） */
   if (window.MojidamaEdition && window.MojidamaEdition.features &&
-      window.MojidamaEdition.features.eventDungeons === false)
+      window.MojidamaEdition.features.eventDungeons === false){
     $("advTabEvent").hidden = true;
+    var advTabsBar = document.querySelector("#scr-adventure .adv-tabs");
+    if (advTabsBar) advTabsBar.hidden = true;
+  }
   function setAdvTab(tab){
     if (tab === "event" && window.MojidamaEdition && window.MojidamaEdition.features &&
         window.MojidamaEdition.features.eventDungeons === false)
@@ -19510,6 +19527,17 @@ reset();
   }
   function renderCodex(){
     var list = $("cxList"), meta = $("cxMeta");
+    /* 体験版の合体タブ非表示は、データ読み込み完了を待たずに効かせる
+       （第46段）。以前は ready 後の分岐でしか隠しておらず、読み込み中は
+       「合体」タブが実表示されていた */
+    if (window.MojidamaEdition && window.MojidamaEdition.features &&
+        window.MojidamaEdition.features.gattai === false){
+      document.querySelectorAll('#cxTabs .lb-tab[data-len="5"]')
+        .forEach(function(tab){
+          tab.hidden = true;
+          tab.style.display = "none";
+        });
+    }
     if (!ready()){
       $("cxFoundNum").textContent = "―";
       meta.textContent = "漢字データを読み込んでいます…";
@@ -20610,10 +20638,28 @@ window.Tutorial = (function(){
       }
     }
   }
+  /* 案内対象が今の画面に無い時は、案内を出す前に画面を案内に合わせる
+     （第46段）。戦闘のコマンドが一段深い画面（熟語技・奥義・対象選択）
+     のままステップが始まったら「戻る」で1段階目へ戻し、技カードの
+     二度タップ等で対象の行動が済んでしまったステップは次へ送る。
+     対象がカード内にあるステップ（blockingOverlay）では何もしない */
+  function recoverStep(step){
+    if (step.mode !== "tap" || blockingOverlay(step)) return false;
+    if (resolveTarget(step)) return false;
+    if (!screenOn("battle")) return false;
+    var back = document.querySelector("#cmdzone .backbtn");
+    if (back){ back.click(); return true; }
+    if (step.phase === "戦闘" && screenOn("battle")){
+      var rb = rootBtn("通常攻撃");
+      if (rb && !rb.disabled){ advance(); return true; }
+    }
+    return false;
+  }
   function tick(){
     if (!active) return;
     var step = steps[idx];
     if (!step) return;
+    if (recoverStep(step)){ layout(); return; }
     layout();
     if (step.mode === "free"){
       if (step.wait && step.wait()){ advance(); return; }
