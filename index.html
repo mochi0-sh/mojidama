@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-43">
+<meta name="app-version" content="2026.12.31-44">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -2559,7 +2559,7 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
   font-family:inherit;font-size:15px;font-weight:700;outline:none;
 }
 #scr-growth .gr-search:focus{border-color:var(--gold-bright);box-shadow:0 0 0 3px rgba(201,164,78,.35)}
-#scr-growth .gr-grades{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin-top:9px}
+#scr-growth .gr-grades{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:9px}
 #scr-growth .gr-grades button{
   min-height:40px;border-radius:10px;white-space:nowrap;
   background:rgba(253,248,234,.85);color:#6d6250;
@@ -5105,11 +5105,11 @@ body{position:fixed;inset:0;width:100%}
         <div class="grade-wrap">
           <button type="button" class="grade-btn" id="kanjiGradeBtn" aria-haspopup="listbox"
             aria-expanded="false" aria-controls="kanjiGradePanel"
-            aria-label="学年の絞り込み：小1。タップで変える"><span id="kanjiGradeLabel">小1</span><span class="sort-caret" aria-hidden="true">▾</span></button>
+            aria-label="学年の絞り込み：全て。タップで変える"><span id="kanjiGradeLabel">全て</span><span class="sort-caret" aria-hidden="true">▾</span></button>
           <div class="grade-panel" id="kanjiGradePanel" role="listbox" aria-label="学年で絞り込む" hidden>
             <div class="grade-filter" id="gradeFilter" role="group" aria-label="学年で絞り込む">
-              <button type="button" data-grade="0" aria-pressed="false" aria-label="全学年の漢字2127字"><span class="sort-check" aria-hidden="true"></span>全て<small>2127字</small></button>
-              <button type="button" data-grade="1" class="on" aria-pressed="true" aria-label="小1の漢字80字"><span class="sort-check" aria-hidden="true">✓</span>小1<small>80字</small></button>
+              <button type="button" data-grade="0" class="on" aria-pressed="true" aria-label="全学年の漢字2127字"><span class="sort-check" aria-hidden="true">✓</span>全て<small>2127字</small></button>
+              <button type="button" data-grade="1" aria-pressed="false" aria-label="小1の漢字80字"><span class="sort-check" aria-hidden="true"></span>小1<small>80字</small></button>
               <button type="button" data-grade="2" aria-pressed="false" aria-label="小2の漢字160字"><span class="sort-check" aria-hidden="true"></span>小2<small>160字</small></button>
               <button type="button" data-grade="3" aria-pressed="false" aria-label="小3の漢字200字"><span class="sort-check" aria-hidden="true"></span>小3<small>200字</small></button>
               <button type="button" data-grade="4" aria-pressed="false" aria-label="小4の漢字202字"><span class="sort-check" aria-hidden="true"></span>小4<small>202字</small></button>
@@ -8543,7 +8543,11 @@ function discoveredForKey(key){
 var state;
 function resetState(){
   state = {
-    material: 0, stock: {}, len: 2, grade: 1,
+    /* 学年絞り込みの初期値は「全て」(grade 0)。絞り込みは狭めるための
+       操作なので、初期状態で勝手に狭まっていてはいけない
+       （2027-01-02 監督指摘・第47段）。grade はセーブの保存対象外
+       （saveResearch に含めない）ため、起動のたびに「全て」で始まる */
+    material: 0, stock: {}, len: 2, grade: 0,
     query: "", sort: "owned", ownedOnly: false, aura: false,
     selByLen: {2:[null,null], 3:[null,null,null], 4:[null,null,null,null]},
     mode: "research",
@@ -9373,14 +9377,23 @@ window.ResearchBridge = {
 };
 var CODEX_ONLY = []; /* 熟語ゼロ字（図鑑所属のみ）。K には入れない */
 function fetchResearchText(base){
-  var useGzip = typeof DecompressionStream === "function";
-  var url = useGzip ? base + ".bin" : base + ".tsv";
-  return fetch(url).then(function(r){
-    if(!r.ok) throw new Error("HTTP " + r.status);
-    if(useGzip && r.body && r.body.pipeThrough){
-      return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
-    }
-    return r.text();
+  function attempt(url, gzip){
+    return fetch(url).then(function(r){
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      if(gzip && r.body && r.body.pipeThrough){
+        return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).text();
+      }
+      return r.text();
+    });
+  }
+  if(typeof DecompressionStream !== "function")
+    return attempt(base + ".tsv", false);
+  /* gzip経路が「使えるか」は typeof でしか判定できない。実行時に
+     失敗したら（ブラウザのストリーム処理の差異など）、非圧縮TSVへ
+     自動で切り替える。片方の経路の失敗で読み込み全体が止まらない
+     ようにする（2027-01-02 第47段：体験版で読み込み失敗が実発生） */
+  return attempt(base + ".bin", true).catch(function(){
+    return attempt(base + ".tsv", false);
   });
 }
 
@@ -9507,20 +9520,29 @@ window.GattaiBridge = {
   }
 };
 
-function loadData(){
-  state.loadError = false; state.loadPct = 0;
-  renderGrid(true);
-  /* 全開放分は別ファイル。見出し名で節を判定するパーサにしたので、
-     2ファイルを連結して1回で読める（判定・図鑑は常に全データ） */
+/* 全開放分は別ファイル。見出し名で節を判定するパーサにしたので、
+   2ファイルを連結して1回で読める（判定・図鑑は常に全データ）。
+   一時的な回線失敗などに備え、失敗したら自動でもう一度だけ試す
+   （2027-01-02 第47段） */
+function loadDataFiles(attempt){
   fetchResearchText("assets/research/research-high")
   .then(function(t1){
     return fetchResearchText("assets/research/research-fullunlock")
       .then(function(t2){ return t1 + "\n" + t2; });
   }).then(parseData).catch(function(){
+    if(attempt < 1){ loadDataFiles(attempt + 1); return; }
     state.loadError = true;
     renderAll();
   });
-  /* 図鑑専用漢字は遅れて読み込む（研究・ドロップには一切使わない） */
+}
+function loadData(){
+  state.loadError = false; state.loadPct = 0;
+  renderGrid(true);
+  loadDataFiles(0);
+  /* 図鑑専用漢字は遅れて読み込む（研究・ドロップには一切使わない）。
+     再読み込みのたびに重ねて読み込むと図鑑専用漢字が重複するため、
+     読み込み済みなら二度目は行わない */
+  if(CODEX_ONLY.length) return;
   fetch("assets/research/codex-kanji-fullunlock.tsv").then(function(r){
     return r.ok ? r.text() : "";
   }).then(function(text){
@@ -17432,7 +17454,7 @@ reset();
   var grPickerSlot = null;        /* 0..3 / "ult" */
   var grSheetMode = "pick";       /* menu（詳細・コマンド） / pick（入れ替え候補） */
   var grPickTab = "kanji";        /* kanji（単漢字） / word（二字熟語） */
-  var grPickGrade = 1;
+  var grPickGrade = 0; /* 0=全て。絞り込みの初期値は「全て」（2027-01-02 監督指摘・第47段） */
   var grPickQuery = "";
   var grToastTimer = null;
 
@@ -18852,7 +18874,7 @@ reset();
         'placeholder="漢字・読みで探す（例：風、かぜ）" aria-label="所持漢字を漢字・読みで探す" value="' +
         esc(grPickQuery) + '">' +
       '<div class="gr-grades" role="group" aria-label="学年で絞る">' +
-        [[1,"小1"],[2,"小2"],[3,"小3"],[4,"小4"],[5,"小5"],[6,"小6"],[7,"中学"],[8,"高校"]].map(function(gr){
+        [[0,"全て"],[1,"小1"],[2,"小2"],[3,"小3"],[4,"小4"],[5,"小5"],[6,"小6"],[7,"中学"],[8,"高校"]].map(function(gr){
           return '<button type="button" data-gr-grade="' + gr[0] + '" aria-pressed="' +
             (grPickGrade === gr[0] && !grPickQuery) + '"' +
             (grPickGrade === gr[0] && !grPickQuery ? ' class="on"' : "") + '>' + gr[1] + '</button>';
@@ -18901,13 +18923,13 @@ reset();
         return k.ch.indexOf(q) >= 0 || k.read.indexOf(q) >= 0 ||
           (k.on || "").indexOf(q) >= 0 || (k.kun || "").indexOf(q) >= 0;
       }
-      return k.grade === grPickGrade;
+      return grPickGrade === 0 || k.grade === grPickGrade;
     });
     var CAP = 240;
     var capped = shown.slice(0, CAP);
     var note = q
       ? '<span class="nb">全学年から検索中・</span><span class="nb">' + shown.length + '字。</span>'
-      : '<span class="nb">' + (grPickGrade === 7 ? "中学" : grPickGrade === 8 ? "高校" : "小" + grPickGrade) +
+      : '<span class="nb">' + (grPickGrade === 0 ? "全学年" : grPickGrade === 7 ? "中学" : grPickGrade === 8 ? "高校" : "小" + grPickGrade) +
         'の所持漢字・</span><span class="nb">' + shown.length + '字。</span>' +
         '<span class="nb">タップで装備する。</span>';
     if (shown.length > CAP) {
@@ -20400,6 +20422,47 @@ window.Tutorial = (function(){
        text:"集めた漢字を組み合わせて熟語を発見しよう。「研究」をタップ。"},
       {phase:"研究", title:"漢字を組み合わせる", mode:"next", target:"#desk",
        onEnter:function(step){
+         var rb = window.ResearchBridge;
+         if (rb && !rb.ready()){
+           /* データ未読込の間はタイルが1枚も無く、案内だけ出ると詰む
+              （2027-01-02 第47段、監督の実機で発生）。読み込み完了まで
+              このステップで待ち、失敗していたら案内を出さずに
+              研究パートを飛ばす */
+           if (document.getElementById("retryLoad")){
+             step.title = "研究はまた今度";
+             step.text = "漢字データが読み込めなかったみたい。研究は、冒険で漢字を集めてから自分のペースで試してみよう。";
+             step.onNext = function(){ return "researchBack"; };
+             return;
+           }
+           step._origTitle = step.title; step._origText = step.text;
+           step.mode = "wait"; step.dim = false;
+           step.title = "漢字を読み込んでいます";
+           step.text = "漢字データを読み込んでいるよ。少し待ってね。";
+           step.wait = function(){
+             if (window.ResearchBridge && window.ResearchBridge.ready()){
+               step.mode = "next"; delete step.dim;
+               step.title = step._origTitle; step.text = step._origText;
+               prepareResearch();
+               if (!state.researchOk){
+                 step.title = "研究はまた今度";
+                 step.text = "研究には字片がいるよ。冒険で集めてから、自分の力で熟語を発見してみよう。";
+                 step.onNext = function(){ return "researchBack"; };
+               }
+               showStep();
+               return false;
+             }
+             if (document.getElementById("retryLoad")){
+               step.mode = "next"; delete step.dim;
+               step.title = "研究はまた今度";
+               step.text = "漢字データが読み込めなかったみたい。研究は、冒険で漢字を集めてから自分のペースで試してみよう。";
+               step.onNext = function(){ return "researchBack"; };
+               showStep();
+               return false;
+             }
+             return false;
+           };
+           return;
+         }
          prepareResearch();
          if (!state.researchOk){
            step.title = "研究はまた今度";
