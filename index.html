@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-40">
+<meta name="app-version" content="2026.12.31-41">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -3212,6 +3212,20 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
   font-size:13.5px;font-weight:700;line-height:1.8;color:#3d372c;text-wrap:pretty}
 #advOverlay .adv-foe-desc{margin:8px auto 0;max-width:320px;text-align:center;
   font-size:12.5px;font-weight:700;line-height:1.7;color:#6b6252;text-wrap:pretty}
+/* ふりがなルビ（2027-01-02 第44段）：あらすじ・チュートリアル・敵説明の
+   ふりがなを括弧から <ruby> に統一。戦闘の敵名ルビと同じ作法で、
+   rt は本文の約0.52倍にし、行間は各文面の line-height で確保する */
+#storyLayer ruby,#advOverlay ruby,#tutLayer ruby,.sk-log-item ruby{ruby-align:center}
+#storyLayer rt,#advOverlay rt,#tutLayer rt,.sk-log-item rt{
+  font-family:var(--sans);font-size:.52em;font-weight:700;letter-spacing:.02em}
+/* フロア告知カード表示中は戦闘画面の中身を隠す（2027-01-02 第44段）：
+   起動時の初期化でデモ戦闘（第1章ボス「根の大蛇」）が戦闘画面に
+   残っており、突入直後の告知カードの奥に一瞬見える事故があった。
+   フロア開始（BattleDungeon.startFloor）までの間、敵・味方・
+   コマンド・敵ステータスを不可視にし、ステージ共通の背景だけ残す。
+   前のフロアの敵が次フロアの告知の奥に見える同種の事故も防ぐ */
+#scr-battle.await-floor .topbar,#scr-battle.await-floor .stage,
+#scr-battle.await-floor .deck{visibility:hidden}
 
 /* ===== 上部切れ修正（2026-12-29）=====
    PWA（black-translucent＋viewport-fit=cover）ではステータスバーが画面に重なる。
@@ -6513,9 +6527,16 @@ window.ReviewMode = (function(){
 })();
 
 /* ===== ふりがな（チュートリアル・ストーリー） =====
-   小学生向けに、難しい漢字の語へ（ふりがな）を付ける。全部の漢字ではなく
-   難しい語を中心にし、同じ語は1つの文面で最初だけ付けて読みやすくする。
-   HTMLタグの中は触らない。 */
+   小学生向けに、難しい漢字の語へふりがなを付ける。全部の漢字ではなく
+   難しい語を中心にする。HTMLタグの中は触らない。
+   【2027-01-02 第44段・監督指示で仕様変更】
+   ・表記は括弧ふりがな（例：原初の樹（げんしょのき））をやめ、
+     戦闘中の敵名と同じ <ruby> 要素（上に振る形）に統一する。
+   ・ふりがなは「語単位・ゲーム全体を通して初出の1回だけ」に付ける。
+     付けた語はセーブ（furigana セクション）に記録し、画面・
+     セッションをまたいでも再表示しない。章が進むほど自然に減る。
+     物語ログの読み返しでも同じ記録を使うため扱いは一貫する。
+     データ消去（リセット→再読み込み）で記録も消え、初出に戻る。 */
 window.Furigana = (function(){
   var READINGS = [
     ["原初の樹","げんしょのき"],["四季の郷","しきのさと"],["万里の境","ばんりのさかい"],
@@ -6591,33 +6612,66 @@ window.Furigana = (function(){
     ["鎖","くさり"],["羽","はね"],["雲","くも"],["奥","おく"],
     ["郷","さと"],["氷","こおり"],["闇","やみ"],["主","ぬし"],["根","ね"]
   ];
+  /* 初出の記録（語単位）。セーブの furigana セクションに
+     {seen: {語: true}} で持つ。読み込みは初回だけ行い、以後は
+     メモリ上の記録を更新して GameSave.update（250ms デバウンス
+     付き）へ渡す。GameSave が無い環境ではメモリ内だけで動く */
+  var seenReg = null;
+  function loadSeen(){
+    if (seenReg) return seenReg;
+    seenReg = {};
+    try {
+      var s = window.GameSave ? window.GameSave.section("furigana") : null;
+      if (s && s.seen && typeof s.seen === "object")
+        Object.keys(s.seen).forEach(function(t){
+          if (s.seen[t]) seenReg[t] = true;
+        });
+    } catch (e) {}
+    return seenReg;
+  }
   function annotate(text, used){
     if (!text) return text;
-    used = used || {};
-    return String(text).split(/(<[^>]*>)/g).map(function(part){
+    var reg = loadSeen();
+    /* 呼び出し側が渡す used（同一文面内の抑止用）も初出記録へ統合する */
+    if (used && used !== reg)
+      Object.keys(used).forEach(function(t){ if (used[t]) reg[t] = true; });
+    var dirty = false;
+    function mark(term){
+      if (!reg[term]){ reg[term] = true; dirty = true; }
+      if (used) used[term] = true;
+    }
+    var result = String(text).split(/(<[^>]*>)/g).map(function(part){
       if (!part || part.charAt(0) === "<") return part;
       var out = "", i = 0;
       while (i < part.length){
-        var hit = null, already = null;
+        var hit = null, pre = null, plain = null;
         for (var j = 0; j < READINGS.length; j++){
           var term = READINGS[j][0];
-          if (!used[term] && part.substr(i, term.length) === term){
-            if (part.charAt(i + term.length) === "（") already = term;
-            else hit = READINGS[j];
-            break;
-          }
+          if (part.substr(i, term.length) !== term) continue;
+          if (part.charAt(i + term.length) === "（"){ pre = READINGS[j]; break; }
+          if (!reg[term]){ hit = READINGS[j]; break; }
+          plain = term; break;
         }
-        if (already){
-          /* すでに（ふりがな）付きなら、その語は付け済みとして扱う */
-          out += already;
-          used[already] = true;
-          i += already.length;
+        if (pre){
+          /* すでに（ふりがな）付きの表記：初出なら括弧を外してルビに
+             直し、初出済みなら括弧ごと落として語だけ出す */
+          var open = i + pre[0].length;
+          var close = part.indexOf("）", open);
+          if (!reg[pre[0]]){
+            var rd = (close > open) ? part.slice(open + 1, close) : pre[1];
+            out += "<ruby>" + pre[0] + "<rt>" + rd + "</rt></ruby>";
+          } else out += pre[0];
+          mark(pre[0]);
+          i = (close > open) ? close + 1 : open;
           continue;
         }
         if (hit){
-          out += hit[0] + "（" + hit[1] + "）";
-          used[hit[0]] = true;
+          out += "<ruby>" + hit[0] + "<rt>" + hit[1] + "</rt></ruby>";
+          mark(hit[0]);
           i += hit[0].length;
+        } else if (plain){
+          out += plain;
+          i += plain.length;
         } else {
           out += part.charAt(i);
           i++;
@@ -6625,6 +6679,13 @@ window.Furigana = (function(){
       }
       return out;
     }).join("");
+    if (dirty){
+      try {
+        if (window.GameSave)
+          window.GameSave.update("furigana", {seen: reg});
+      } catch (e) {}
+    }
+    return result;
   }
   return {annotate: annotate};
 })();
@@ -6702,8 +6763,52 @@ window.StoryKana = (function(){
     }
     return out;
   }
+  /* 見出し用の変換（2027-01-02 第44段）：題名は変換表の対象外だった
+     ため、新規開始でも見出しだけ漢字のまま残り「あらすじに漢字が
+     多い」主因になっていた。変換表の単位（語→読み）から辞書を
+     作り、プレーンな題名を text() と同じ判定（単位内の漢字が
+     すべて回収済みのときだけ漢字、他は読み）で変換する。
+     辞書に無い字はそのまま出す（フォールバックは従来どおり漢字） */
+  var DICT = null;
+  function dict(){
+    if (DICT) return DICT;
+    var map = {};
+    Object.keys(TABLE).forEach(function(kind){
+      Object.keys(TABLE[kind]).forEach(function(key){
+        TABLE[kind][key].forEach(function(seg){
+          if (seg[1] && !(seg[0] in map)) map[seg[0]] = seg[1];
+        });
+      });
+    });
+    DICT = Object.keys(map)
+      .sort(function(a, b){ return b.length - a.length; })
+      .map(function(t){ return [t, map[t]]; });
+    return DICT;
+  }
+  function plain(text){
+    if (!text) return text;
+    var set = loadEver(), d = dict(), s = String(text), out = "", i = 0;
+    while (i < s.length){
+      var hit = null;
+      for (var j = 0; j < d.length; j++){
+        if (s.substr(i, d[j][0].length) === d[j][0]){ hit = d[j]; break; }
+      }
+      if (hit){
+        var ok = true;
+        for (var k = 0; k < hit[0].length; k++){
+          if (KANJI_RE.test(hit[0].charAt(k)) && !set.has(hit[0].charAt(k))){
+            ok = false; break;
+          }
+        }
+        out += ok ? hit[0] : hit[1];
+        i += hit[0].length;
+      } else { out += s.charAt(i); i++; }
+    }
+    return out;
+  }
   return {
     text: text,
+    plain: plain,
     note: note,
     merge: note,
     restored: function(c){ return loadEver().has(c); },
@@ -7087,7 +7192,7 @@ window.Story = (function(){
     playIntro: function(done){
       if (saved().introSeen){ if (done) done(); return; }
       play(INTRO.map(function(pg, pi){
-        return {kicker:"字霊（もじだま）", title:pg.title, bg:pg.bg,
+        return {kicker:"字霊（もじだま）", title:window.StoryKana.plain(pg.title), bg:pg.bg,
         text: window.StoryKana.text("page", pi + 1, pg.text)};
       }), true, function(){ mark({introSeen: true}); if (done) done(); });
     },
@@ -7102,7 +7207,7 @@ window.Story = (function(){
       /* 背景は章の最終ステージ（ボス戦）のもの。最終ステージは
          1〜8章が5番目、9〜12章が6番目 */
       var lastStage = ({1:5,2:5,3:5,4:5,5:5,6:5,7:5,8:5,9:6,10:6,11:6,12:6,13:6,14:6,15:6,16:6,17:6,18:7,19:7,20:7,21:7,22:7})[no] || 5;
-      play([{kicker:"第" + no + "章", title:name,
+      play([{kicker:"第" + no + "章", title:window.StoryKana.plain(name),
              text: window.StoryKana.text("intro", no, CHAPTER_INTRO[no]),
              bg:"assets/battle/bg/bg_" + no + "_" + lastStage + ".webp",
              nextLabel:"進む"}],
@@ -7141,7 +7246,7 @@ window.Story = (function(){
                   13:6, 14:6, 15:6, 16:6, 17:6, 18:7, 19:7, 20:7, 21:7, 22:7};
       var items = [];
       if (v.introSeen) INTRO.forEach(function(pg, i){
-        items.push({head: pg.title,
+        items.push({head: window.StoryKana.plain(pg.title),
           body: window.StoryKana.text("page", i + 1, pg.text)});
       });
       for (var no = 1; no <= 22; no++){
@@ -15076,7 +15181,7 @@ reset();
         '<p class="adv-card-sub">最終フロア「' + esc(boss.name) +
           "」・全" + st.floors.length + "フロア制覇でクリア</p>" +
         (window.Story && window.Story.foeDesc(boss.name)
-          ? '<p class="adv-foe-desc">' + esc(window.Story.foeDesc(boss.name)) + "</p>"
+          ? '<p class="adv-foe-desc">' + window.Story.foeDesc(boss.name) + "</p>"
           : "") +
         '<div class="adv-floors">' + floorsHtml + "</div>" +
         '<div class="adv-rows">' +
@@ -15328,6 +15433,8 @@ reset();
     var gim = fkRun ? null : floorGimmickOf(st, idx);
     if(window.GameAudio) window.GameAudio.bgm(dungeonBgmKey(st, idx));
     dungeon.battleStarted = false;
+    var battleScr = document.querySelector('[data-screen="battle"]');
+    if (battleScr) battleScr.classList.add("await-floor");
     $("floorPill").hidden = false;
     $("floorPill").textContent = stageLabel(st) +
       (dungeon.loop ? "　周回" + dungeon.loop : "") +
@@ -15361,6 +15468,7 @@ reset();
       if(!dungeon || dungeon.battleStarted) return;
       if(manual && window.GameAudio) window.GameAudio.se("button");
       hideOverlay();
+      if (battleScr) battleScr.classList.remove("await-floor");
       dungeon.battleStarted = true;
       var def = floorDef(st, idx, dungeon.loop, !!dungeon.fukaoi);
       dungeon.mojikuiHeld = def.mojikui || null;
@@ -15781,6 +15889,8 @@ reset();
     }
     window.BattleDungeon.onEnd = null;
     overlay.onclick = null;
+    var bScr = document.querySelector('[data-screen="battle"]');
+    if (bScr) bScr.classList.remove("await-floor");
     hideOverlay();
     $("floorPill").hidden = true;
     renderRes(); renderAdventure();
@@ -20438,12 +20548,12 @@ window.Tutorial = (function(){
     if (!step){ finish(true); return; }
     if (step.onEnter && !step.entered){ step.entered = true; step.onEnter(step); }
     var used = {}, furi = window.Furigana.annotate;
-    phaseEl.textContent = furi("チュートリアル ・ " + step.phase, used);
-    titleEl.textContent = furi(step.title || "", used);
+    phaseEl.innerHTML = furi("チュートリアル ・ " + step.phase, used);
+    titleEl.innerHTML = furi(step.title || "", used);
     textEl.innerHTML = furi(
       typeof step.text === "function" ? step.text() : (step.text || ""), used);
     nextBtn.style.display = step.mode === "next" ? "block" : "none";
-    nextBtn.textContent = furi(step.nextLabel || "つぎへ", used);
+    nextBtn.innerHTML = furi(step.nextLabel || "つぎへ", used);
     hintEl.textContent = step.mode === "tap" ? "光っているところをタップ" : "";
     layout();
   }
