@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="app-version" content="2026.12.31-41">
+<meta name="app-version" content="2026.12.31-42">
 <meta name="theme-color" content="#26221c">
 <meta name="description" content="漢字を集めて、字霊を育てよう。熟語を研究してスキルを発見する漢字収集・育成RPG。">
 <!-- PWA: ホーム画面に追加してアプリのように開ける -->
@@ -1179,15 +1179,16 @@ html,body{margin:0;padding:0;height:100%;background:#202423}
 #scr-battle .enm{font-family:var(--serif);font-weight:900;font-size:16.5px;letter-spacing:.02em;line-height:1.44;
     color:var(--ivory);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* 敵名ルビ（2026-12-30試作）：小学生編の敵名はその学年より上の漢字・表外字が
-   大半で、ルビなしでは読めない名前が多い。現行の（ふりがな）方式は文章用に残し、
-   短い敵名だけ <ruby> で上に振る。rt は本文16.5pxに対し9px（約0.55倍）。
-   行間は .enm の line-height で確保する。初版1.55は実機で上下に余白が
+   大半で、ルビなしでは読めない名前が多い。短い敵名だけ上に振る。
+   rt は本文16.5pxに対し9px（約0.55倍）。初版1.55は実機で上下に余白が
    増えたため、ユーザー評価（いい感じ）を受けたうえで1.44へ詰めた
-   （2026-12-30微調整。rt の大きさは変えず可読性は維持） */
-#scr-battle .enm ruby{ruby-align:center}
-#scr-battle .enm rt{font-family:var(--sans);font-size:9px;font-weight:700;
+   （2026-12-30微調整。rt の大きさは変えず可読性は維持）
+   【2027-01-02 第45段】描画方式は <ruby> から積み重ね span（.frb）に変更。
+   iOS Safari のネイティブ ruby は注釈が本体から離れて行間に浮き、行末では
+   位置がずれるため（監督の実機スクショで確認）。方式の詳細は .frb の定義側 */
+#scr-battle .enm .frt{font-family:var(--sans);font-size:9px;font-weight:700;
     letter-spacing:.03em;color:rgba(242,234,214,.82)}
-#scr-battle .estatus.mini .enm rt{font-size:7.5px;letter-spacing:0}
+#scr-battle .estatus.mini .enm .frt{font-size:7.5px;letter-spacing:0}
 #scr-battle .estatus.mini .enameplate{justify-content:center}
 #scr-battle .estatus.mini .enm{font-size:13px;letter-spacing:.02em;line-height:1.42}
 #scr-battle .ministat.sel .estatus.mini .enm{color:#e8c87a}
@@ -3178,7 +3179,7 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
   padding:0 18px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 26px)}
 #storyLayer .story-kicker{margin:0;font-size:12px;font-weight:900;letter-spacing:.3em;
   color:#e8c87a;text-shadow:0 2px 8px rgba(0,0,0,.75);white-space:nowrap}
-#storyLayer .story-title{margin:6px 0 14px;text-align:center;
+#storyLayer .story-title{margin:10px 0 16px;text-align:center;
   font-family:"Noto Serif JP","Hiragino Mincho ProN",serif;font-weight:900;
   font-size:34px;letter-spacing:.12em;line-height:1.3;color:#fdf8ea;
   text-shadow:0 3px 14px rgba(0,0,0,.8);text-wrap:balance}
@@ -3212,12 +3213,23 @@ body{line-break:strict;word-break:auto-phrase;text-wrap:pretty;overflow-wrap:bre
   font-size:13.5px;font-weight:700;line-height:1.8;color:#3d372c;text-wrap:pretty}
 #advOverlay .adv-foe-desc{margin:8px auto 0;max-width:320px;text-align:center;
   font-size:12.5px;font-weight:700;line-height:1.7;color:#6b6252;text-wrap:pretty}
-/* ふりがなルビ（2027-01-02 第44段）：あらすじ・チュートリアル・敵説明の
-   ふりがなを括弧から <ruby> に統一。戦闘の敵名ルビと同じ作法で、
-   rt は本文の約0.52倍にし、行間は各文面の line-height で確保する */
-#storyLayer ruby,#advOverlay ruby,#tutLayer ruby,.sk-log-item ruby{ruby-align:center}
-#storyLayer rt,#advOverlay rt,#tutLayer rt,.sk-log-item rt{
-  font-family:var(--sans);font-size:.52em;font-weight:700;letter-spacing:.02em}
+/* フリガナ（2027-01-02 第44段で括弧からルビ表記へ統一、第45段で方式変更）：
+   【第45段】ネイティブ <ruby> を廃止し、積み重ね span で描く。
+   理由：iOS Safari の ruby 描画は、行間が広い文面では注釈（rt）が本体から
+   離れて行間に浮き、行末・行頭では注釈の位置がずれる。見出しでは注釈が
+   行ボックスからはみ出し、上の行（キッカー）と3段重ねに見えた
+   （監督の iPhone 実機スクショ＋WebKit系エンジンで再現確認済み）。
+   Chromium では正常だったため、エンジン差に依存しない方式へ変える。
+   .frb は inline-block の中に「読み（.frt）」「本体（.fbs）」を縦に積む。
+   inline-block のベースラインは最後の行ボックス（本体）のベースラインに
+   なるため、周囲の本文と本体の高さが揃い、注釈は本体の真上に密着する。
+   行ボックスは積み重ね全体を含む高さに広がるので、上の行への被りもない。
+   文面側の line-height（例：あらすじ1.9）は積み重ね（読み約0.58em＋
+   本体1.14em）より大きいため、ルビのある行だけ行間が広がることもない */
+.frb{display:inline-block;text-align:center;vertical-align:baseline;line-height:1}
+.frb>.frt{display:block;font-family:var(--sans);font-size:.52em;font-weight:700;
+  letter-spacing:.02em;line-height:1.12}
+.frb>.fbs{display:block;line-height:1.14}
 /* フロア告知カード表示中は戦闘画面の中身を隠す（2027-01-02 第44段）：
    起動時の初期化でデモ戦闘（第1章ボス「根の大蛇」）が戦闘画面に
    残っており、突入直後の告知カードの奥に一瞬見える事故があった。
@@ -6531,7 +6543,11 @@ window.ReviewMode = (function(){
    難しい語を中心にする。HTMLタグの中は触らない。
    【2027-01-02 第44段・監督指示で仕様変更】
    ・表記は括弧ふりがな（例：原初の樹（げんしょのき））をやめ、
-     戦闘中の敵名と同じ <ruby> 要素（上に振る形）に統一する。
+     戦闘中の敵名と同じ「上に振る形」に統一する。
+   【2027-01-02 第45段・描画方式の変更】要素は <ruby> ではなく
+     積み重ね span（.frb>.frt＋.fbs）を出す。iOS Safari のネイティブ
+     ruby 描画が崩れる（注釈が行間に浮く／行末でずれる／見出しで上の
+     行に被る）ため。CSS 側の .frb 定義コメント参照。初出のみの仕様は不変。
    ・ふりがなは「語単位・ゲーム全体を通して初出の1回だけ」に付ける。
      付けた語はセーブ（furigana セクション）に記録し、画面・
      セッションをまたいでも再表示しない。章が進むほど自然に減る。
@@ -6659,14 +6675,16 @@ window.Furigana = (function(){
           var close = part.indexOf("）", open);
           if (!reg[pre[0]]){
             var rd = (close > open) ? part.slice(open + 1, close) : pre[1];
-            out += "<ruby>" + pre[0] + "<rt>" + rd + "</rt></ruby>";
+            out += '<span class="frb"><span class="frt">' + rd +
+                   '</span><span class="fbs">' + pre[0] + "</span></span>";
           } else out += pre[0];
           mark(pre[0]);
           i = (close > open) ? close + 1 : open;
           continue;
         }
         if (hit){
-          out += "<ruby>" + hit[0] + "<rt>" + hit[1] + "</rt></ruby>";
+          out += '<span class="frb"><span class="frt">' + hit[1] +
+                 '</span><span class="fbs">' + hit[0] + "</span></span>";
           mark(hit[0]);
           i += hit[0].length;
         } else if (plain){
@@ -12889,7 +12907,9 @@ var FOE_READINGS = {
 function foeNameHtml(name){
   var r = FOE_READINGS[name];
   if (!r) return esc(name);
-  return "<ruby>" + esc(name) + "<rt>" + esc(r) + "</rt></ruby>";
+  /* 第45段：<ruby> ではなく積み重ね span（.frb）。理由は .frb の CSS 側 */
+  return '<span class="frb"><span class="frt">' + esc(r) +
+         '</span><span class="fbs">' + esc(name) + "</span></span>";
 }
 /* size: large（ボス級・強敵）/ small（通常単体）/ mini（複数・足元） */
 function enemyStatus(e, size){
